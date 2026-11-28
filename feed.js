@@ -2,7 +2,11 @@
   const screen = document.querySelector(".phone");
   const deck = document.querySelector("#deck");
   function fitScreen() {
-    // iPhone 17 Pro viewport ratio (402 x 874)
+    // 모바일(<=540px)에서는 풀스크린 반응형, 데스크톱에서는 iPhone 17 Pro(402x874) 비율 프리뷰
+    if (document.documentElement.clientWidth <= 540) {
+      screen.style.setProperty("--fit", 1);
+      return;
+    }
     const scale = Math.min(1, document.documentElement.clientWidth / 402, window.innerHeight / 874);
     screen.style.setProperty("--fit", scale);
   }
