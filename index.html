@@ -122,9 +122,9 @@
                 <input data-slot-slider="angle" type="range" min="0" max="78" step="1" aria-label="카드 각도">
               </div>
               <div class="tuning-row">
-                <label for="slot-blur">블러 강도 (Progressive Blur, px)</label>
-                <input id="slot-blur" data-slot-key="maxBlur" type="number" min="0" max="40" step="1">
-                <input data-slot-slider="maxBlur" type="range" min="0" max="40" step="1" aria-label="블러 강도">
+                <label for="slot-blur">레이어 블러 강도 (Layer Blur, px)</label>
+                <input id="slot-blur" data-slot-key="maxBlur" type="number" min="0" max="48" step="1">
+                <input data-slot-slider="maxBlur" type="range" min="0" max="48" step="1" aria-label="레이어 블러 강도">
               </div>
               <div class="tuning-row">
                 <label for="slot-clear">상단 선명 영역 (Clear Zone, %)</label>
@@ -132,14 +132,34 @@
                 <input data-slot-slider="clearZone" type="range" min="0" max="100" step="1" aria-label="상단 선명 영역">
               </div>
               <div class="tuning-row">
+                <label for="slot-filltop">상단 Fill 밝기 (Fill Top, %)</label>
+                <input id="slot-filltop" data-slot-key="fillTop" type="number" min="0" max="100" step="1">
+                <input data-slot-slider="fillTop" type="range" min="0" max="100" step="1" aria-label="상단 Fill 밝기">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-fillmid">중단 Fill 밝기 (Fill Mid, %)</label>
+                <input id="slot-fillmid" data-slot-key="fillMid" type="number" min="0" max="100" step="1">
+                <input data-slot-slider="fillMid" type="range" min="0" max="100" step="1" aria-label="중단 Fill 밝기">
+              </div>
+              <div class="tuning-row">
                 <label for="slot-fade">페이드 시작점 (Fade Start, %)</label>
                 <input id="slot-fade" data-slot-key="fadeStart" type="number" min="0" max="100" step="1">
                 <input data-slot-slider="fadeStart" type="range" min="0" max="100" step="1" aria-label="페이드 시작점">
               </div>
               <div class="tuning-row">
-                <label for="slot-dim">페이드 어두움 (Fade Dim, %)</label>
-                <input id="slot-dim" data-slot-key="dimAmount" type="number" min="0" max="90" step="1">
-                <input data-slot-slider="dimAmount" type="range" min="0" max="90" step="1" aria-label="페이드 어두움">
+                <label for="slot-fadeend">페이드 종료점 (Fade End, %)</label>
+                <input id="slot-fadeend" data-slot-key="fadeEnd" type="number" min="15" max="100" step="1">
+                <input data-slot-slider="fadeEnd" type="range" min="15" max="100" step="1" aria-label="페이드 종료점">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-opacity">카드 전체 투명도 (Opacity, %)</label>
+                <input id="slot-opacity" data-slot-key="slatOpacity" type="number" min="0" max="100" step="1">
+                <input data-slot-slider="slatOpacity" type="range" min="0" max="100" step="1" aria-label="카드 전체 투명도">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-dim">어두움 / 암전 (Fade Dim, %)</label>
+                <input id="slot-dim" data-slot-key="dimAmount" type="number" min="0" max="95" step="1">
+                <input data-slot-slider="dimAmount" type="range" min="0" max="95" step="1" aria-label="어두움">
               </div>
               <div class="tuning-row">
                 <label for="slot-sat">카드 채도 (Saturation, %)</label>

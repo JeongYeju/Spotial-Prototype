@@ -3,7 +3,7 @@
   if (!feed) return;
 
   const byId = id => document.getElementById(id);
-  const storageKey = "spotial.card-studio.settings.v4";
+  const storageKey = "spotial.card-studio.settings.v5";
 
   const stateBadge = byId("state-badge");
   const presetBadge = byId("preset-badge");

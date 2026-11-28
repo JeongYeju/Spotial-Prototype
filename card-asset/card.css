@@ -102,8 +102,62 @@ spotial-card-feed .scf-card-wrap {
   top: 0;
   height: var(--sp-card-h-feed);
   perspective-origin: 50% 0%;
+  overflow: visible;
   will-change: transform, opacity;
   pointer-events: none;
+}
+
+/* =====================================================================
+   진짜 Progressive Layer Blur (overflow: visible! 좌·우 외곽선이 바깥으로 퍼짐!)
+   - 상단(0%)은 blur(0px)로 또렷하게 유지
+   - 아래로 내려갈수록 6단 Layer Blur가 좌·우 64px 바깥 여백까지 클리핑 없이 확산
+   ===================================================================== */
+spotial-card-feed .scf-plb-group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 0%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+spotial-card-feed .scf-plb-band {
+  position: absolute;
+  left: -64px;
+  right: -64px;
+  top: -48px;
+  bottom: -64px;
+  overflow: visible;
+  pointer-events: none;
+  will-change: mask-image;
+}
+
+spotial-card-feed .scf-plb-shape {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  top: 48px;
+  height: 140px;
+  border-radius: 54px 54px 12px 12px;
+  pointer-events: none;
+  will-change: filter, background, height;
+}
+
+spotial-card-feed .scf-plb-rim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 60px;
+  border-radius: 54px 54px 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  opacity: 0;
 }
 
 /* 실제 회전 및 역원근 클리핑이 적용되는 카드 본체 */

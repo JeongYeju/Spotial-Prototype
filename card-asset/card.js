@@ -98,62 +98,75 @@
     })
   });
 
-  // Reference presets (레퍼런스 기준 2·3·4번 원근 심리스 블러·다크닝 기본값)
+  const SLOT_DEFAULTS = Object.freeze({
+    angle: 0,
+    maxBlur: 0,
+    clearZone: 100,
+    fillTop: 64,
+    fillMid: 28,
+    fadeStart: 24,
+    fadeEnd: 88,
+    slatOpacity: 100,
+    dimAmount: 0,
+    saturation: 100
+  });
+
+  // Reference presets (2·3·4번 슬롯별 Fill 그라디언트 · 페이드아웃 · 투명도 · Progressive Layer Blur 완벽 제어)
   const presets = Object.freeze({
     spotialFeed: {
       name: "Spotial 기본값",
       gap12: 24,
-      pitch23: 104,
-      pitch34: 86,
+      pitch23: 106,
+      pitch34: 88,
       clipGap: 0,
       perspective: 1480,
       slots: [
-        { angle: 0, maxBlur: 0, clearZone: 100, fadeStart: 100, dimAmount: 0, saturation: 100 },
-        { angle: 34, maxBlur: 18, clearZone: 12, fadeStart: 6, dimAmount: 36, saturation: 0 },
-        { angle: 48, maxBlur: 28, clearZone: 0, fadeStart: 0, dimAmount: 62, saturation: 0 },
-        { angle: 58, maxBlur: 38, clearZone: 0, fadeStart: 0, dimAmount: 82, saturation: 0 }
+        { angle: 0, maxBlur: 0, clearZone: 100, fillTop: 72, fillMid: 34, fadeStart: 100, fadeEnd: 100, slatOpacity: 100, dimAmount: 0, saturation: 100 },
+        { angle: 30, maxBlur: 24, clearZone: 16, fillTop: 66, fillMid: 28, fadeStart: 28, fadeEnd: 86, slatOpacity: 92, dimAmount: 14, saturation: 0 },
+        { angle: 44, maxBlur: 32, clearZone: 8, fillTop: 50, fillMid: 20, fadeStart: 20, fadeEnd: 78, slatOpacity: 66, dimAmount: 36, saturation: 0 },
+        { angle: 54, maxBlur: 40, clearZone: 2, fillTop: 32, fillMid: 12, fadeStart: 12, fadeEnd: 68, slatOpacity: 38, dimAmount: 62, saturation: 0 }
       ]
     },
     defaultAccordion: {
       name: "기본 아코디언",
       gap12: 18,
-      pitch23: 136,
-      pitch34: 124,
+      pitch23: 120,
+      pitch34: 100,
       clipGap: 10,
       perspective: 820,
       slots: [
-        { angle: 0, maxBlur: 0, clearZone: 100, fadeStart: 100, dimAmount: 0, saturation: 100 },
-        { angle: 48, maxBlur: 14, clearZone: 36, fadeStart: 38, dimAmount: 14, saturation: 78 },
-        { angle: 56, maxBlur: 20, clearZone: 30, fadeStart: 30, dimAmount: 28, saturation: 52 },
-        { angle: 64, maxBlur: 28, clearZone: 24, fadeStart: 22, dimAmount: 45, saturation: 28 }
+        { angle: 0, maxBlur: 0, clearZone: 100, fillTop: 72, fillMid: 34, fadeStart: 100, fadeEnd: 100, slatOpacity: 100, dimAmount: 0, saturation: 100 },
+        { angle: 44, maxBlur: 20, clearZone: 20, fillTop: 64, fillMid: 28, fadeStart: 30, fadeEnd: 88, slatOpacity: 88, dimAmount: 16, saturation: 0 },
+        { angle: 54, maxBlur: 28, clearZone: 12, fillTop: 48, fillMid: 20, fadeStart: 22, fadeEnd: 80, slatOpacity: 62, dimAmount: 38, saturation: 0 },
+        { angle: 62, maxBlur: 36, clearZone: 4, fillTop: 30, fillMid: 10, fadeStart: 14, fadeEnd: 70, slatOpacity: 36, dimAmount: 64, saturation: 0 }
       ]
     },
     deepPerspective: {
       name: "딥 원근감",
       gap12: 14,
-      pitch23: 126,
-      pitch34: 102,
+      pitch23: 112,
+      pitch34: 94,
       clipGap: 10,
       perspective: 580,
       slots: [
-        { angle: 0, maxBlur: 0, clearZone: 100, fadeStart: 100, dimAmount: 0, saturation: 105 },
-        { angle: 52, maxBlur: 18, clearZone: 32, fadeStart: 32, dimAmount: 18, saturation: 72 },
-        { angle: 62, maxBlur: 26, clearZone: 26, fadeStart: 24, dimAmount: 36, saturation: 46 },
-        { angle: 70, maxBlur: 34, clearZone: 20, fadeStart: 18, dimAmount: 56, saturation: 22 }
+        { angle: 0, maxBlur: 0, clearZone: 100, fillTop: 72, fillMid: 34, fadeStart: 100, fadeEnd: 100, slatOpacity: 100, dimAmount: 0, saturation: 105 },
+        { angle: 50, maxBlur: 28, clearZone: 14, fillTop: 62, fillMid: 26, fadeStart: 24, fadeEnd: 84, slatOpacity: 86, dimAmount: 20, saturation: 0 },
+        { angle: 60, maxBlur: 36, clearZone: 6, fillTop: 44, fillMid: 16, fadeStart: 16, fadeEnd: 76, slatOpacity: 58, dimAmount: 44, saturation: 0 },
+        { angle: 68, maxBlur: 44, clearZone: 0, fillTop: 26, fillMid: 8, fadeStart: 8, fadeEnd: 66, slatOpacity: 32, dimAmount: 68, saturation: 0 }
       ]
     },
     monoQueue: {
       name: "모노크롬 대기열",
       gap12: 20,
-      pitch23: 138,
-      pitch34: 126,
-      clipGap: 12,
+      pitch23: 110,
+      pitch34: 92,
+      clipGap: 6,
       perspective: 860,
       slots: [
-        { angle: 0, maxBlur: 0, clearZone: 100, fadeStart: 100, dimAmount: 0, saturation: 115 },
-        { angle: 46, maxBlur: 12, clearZone: 42, fadeStart: 42, dimAmount: 14, saturation: 25 },
-        { angle: 54, maxBlur: 18, clearZone: 36, fadeStart: 34, dimAmount: 26, saturation: 10 },
-        { angle: 62, maxBlur: 24, clearZone: 30, fadeStart: 26, dimAmount: 42, saturation: 0 }
+        { angle: 0, maxBlur: 0, clearZone: 100, fillTop: 72, fillMid: 34, fadeStart: 100, fadeEnd: 100, slatOpacity: 100, dimAmount: 0, saturation: 115 },
+        { angle: 36, maxBlur: 22, clearZone: 18, fillTop: 60, fillMid: 24, fadeStart: 26, fadeEnd: 86, slatOpacity: 84, dimAmount: 18, saturation: 0 },
+        { angle: 48, maxBlur: 30, clearZone: 10, fillTop: 42, fillMid: 16, fadeStart: 18, fadeEnd: 78, slatOpacity: 54, dimAmount: 42, saturation: 0 },
+        { angle: 58, maxBlur: 38, clearZone: 2, fillTop: 24, fillMid: 8, fadeStart: 10, fadeEnd: 68, slatOpacity: 28, dimAmount: 68, saturation: 0 }
       ]
     }
   });
@@ -725,7 +738,25 @@
         editIndicator.append(editPill);
 
         el.append(content, pblurStack, waitSlat, bottomFade, grainDisperse, grainStipple, depthDim, rim, editIndicator);
-        wrap.append(el);
+
+        // 진짜 Progressive Layer Blur 그룹 (.scf-card 바깥! overflow: visible이라 좌·우 엣지가 바깥으로 자유롭게 퍼짐!)
+        const plbGroup = document.createElement("div");
+        plbGroup.className = "scf-plb-group";
+        const plbBands = [];
+        for (let b = 0; b < 6; b++) {
+          const band = document.createElement("div");
+          band.className = "scf-plb-band";
+          const shape = document.createElement("div");
+          shape.className = "scf-plb-shape";
+          band.append(shape);
+          plbGroup.append(band);
+          plbBands.push({ band, shape });
+        }
+        const plbRim = document.createElement("div");
+        plbRim.className = "scf-plb-rim";
+        plbGroup.append(plbRim);
+
+        wrap.append(el, plbGroup);
         this.stackEl.append(wrap);
 
         // Card click: action buttons or clicking a waiting card scrolls it into Slot 1
@@ -763,6 +794,9 @@
           liveCard,
           unit,
           waitSlat,
+          plbGroup,
+          plbBands,
+          plbRim,
           pblurStack,
           pblurLayers: Array.from(pblurStack.querySelectorAll(".scf-pblur-layer")),
           bottomFade,
@@ -774,7 +808,8 @@
           editPill,
           lastBlurKey: "",
           lastFadeKey: "",
-          lastSatKey: ""
+          lastSatKey: "",
+          lastPlbKey: ""
         };
       });
 
@@ -880,13 +915,17 @@
       const y3 = y2 + this.spacing.pitch34;
       const y4 = y3 + this.spacing.pitch34;
 
-      const s = this.slots;
+      const s = this.slots.map(slot => ({ ...SLOT_DEFAULTS, ...slot }));
       const s4 = {
         angle: Math.min(78, s[3].angle + 6),
-        maxBlur: Math.min(40, s[3].maxBlur + 6),
-        clearZone: Math.max(0, s[3].clearZone - 6),
+        maxBlur: Math.min(48, s[3].maxBlur + 8),
+        clearZone: Math.max(0, s[3].clearZone - 4),
+        fillTop: Math.max(0, s[3].fillTop - 14),
+        fillMid: Math.max(0, s[3].fillMid - 6),
         fadeStart: Math.max(0, s[3].fadeStart - 6),
-        dimAmount: Math.min(90, s[3].dimAmount + 18),
+        fadeEnd: Math.max(20, s[3].fadeEnd - 10),
+        slatOpacity: Math.max(0, s[3].slatOpacity - 24),
+        dimAmount: Math.min(95, s[3].dimAmount + 18),
         saturation: Math.max(0, s[3].saturation - 12)
       };
 
@@ -917,7 +956,11 @@
         angle: lerp(a.angle, b.angle, t),
         maxBlur: lerp(a.maxBlur, b.maxBlur, t),
         clearZone: lerp(a.clearZone, b.clearZone, t),
+        fillTop: lerp(a.fillTop, b.fillTop, t),
+        fillMid: lerp(a.fillMid, b.fillMid, t),
         fadeStart: lerp(a.fadeStart, b.fadeStart, t),
+        fadeEnd: lerp(a.fadeEnd, b.fadeEnd, t),
+        slatOpacity: lerp(a.slatOpacity, b.slatOpacity, t),
         dimAmount: lerp(a.dimAmount, b.dimAmount, t),
         saturation: lerp(a.saturation, b.saturation, t),
         availablePitch: lerp(pitchPoints[seg], pitchPoints[seg + 1], t)
@@ -1384,22 +1427,30 @@
     }
 
     autoRampSlots() {
-      const base = this.slots[1];
+      const base = { ...SLOT_DEFAULTS, ...this.slots[1] };
       this.slots[2] = {
-        angle: clamp(base.angle + 8, 0, 78),
-        maxBlur: clamp(base.maxBlur + 6, 0, 40),
-        clearZone: clamp(base.clearZone - 6, 0, 100),
+        angle: clamp(base.angle + 12, 0, 78),
+        maxBlur: clamp(base.maxBlur + 8, 0, 48),
+        clearZone: clamp(base.clearZone - 8, 0, 100),
+        fillTop: clamp(base.fillTop - 16, 0, 100),
+        fillMid: clamp(base.fillMid - 8, 0, 100),
         fadeStart: clamp(base.fadeStart - 8, 0, 100),
-        dimAmount: clamp(base.dimAmount + 14, 0, 90),
-        saturation: clamp(base.saturation - 24, 0, 200)
+        fadeEnd: clamp(base.fadeEnd - 8, 15, 100),
+        slatOpacity: clamp(base.slatOpacity - 24, 0, 100),
+        dimAmount: clamp(base.dimAmount + 22, 0, 100),
+        saturation: clamp(base.saturation, 0, 200)
       };
       this.slots[3] = {
-        angle: clamp(base.angle + 16, 0, 78),
-        maxBlur: clamp(base.maxBlur + 14, 0, 40),
-        clearZone: clamp(base.clearZone - 12, 0, 100),
+        angle: clamp(base.angle + 22, 0, 78),
+        maxBlur: clamp(base.maxBlur + 16, 0, 48),
+        clearZone: clamp(base.clearZone - 14, 0, 100),
+        fillTop: clamp(base.fillTop - 32, 0, 100),
+        fillMid: clamp(base.fillMid - 16, 0, 100),
         fadeStart: clamp(base.fadeStart - 16, 0, 100),
-        dimAmount: clamp(base.dimAmount + 30, 0, 90),
-        saturation: clamp(base.saturation - 48, 0, 200)
+        fadeEnd: clamp(base.fadeEnd - 18, 15, 100),
+        slatOpacity: clamp(base.slatOpacity - 50, 0, 100),
+        dimAmount: clamp(base.dimAmount + 46, 0, 100),
+        saturation: clamp(base.saturation, 0, 200)
       };
       this.presetKey = "custom";
       this.invalidateStyleCaches();
@@ -1464,6 +1515,7 @@
         node.lastBlurKey = "";
         node.lastFadeKey = "";
         node.lastSatKey = "";
+        node.lastPlbKey = "";
       }
     }
 
@@ -1608,6 +1660,9 @@
           el,
           content,
           waitSlat,
+          plbGroup,
+          plbBands,
+          plbRim,
           pblurStack,
           pblurLayers,
           bottomFade,
@@ -1632,7 +1687,11 @@
         let bottomInset = 0;
         let maxBlur = 0;
         let clearZone = 100;
+        let fillTop = 66;
+        let fillMid = 28;
         let fadeStart = 100;
+        let fadeEnd = 100;
+        let slatOpacity = 100;
         let dimAmount = 0;
         let saturation = 100;
         let rimOpacity = 0;
@@ -1643,7 +1702,11 @@
           rotX = -sample.angle;
           maxBlur = sample.maxBlur;
           clearZone = sample.clearZone;
+          fillTop = sample.fillTop;
+          fillMid = sample.fillMid;
           fadeStart = sample.fadeStart;
+          fadeEnd = sample.fadeEnd;
+          slatOpacity = sample.slatOpacity;
           dimAmount = sample.dimAmount;
           saturation = sample.saturation;
 
@@ -1734,34 +1797,77 @@
           el.style.webkitClipPath = "none";
         }
 
-        // 3. 원근 깊이에 따른 대기 카드 전환 (헤더 숨김 + 심리스 모노크롬 슬랫 + 직접 블러·다크닝!)
-        const waitBlend = d > 0 ? clamp((d - 0.08) / 0.58, 0, 1) : 0;
-        const depthBlurPx = d > 0 ? clamp(waitBlend * (1.2 + Math.max(0, d - 1) * 4.4), 0, 16) : 0;
-        const satKey = `${Math.round(saturation)}_${waitBlend.toFixed(2)}_${depthBlurPx.toFixed(1)}`;
+        // 3. 진짜 Progressive Layer Blur (.scf-plb-group, overflow: visible!)
+        //    - 1번 카드(d≈0): 선명한 풀 카드(.scf-card) 표시
+        //    - 2·3·4번 대기 카드(d>0): 헤더 숨기고, 위쪽 0px(선명) → 아래로 갈수록 좌·우 외곽선이 바깥으로 퍼지는 6단 Layer Blur!
+        const waitBlend = d > 0 ? clamp((d - 0.08) / 0.52, 0, 1) : 0;
+        const satKey = `${Math.round(saturation)}_${waitBlend.toFixed(2)}`;
         if (node.lastSatKey !== satKey) {
           node.lastSatKey = satKey;
-          const filters = [];
-          if (Math.round(saturation) !== 100) filters.push(`saturate(${Math.round(saturation)}%)`);
-          if (depthBlurPx > 0.15) filters.push(`blur(${depthBlurPx.toFixed(1)}px)`);
-          content.style.filter = filters.length ? filters.join(" ") : "none";
-          // 2·3·4번 대기 카드에서는 헤더/텍스트 콘텐츠가 완전히 숨겨져 레퍼런스처럼 순수 심리스 슬랫만 남음!
-          content.style.opacity = (1 - waitBlend).toFixed(3);
+          content.style.filter = Math.round(saturation) === 100 ? "none" : `saturate(${Math.round(saturation)}%)`;
         }
 
-        // 매끄러운 모노크롬 블러 슬랫 + 하단/좌우 소프트 페이드 마스크 (절단선 없이 완벽 심리스!)
+        // .scf-card는 2·3·4번 대기 상태일 때 투명하게 비켜나고, 바깥 .scf-plb-group이 좌·우 번짐 포함 슬랫을 렌더링!
+        el.style.opacity = (1 - waitBlend).toFixed(3);
+        el.style.maskImage = "";
+        el.style.webkitMaskImage = "";
+        waitSlat.style.opacity = "0";
+
         if (waitBlend > 0.005) {
-          waitSlat.style.opacity = waitBlend.toFixed(3);
-          const slatBlur = 1.5 + Math.max(0, d - 1) * 4.5 + (maxBlur / 38) * 3.5;
-          waitSlat.style.filter = `blur(${slatBlur.toFixed(1)}px)`;
-          const maskStop = Math.max(18, Math.min(82, (yCut / cardH) * 100));
-          const slatMask = `linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.88) ${(maskStop * 0.34).toFixed(1)}%, rgba(0,0,0,0.34) ${(maskStop * 0.7).toFixed(1)}%, rgba(0,0,0,0) ${maskStop.toFixed(1)}%)`;
-          el.style.maskImage = slatMask;
-          el.style.webkitMaskImage = slatMask;
+          const finalSlatAlpha = waitBlend * clamp(slatOpacity / 100, 0, 1) * clamp(1 - dimAmount / 100, 0.04, 1);
+          plbGroup.style.visibility = "visible";
+          plbGroup.style.opacity = finalSlatAlpha.toFixed(3);
+          plbGroup.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
+          plbRim.style.opacity = (rimOpacity * 0.85).toFixed(3);
+
+          const slatH = Math.max(88, Math.min(220, yCut * 1.18));
+          const plbKey = `${slatH.toFixed(0)}_${maxBlur.toFixed(1)}_${clearZone.toFixed(0)}_${fillTop.toFixed(0)}_${fillMid.toFixed(0)}_${fadeStart.toFixed(0)}_${fadeEnd.toFixed(0)}`;
+          if (node.lastPlbKey !== plbKey) {
+            node.lastPlbKey = plbKey;
+            const topA = clamp(fillTop / 100, 0, 1);
+            const midA = clamp(fillMid / 100, 0, 1);
+            const fStart = clamp(fadeStart, 0, 95);
+            const fEnd = Math.max(fStart + 8, clamp(fadeEnd, 10, 100));
+            const shapeFill = `linear-gradient(to bottom, rgba(255,255,255,${topA.toFixed(3)}) 0%, rgba(212,216,222,${midA.toFixed(3)}) ${fStart.toFixed(1)}%, rgba(212,216,222,0) ${fEnd.toFixed(1)}%, rgba(0,0,0,0) 100%)`;
+
+            // 6단 Layer Blur (Band 0 = 0px 선명 상단, Band 1..5 = 아래로 갈수록 좌·우 바깥으로 부드럽게 퍼지는 진짜 Layer Blur!)
+            const bandH = slatH + 112; // top: -48px + bottom: -64px 여백 포함
+            const topOff = 48;
+            const blurMults = [0, 0.12, 0.28, 0.48, 0.72, 1.0];
+            const clearFrac = clamp(clearZone / 100, 0, 0.85);
+            const span = Math.max(0.15, 1 - clearFrac);
+
+            for (let b = 0; b < plbBands.length; b++) {
+              const { band, shape } = plbBands[b];
+              const r = maxBlur * blurMults[b];
+              shape.style.height = slatH.toFixed(1) + "px";
+              shape.style.background = shapeFill;
+              shape.style.filter = r > 0.15 ? `blur(${r.toFixed(2)}px)` : "none";
+
+              let maskCss;
+              if (b === 0) {
+                const solidEnd = topOff + slatH * clearFrac;
+                const fadeOut = topOff + slatH * Math.min(1, clearFrac + span * 0.28);
+                maskCss = `linear-gradient(to bottom, #000 0px, #000 ${solidEnd.toFixed(1)}px, transparent ${fadeOut.toFixed(1)}px)`;
+              } else {
+                const segStart = clearFrac + span * ((b - 1) / 5) * 0.82;
+                const segPeak = clearFrac + span * (b / 5);
+                const segEnd = b === 5 ? 1.35 : clearFrac + span * ((b + 1.35) / 5);
+                const y0 = topOff + slatH * segStart;
+                const y1 = topOff + slatH * segPeak;
+                const y2 = topOff + slatH * segEnd;
+                maskCss =
+                  b === 5
+                    ? `linear-gradient(to bottom, transparent ${y0.toFixed(1)}px, #000 ${y1.toFixed(1)}px, #000 ${bandH.toFixed(1)}px)`
+                    : `linear-gradient(to bottom, transparent ${y0.toFixed(1)}px, #000 ${y1.toFixed(1)}px, transparent ${y2.toFixed(1)}px)`;
+              }
+              band.style.maskImage = maskCss;
+              band.style.webkitMaskImage = maskCss;
+            }
+          }
         } else {
-          waitSlat.style.opacity = "0";
-          waitSlat.style.filter = "";
-          el.style.maskImage = "";
-          el.style.webkitMaskImage = "";
+          plbGroup.style.visibility = "hidden";
+          plbGroup.style.opacity = "0";
         }
 
         // 4. 6단 스텝 Progressive Blur (가시 영역 [0 .. yCut]에 정확히 매핑!)

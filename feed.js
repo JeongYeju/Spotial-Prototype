@@ -22,7 +22,7 @@
     }
   };
 
-  const savedFeed = readSaved("spotial.card-studio.settings.v4");
+  const savedFeed = readSaved("spotial.card-studio.settings.v5");
   const savedUnit = readSaved("spotial.unit-card-studio.v3");
   const savedContext = readSaved("spotial.context-studio.settings.v1");
 
@@ -106,7 +106,7 @@
   applyFeedStudioSettings(savedFeed);
 
   window.addEventListener("storage", e => {
-    if (e.key === "spotial.card-studio.settings.v4") {
+    if (e.key === "spotial.card-studio.settings.v5") {
       applyFeedStudioSettings(readSaved(e.key));
     }
   });
