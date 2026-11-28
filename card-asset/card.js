@@ -918,7 +918,7 @@
       const s = this.slots.map(slot => ({ ...SLOT_DEFAULTS, ...slot }));
       const s4 = {
         angle: Math.min(78, s[3].angle + 6),
-        maxBlur: Math.min(48, s[3].maxBlur + 8),
+        maxBlur: Math.max(0, s[3].maxBlur + 8),
         clearZone: Math.max(0, s[3].clearZone - 4),
         fillTop: Math.max(0, s[3].fillTop - 14),
         fillMid: Math.max(0, s[3].fillMid - 6),
@@ -1430,7 +1430,7 @@
       const base = { ...SLOT_DEFAULTS, ...this.slots[1] };
       this.slots[2] = {
         angle: clamp(base.angle + 12, 0, 78),
-        maxBlur: clamp(base.maxBlur + 8, 0, 48),
+        maxBlur: Math.max(0, base.maxBlur + 8),
         clearZone: clamp(base.clearZone - 8, 0, 100),
         fillTop: clamp(base.fillTop - 16, 0, 100),
         fillMid: clamp(base.fillMid - 8, 0, 100),
@@ -1442,7 +1442,7 @@
       };
       this.slots[3] = {
         angle: clamp(base.angle + 22, 0, 78),
-        maxBlur: clamp(base.maxBlur + 16, 0, 48),
+        maxBlur: Math.max(0, base.maxBlur + 16),
         clearZone: clamp(base.clearZone - 14, 0, 100),
         fillTop: clamp(base.fillTop - 32, 0, 100),
         fillMid: clamp(base.fillMid - 16, 0, 100),
@@ -1831,8 +1831,8 @@
             const shapeFill = `linear-gradient(to bottom, rgba(255,255,255,${topA.toFixed(3)}) 0%, rgba(212,216,222,${midA.toFixed(3)}) ${fStart.toFixed(1)}%, rgba(212,216,222,0) ${fEnd.toFixed(1)}%, rgba(0,0,0,0) 100%)`;
 
             // 6단 Layer Blur (Band 0 = 0px 선명 상단, Band 1..5 = 아래로 갈수록 좌·우 바깥으로 부드럽게 퍼지는 진짜 Layer Blur!)
-            const bandH = slatH + 112; // top: -48px + bottom: -64px 여백 포함
-            const topOff = 48;
+            const bandH = slatH + 280; // top: -120px + bottom: -160px 확산 여백 포함
+            const topOff = 120;
             const blurMults = [0, 0.12, 0.28, 0.48, 0.72, 1.0];
             const clearFrac = clamp(clearZone / 100, 0, 0.85);
             const span = Math.max(0.15, 1 - clearFrac);

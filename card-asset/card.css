@@ -128,10 +128,10 @@ spotial-card-feed .scf-plb-group {
 
 spotial-card-feed .scf-plb-band {
   position: absolute;
-  left: -64px;
-  right: -64px;
-  top: -48px;
-  bottom: -64px;
+  left: -160px;
+  right: -160px;
+  top: -120px;
+  bottom: -160px;
   overflow: visible;
   pointer-events: none;
   will-change: mask-image;
@@ -139,9 +139,9 @@ spotial-card-feed .scf-plb-band {
 
 spotial-card-feed .scf-plb-shape {
   position: absolute;
-  left: 64px;
-  right: 64px;
-  top: 48px;
+  left: 160px;
+  right: 160px;
+  top: 120px;
   height: 140px;
   border-radius: 54px 54px 12px 12px;
   pointer-events: none;
