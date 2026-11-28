@@ -87,26 +87,35 @@ export function Handles({ mode, theme, onBack, onExitFull }: Props) {
       {mode === 'full' && onExitFull && (
         <button
           type="button"
-          className="sf-back sf-back-bottom"
+          className="sf-back sf-back-bottom-full"
           aria-label="Collapse to Summary"
           onPointerDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
             const startX = e.clientX;
             const startY = e.clientY;
+            let triggered = false;
             const onMove = (me: PointerEvent) => {
               // 좌하단 핸들을 화면 안쪽(우상단 방향)으로 당기면 Summary로 복귀
-              if (me.clientX - startX > 22 || startY - me.clientY > 22) {
+              if (!triggered && (me.clientX - startX > 18 || startY - me.clientY > 18)) {
+                triggered = true;
                 cleanup();
                 onExitFull();
               }
             };
+            const onUp = () => {
+              cleanup();
+              if (!triggered) onExitFull();
+            };
             const cleanup = () => {
               window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', cleanup);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', cleanup);
             };
             window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', cleanup);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', cleanup);
           }}
-          onClick={onExitFull}
         />
       )}
     </div>

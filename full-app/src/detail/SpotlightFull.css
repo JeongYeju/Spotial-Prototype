@@ -815,6 +815,15 @@
   left: calc(13.5 * var(--u));
 }
 
+.sf-back-bottom-full {
+  bottom: 0;
+  left: 0;
+  width: calc(88 * var(--u));
+  height: calc(88 * var(--u));
+  z-index: 9;
+  touch-action: none;
+}
+
 /* 바이브토크는 모양을 바꾸지 않고 위에 올리기만 한다. */
 .sf-vibe {
   position: relative;
