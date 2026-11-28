@@ -1,9 +1,287 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090a09"><title>Spotial · Olivia’s Pizza Walk</title><link rel="stylesheet" href="./style.css"></head><body><main id="device">
-<section id="entry"><img class="phone-image" src="assets/maps.png" alt="Map showing Nonna’s Slice on Crown Street"><button id="spot" aria-label="Pull Spot inward to enter"><img src="assets/spot.svg" alt=""></button><span class="coach">Pull to Spotialize</span></section>
-<section id="splash" hidden><div class="splash-gallery"></div><div class="from">From <b>Maps</b></div><p>Spotializing</p></section>
-<section id="layer" hidden><div class="glow"></div><header><button id="home" aria-label="Back to Maps"><b>spotial</b> suggest</button><button id="mode" aria-label="Switch context display" aria-pressed="false">▰　☷</button></header><div id="context"></div>
-<div id="scroller" tabindex="0" role="region" aria-label="Spotlight feed"><div id="rail"><div id="stage"></div></div></div>
-</section>
-<section id="full" hidden></section><section id="source" hidden></section><section id="app" hidden><img class="phone-image" alt=""><button class="back">‹ Spotial</button></section>
-<form id="input" hidden><input aria-label="Ask Spotial" placeholder="Ask Spotial anything..." maxlength="220"><button aria-label="Submit question">↗</button></form><div id="notice" role="status"></div></main><script type="module" src="./main.js"></script></body></html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>카드 · Spotial Asset Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="card-asset/card.js"></script>
+  <script defer src="card-studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="brand">spotial</div>
+      <span class="divider"></span>
+      <span>Asset Studio</span>
+      <nav class="studio-nav" aria-label="에셋 전환">
+        <a href="feed.html">Spotial Feed</a>
+        <a href="index.html" aria-current="page">카드 피드 (3D)</a>
+        <a href="card.html">개별 카드</a>
+        <a href="context.html">맥락전달</a>
+      </nav>
+      <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=60-77" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <p class="breadcrumb">Spotial Feed <span>/</span> 에셋 스튜디오</p>
+    <h1>카드 · 핸들</h1>
+
+    <div class="workbench">
+      <section class="preview panel" aria-label="카드 에셋 미리보기">
+        <header class="panel-head">
+          <div class="head-left">
+            <h2>미리보기</h2>
+            <span id="state-badge" class="state-badge">Feed · 1 / 6</span>
+          </div>
+          <span class="scale">440 × 820 · 4-Slot 3D</span>
+        </header>
+
+        <div class="stage card-stage">
+          <div class="artboard card-artboard">
+            <spotial-card-feed></spotial-card-feed>
+          </div>
+          <p class="gesture-hint">
+            <span><strong>스크롤·드래그·클릭</strong> 4슬롯 3D 아코디언</span>
+            <span aria-hidden="true">·</span>
+            <span><strong>핸들 당기기·탭</strong> 카드 펼치기/접기</span>
+            <span aria-hidden="true">·</span>
+            <span><strong>핀치</strong> (두 손가락 / Ctrl+휠)</span>
+          </p>
+        </div>
+
+        <div class="transport card-transport">
+          <button type="button" id="replay-intro" class="replay" aria-label="핸들 등장 모션 다시 재생">
+            <span aria-hidden="true">↻</span> 핸들 등장
+          </button>
+          <div class="step-buttons" role="group" aria-label="카드 이전/다음 이동">
+            <button type="button" id="prev-card" class="icon-btn" title="이전 카드 (↑)" aria-label="이전 카드">▲</button>
+            <button type="button" id="next-card" class="icon-btn" title="다음 카드 (↓)" aria-label="다음 카드">▼</button>
+          </div>
+          <input id="expand-scrub" type="range" min="0" max="100" step="0.5" value="0" aria-label="카드 펼침 및 핸들 이동 위치">
+          <output id="expand-pct" for="expand-scrub">0%</output>
+          <button type="button" id="pinch-toggle" class="pinch-btn">핀치줌</button>
+          <select id="speed" aria-label="점검용 재생 속도">
+            <option value="1">1×</option>
+            <option value="0.5">0.5×</option>
+            <option value="0.25">0.25×</option>
+          </select>
+        </div>
+      </section>
+
+      <aside class="panel inspector">
+        <header class="panel-head">
+          <h2>인스펙터</h2>
+          <span id="preset-badge" class="state-badge">Spotial 기본값</span>
+        </header>
+
+        <div class="settings">
+          <div class="field-label">카드 상태 (핸들 · 핀치 전환)</div>
+          <div class="segments" role="group" aria-label="카드 상태 전환">
+            <button type="button" id="mode-feed" aria-pressed="true">피드 (좌상·우하)</button>
+            <button type="button" id="mode-summary" aria-pressed="false">요약 (좌하·우상)</button>
+          </div>
+
+          <div class="field-label">카드 GUI 소스</div>
+          <div class="segments three" role="group" aria-label="카드 GUI 렌더링 소스">
+            <button type="button" id="gui-png" aria-pressed="true">PNG + SVG</button>
+            <button type="button" id="gui-svg" aria-pressed="false">SVG 원본</button>
+            <button type="button" id="gui-live" aria-pressed="false">라이브</button>
+          </div>
+
+          <h3>피드 카드 (6장)</h3>
+          <div id="card-pills" class="card-pills" role="group" aria-label="피드 카드 선택"></div>
+
+          <details class="inspector-group" open>
+            <summary>3D 슬롯별 속성 (각도·블러·페이드·채도)</summary>
+
+            <div class="preset-grid" role="group" aria-label="프리셋">
+              <button type="button" class="preset-btn" data-preset="spotialFeed">Spotial 기본값</button>
+              <button type="button" class="preset-btn" data-preset="defaultAccordion">기본 아코디언</button>
+              <button type="button" class="preset-btn" data-preset="deepPerspective">딥 원근감</button>
+              <button type="button" class="preset-btn" data-preset="monoQueue">모노크롬 대기열</button>
+            </div>
+
+            <div id="slot-tabs" class="slot-tabs" role="tablist" aria-label="편집할 카드 슬롯 선택">
+              <button type="button" class="slot-tab" data-slot="0"><strong>1번</strong><span>활성</span><em id="tab-stat-0">0°·0px</em></button>
+              <button type="button" class="slot-tab" data-slot="1"><strong>2번</strong><span>대기1</span><em id="tab-stat-1">32°·16px</em></button>
+              <button type="button" class="slot-tab" data-slot="2"><strong>3번</strong><span>대기2</span><em id="tab-stat-2">52°·22px</em></button>
+              <button type="button" class="slot-tab" data-slot="3"><strong>4번</strong><span>대기3</span><em id="tab-stat-3">56°·40px</em></button>
+            </div>
+
+            <div class="slot-editor-box">
+              <div class="slot-editor-head">
+                <strong id="editing-slot-title">2번 (대기1) 속성</strong>
+                <span id="editing-slot-ycut">yCut: —</span>
+              </div>
+
+              <div class="tuning-row">
+                <label for="slot-angle">카드 각도 (Tilt, °)</label>
+                <input id="slot-angle" data-slot-key="angle" type="number" min="0" max="78" step="1">
+                <input data-slot-slider="angle" type="range" min="0" max="78" step="1" aria-label="카드 각도">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-blur">블러 강도 (Progressive Blur, px)</label>
+                <input id="slot-blur" data-slot-key="maxBlur" type="number" min="0" max="40" step="1">
+                <input data-slot-slider="maxBlur" type="range" min="0" max="40" step="1" aria-label="블러 강도">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-clear">상단 선명 영역 (Clear Zone, %)</label>
+                <input id="slot-clear" data-slot-key="clearZone" type="number" min="0" max="100" step="1">
+                <input data-slot-slider="clearZone" type="range" min="0" max="100" step="1" aria-label="상단 선명 영역">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-fade">페이드 시작점 (Fade Start, %)</label>
+                <input id="slot-fade" data-slot-key="fadeStart" type="number" min="0" max="100" step="1">
+                <input data-slot-slider="fadeStart" type="range" min="0" max="100" step="1" aria-label="페이드 시작점">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-dim">페이드 어두움 (Fade Dim, %)</label>
+                <input id="slot-dim" data-slot-key="dimAmount" type="number" min="0" max="90" step="1">
+                <input data-slot-slider="dimAmount" type="range" min="0" max="90" step="1" aria-label="페이드 어두움">
+              </div>
+              <div class="tuning-row">
+                <label for="slot-sat">카드 채도 (Saturation, %)</label>
+                <input id="slot-sat" data-slot-key="saturation" type="number" min="0" max="200" step="1">
+                <input data-slot-slider="saturation" type="range" min="0" max="200" step="1" aria-label="카드 채도">
+              </div>
+
+              <div class="slot-quick-actions">
+                <button type="button" id="auto-ramp" class="mini-btn">2·3·4번 점진 배분</button>
+                <button type="button" id="unify-queue" class="mini-btn">현재 값 2·3·4 통일</button>
+              </div>
+            </div>
+
+            <table class="slot-overview-table" aria-label="슬롯별 요약 표">
+              <thead>
+                <tr><th>슬롯</th><th>각도</th><th>블러</th><th>암전</th><th>채도</th></tr>
+              </thead>
+              <tbody id="slot-overview-body"></tbody>
+            </table>
+          </details>
+
+          <details class="inspector-group" open>
+            <summary>카드 간 간격 &amp; 원근</summary>
+            <div class="tuning-row">
+              <label for="sp-gap12">1번 ↔ 2번 간격 (gap12, px)</label>
+              <input id="sp-gap12" data-spacing="gap12" type="number" min="0" max="80" step="1">
+              <input data-spacing-slider="gap12" type="range" min="0" max="80" step="1" aria-label="1번 2번 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="sp-pitch23">2번 ↔ 3번 간격 (pitch23, px)</label>
+              <input id="sp-pitch23" data-spacing="pitch23" type="number" min="64" max="200" step="1">
+              <input data-spacing-slider="pitch23" type="range" min="64" max="200" step="1" aria-label="2번 3번 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="sp-pitch34">3번 ↔ 4번 간격 (pitch34, px)</label>
+              <input id="sp-pitch34" data-spacing="pitch34" type="number" min="64" max="200" step="1">
+              <input data-spacing-slider="pitch34" type="range" min="64" max="200" step="1" aria-label="3번 4번 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="sp-clipgap">카드 사이 여백 (clipGap, px)</label>
+              <input id="sp-clipgap" data-spacing="clipGap" type="number" min="0" max="32" step="1">
+              <input data-spacing-slider="clipGap" type="range" min="0" max="32" step="1" aria-label="카드 사이 여백">
+            </div>
+            <div class="tuning-row">
+              <label for="sp-perspective">원근감 깊이 (perspective, px)</label>
+              <input id="sp-perspective" data-spacing="perspective" type="number" min="350" max="1800" step="10">
+              <input data-spacing-slider="perspective" type="range" min="350" max="1800" step="10" aria-label="원근감 깊이">
+            </div>
+          </details>
+
+          <details class="inspector-group" open>
+            <summary>핸들 모션 &amp; 간격</summary>
+            <div class="tuning-row">
+              <label for="hd-offset">외곽선 간격 (px)</label>
+              <input id="hd-offset" data-handle="handleOffset" type="number" min="4" max="20" step="0.5">
+              <input data-handle-slider="handleOffset" type="range" min="4" max="20" step="0.5" aria-label="외곽선 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="hd-thickness">핸들 두께 (px)</label>
+              <input id="hd-thickness" data-handle="handleThickness" type="number" min="3" max="12" step="0.5">
+              <input data-handle-slider="handleThickness" type="range" min="3" max="12" step="0.5" aria-label="핸들 두께">
+            </div>
+            <div class="tuning-row">
+              <label for="hd-length">핸들 길이 (px)</label>
+              <input id="hd-length" data-handle="handleLength" type="number" min="40" max="140" step="1">
+              <input data-handle-slider="handleLength" type="range" min="40" max="140" step="1" aria-label="핸들 길이">
+            </div>
+            <div class="tuning-row">
+              <label for="hd-intro">등장 흐름 길이 (ms)</label>
+              <input id="hd-intro" data-handle="handleIntroMs" type="number" min="150" max="2000" step="10">
+              <input data-handle-slider="handleIntroMs" type="range" min="150" max="2000" step="10" aria-label="등장 흐름 길이">
+            </div>
+            <div class="tuning-row">
+              <label for="hd-expand">펼침 전환 길이 (ms)</label>
+              <input id="hd-expand" data-handle="expandDurationMs" type="number" min="120" max="2000" step="10">
+              <input data-handle-slider="expandDurationMs" type="range" min="120" max="2000" step="10" aria-label="펼침 전환 길이">
+            </div>
+            <div class="tuning-row">
+              <label for="hd-grain">페이드 분해 입자 강도 (Grain, %)</label>
+              <input id="hd-grain" data-handle="grainDissolve" type="number" min="0" max="100" step="1">
+              <input data-handle-slider="grainDissolve" type="range" min="0" max="100" step="1" aria-label="페이드 분해 입자 강도">
+            </div>
+            <div class="tuning-row">
+              <label for="hd-dissolve">스크롤 핸들 디졸브 속도</label>
+              <input id="hd-dissolve" data-handle="handleDissolveSpeed" type="number" min="4" max="35" step="1">
+              <input data-handle-slider="handleDissolveSpeed" type="range" min="4" max="35" step="1" aria-label="스크롤 핸들 디졸브 속도">
+            </div>
+            <label class="tuning-toggle">
+              <span>시계 방향 이동 (좌상→우상 · 우하→좌하)</span>
+              <input type="checkbox" id="hd-clockwise" checked>
+            </label>
+          </details>
+
+          <details class="inspector-group">
+            <summary>인터랙션 옵션 &amp; 스프링</summary>
+            <label class="tuning-toggle">
+              <span>겹침 방지 클리핑 (autoClip)</span>
+              <input type="checkbox" data-option="autoClip" checked>
+            </label>
+            <label class="tuning-toggle">
+              <span>무한 루프 (infiniteLoop)</span>
+              <input type="checkbox" data-option="infiniteLoop" checked>
+            </label>
+            <label class="tuning-toggle">
+              <span>하단 글로우 (bottomGlow)</span>
+              <input type="checkbox" data-option="bottomGlow" checked>
+            </label>
+            <label class="tuning-toggle">
+              <span>편집 슬롯·핸들 트랙 하이라이트</span>
+              <input type="checkbox" data-option="showSlotHighlight">
+            </label>
+            <div class="spring-fields" style="margin-bottom:14px">
+              <label>Stiffness<input data-spring="stiffness" type="number" min="10" max="1000" step="any" value="260"></label>
+              <label>Damping<input data-spring="damping" type="number" min="1" max="150" step="any" value="18"></label>
+              <label>Mass<input data-spring="mass" type="number" min="0.1" max="10" step="any" value="1.05"></label>
+            </div>
+          </details>
+
+          <details class="inspector-group">
+            <summary>현재 카드 콘텐츠 편집</summary>
+            <div class="card-content-fields" style="padding-bottom:14px">
+              <label>제목 (줄바꿈 지원)<textarea id="card-title" rows="2"></textarea></label>
+              <div class="field-grid">
+                <label>의도 (FOR)<input id="card-intent" type="text"></label>
+                <label>테마 색<input id="card-theme" type="color"></label>
+              </div>
+            </div>
+          </details>
+
+          <div class="settings-footer">
+            <div class="footer-actions">
+              <button class="reset" id="copy-css" type="button">CSS 복사</button>
+              <span aria-hidden="true">·</span>
+              <button class="reset" id="copy-json" type="button">JSON 복사</button>
+              <span aria-hidden="true">·</span>
+              <button class="reset" id="reset" type="button">원본 복원</button>
+            </div>
+            <span id="save-status" role="status"></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

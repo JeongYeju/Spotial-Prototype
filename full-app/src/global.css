@@ -1,0 +1,28 @@
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: #baff71;
+}
+
+.screen {
+  max-width: 402px;
+  margin: 0 auto;
+  padding: max(var(--safe-top), 16px) 25px;
+}

@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 아코디언 세로 커버플로우 · 슬롯별 모션 커스터마이저</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --studio-bg: #09090b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--studio-bg);
+      color: #f4f4f5;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+
+    /* 다크 스튜디오 배경 */
+    .studio-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(40% 34% at 24% 26%, rgba(196, 255, 112, 0.045), transparent 72%),
+        radial-gradient(38% 34% at 78% 72%, rgba(122, 232, 255, 0.045), transparent 72%),
+        #09090b;
+    }
+
+    /* 순수 블랙(#000000) 모바일 디바이스 프레임 (390px x 820px) */
+    .phone-frame {
+      position: relative;
+      width: min(100%, 390px);
+      aspect-ratio: 390 / 820;
+      max-height: 820px;
+      border-radius: 48px;
+      background: #000000;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.14),
+        0 0 0 8px #141418,
+        0 0 0 9.5px rgba(255, 255, 255, 0.07),
+        0 40px 100px -24px rgba(0, 0, 0, 0.96);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 상단 블랙 페이드 마스크 */
+    .phone-top-fade {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 34px;
+      pointer-events: none;
+      z-index: 44;
+      background: linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.65) 48%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    /* 하단 실버/화이트 앰비언트 글로우 */
+    .phone-bottom-glow {
+      position: absolute;
+      left: -14%;
+      right: -14%;
+      bottom: -48px;
+      height: 158px;
+      pointer-events: none;
+      z-index: 45;
+      background:
+        radial-gradient(64% 66% at 50% 100%,
+          rgba(255, 255, 255, 0.78) 0%,
+          rgba(218, 224, 236, 0.34) 36%,
+          rgba(120, 128, 144, 0.09) 64%,
+          rgba(0, 0, 0, 0) 100%);
+      filter: blur(18px);
+      transition: opacity 0.25s ease;
+    }
+
+    /* 3D 인터랙션 스테이지 */
+    .accordion-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .accordion-stage.is-dragging {
+      cursor: grabbing;
+    }
+
+    /*
+      각 카드의 개별 3D 원근 래퍼:
+      perspective-origin: 50% 0% (상단 중앙)을 개별 부여해
+      모든 대기열 카드가 동일한 상단 너비의 평행 아코디언 루버로 정렬됨
+    */
+    .card-slot-wrap {
+      position: absolute;
+      left: 24px;
+      width: calc(100% - 48px);
+      top: 0;
+      height: 356px;
+      perspective-origin: 50% 0%;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    /* 실제 회전 및 클리핑이 적용되는 카드 본체 */
+    .accordion-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 34px;
+      overflow: hidden;
+      isolation: isolate;
+      transform-origin: 50% 0%;
+      will-change: transform, clip-path;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: auto;
+    }
+
+    /* 채도(filter: saturate)가 적용되는 내부 콘텐츠 레이어 */
+    .card-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 20px 20px;
+      will-change: filter;
+    }
+
+    /* 6단 스텝 Progressive Blur 스택 (상단 0px 선명 -> 하단 원근 블러) */
+    .pblur-stack {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 18;
+      overflow: hidden;
+      will-change: opacity;
+    }
+
+    .pblur-layer {
+      position: absolute;
+      inset: -2px;
+      pointer-events: none;
+      will-change: backdrop-filter;
+    }
+
+    /* 하단 전용 순수 블랙(#000000) 페이드아웃 마스크 */
+    .bottom-fade-mask {
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 22;
+      will-change: opacity;
+    }
+
+    /* 슬롯별 페이드 어두움(Dimming) 베일 */
+    .depth-dim-veil {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: #000000;
+      pointer-events: none;
+      z-index: 24;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    /* 기울어진 상단 엣지 1px 스페큘러 하이라이트 */
+    .slat-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 26;
+      opacity: 0;
+      will-change: opacity;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.03) 9%,
+        rgba(255, 255, 255, 0) 20%
+      );
+    }
+
+    /* 현재 편집 중인 슬롯 하이라이트 인디케이터 */
+    .slot-edit-indicator {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 30;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      box-shadow: inset 0 0 0 2px rgba(190, 242, 100, 0.85);
+    }
+
+    .slot-edit-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      background: rgba(9, 9, 11, 0.82);
+      border: 1px solid rgba(190, 242, 100, 0.65);
+      color: #d9f99d;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 카드 중앙 3개 겹친 다크 차콜 프리뷰 배지 */
+    .preview-cluster {
+      display: flex;
+      align-items: center;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    .preview-circle {
+      width: 102px;
+      height: 102px;
+      border-radius: 9999px;
+      background: #24272d;
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.26);
+      position: relative;
+    }
+
+    .preview-pill {
+      flex: 1;
+      min-width: 140px;
+      height: 102px;
+      border-radius: 9999px;
+      background: #24272d;
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+      position: relative;
+      padding: 0 10px;
+    }
+
+    /* 커스텀 슬라이더 */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    /* 우측 패널 스크롤바 */
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    /* 토스트 트랜지션 */
+    .toast-show {
+      transform: translate(-50%, 0) scale(1);
+      opacity: 1;
+    }
+    .toast-hide {
+      transform: translate(-50%, 14px) scale(0.95);
+      opacity: 0;
+    }
+  </style>
+</head>
+
+<body class="antialiased selection:bg-lime-300/30 selection:text-white">
+  <div class="studio-backdrop"></div>
+
+  <!-- 토스트 알림 (alert 대체) -->
+  <div id="toast" role="status" aria-live="polite"
+    class="toast-hide pointer-events-none fixed bottom-6 left-1/2 z-50 px-4 py-2.5 rounded-full bg-zinc-900/95 border border-white/15 text-xs font-medium text-white shadow-2xl backdrop-blur-xl transition-all duration-300 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-lime-400"></span>
+    <span id="toastMsg">클립보드에 복사되었습니다.</span>
+  </div>
+
+  <!-- 메인 2컬럼 스튜디오 (좌: 390x820 모바일 프레임 / 우: 400px 커스터마이저) -->
+  <main class="relative z-10 min-h-screen w-full max-w-[980px] mx-auto px-4 sm:px-6 py-5 lg:py-7 flex flex-col justify-center">
+    <div class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-7 lg:gap-9">
+
+      <!-- 좌측 컬럼: 390x820 순수 블랙 모바일 디바이스 프레임 -->
+      <section class="w-full max-w-[390px] flex flex-col items-center gap-3 shrink-0">
+        <!-- 상단 상태 바 -->
+        <div class="w-full flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <span id="clipDot" class="w-2 h-2 rounded-full bg-lime-400 shadow-[0_0_10px_rgba(163,230,53,0.85)]"></span>
+            <span class="text-xs font-semibold tracking-wide text-zinc-200">
+              4-Slot 3D Accordion Preview
+            </span>
+          </div>
+          <span id="activeSlotPill" class="px-2 py-0.5 rounded-full bg-lime-400/12 border border-lime-400/30 text-[10.5px] font-mono text-lime-300">
+            편집: 2번 (대기1)
+          </span>
+        </div>
+
+        <!-- 390 x 820 순수 블랙 모바일 프레임 -->
+        <div class="phone-frame">
+          <div class="phone-top-fade"></div>
+
+          <!-- 3D 아코디언 스테이지 -->
+          <div id="accordionStage" class="accordion-stage" aria-label="3D 세로 아코디언 커버플로우"></div>
+
+          <!-- 하단 실버/화이트 앰비언트 글로우 -->
+          <div id="phoneBottomGlow" class="phone-bottom-glow"></div>
+
+          <!-- 하단 홈 인디케이터 -->
+          <div class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 w-32 h-1 rounded-full bg-white/15 z-50"></div>
+        </div>
+
+        <!-- 하단 네비게이션 힌트 바 -->
+        <div class="w-full flex items-center justify-between px-1.5 pt-0.5">
+          <div id="dotPagination" class="flex items-center gap-1.5" role="tablist" aria-label="카드 선택"></div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="prevBtn" type="button" aria-label="이전 카드"
+              class="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition active:scale-90 cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+              </svg>
+            </button>
+            <span id="indexBadge" class="font-mono text-[11px] text-zinc-300 w-9 text-center">1 / 6</span>
+            <button id="nextBtn" type="button" aria-label="다음 카드"
+              class="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition active:scale-90 cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-zinc-500 text-center -mt-1">
+          상하 스와이프 · 마우스 휠 · 방향키(↑↓) · 대기열 카드 클릭
+        </p>
+      </section>
+
+      <!-- 우측 컬럼: 400px 다크 글래스모피즘 인스펙터 패널 -->
+      <aside class="w-full max-w-[420px] lg:w-[400px] shrink-0">
+        <div class="rounded-3xl bg-[#111115]/92 border border-white/10 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col">
+
+          <!-- 1. 상단 헤더 & 퀵 액션 -->
+          <div class="px-5 pt-4 pb-3.5 border-b border-white/[0.08] flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h1 class="text-[15px] font-bold tracking-tight text-white">
+                  3D 아코디언 커스터마이저
+                </h1>
+                <p class="text-[11px] text-zinc-400 mt-0.5">
+                  카드 간 간격과 1~4번 슬롯별 각도·블러·페이드·채도 제어
+                </p>
+              </div>
+              <span id="presetBadge" class="px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/10 text-[10px] font-mono text-lime-300 shrink-0">
+                기본 아코디언
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="resetBtn" type="button"
+                class="py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 text-[11px] font-semibold text-zinc-200 transition cursor-pointer">
+                초기화
+              </button>
+              <button id="copyCssBtn" type="button"
+                class="py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 text-[11px] font-semibold text-zinc-200 transition cursor-pointer">
+                CSS 복사
+              </button>
+              <button id="copyJsonBtn" type="button"
+                class="py-1.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-[11px] font-bold transition cursor-pointer shadow-sm">
+                JSON 복사
+              </button>
+            </div>
+          </div>
+
+          <!-- 스크롤 가능한 컨트롤 영역 -->
+          <div class="p-4 sm:p-5 space-y-5 max-h-[750px] overflow-y-auto panel-scroll">
+
+            <!-- 2. 프리셋 바 (4종) -->
+            <section>
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">프리셋</h2>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-preset="defaultAccordion" class="preset-btn px-2.5 py-2 rounded-xl text-[11px] font-semibold transition cursor-pointer text-left">기본 아코디언</button>
+                <button type="button" data-preset="deepPerspective" class="preset-btn px-2.5 py-2 rounded-xl text-[11px] font-medium transition cursor-pointer text-left">딥 원근감</button>
+                <button type="button" data-preset="monoQueue" class="preset-btn px-2.5 py-2 rounded-xl text-[11px] font-medium transition cursor-pointer text-left">모노크롬 대기열</button>
+                <button type="button" data-preset="wideShowcase" class="preset-btn px-2.5 py-2 rounded-xl text-[11px] font-medium transition cursor-pointer text-left">와이드 쇼케이스</button>
+              </div>
+            </section>
+
+            <!-- 3. 카드 간 개별 간격 & 원근 -->
+            <section class="pt-4 border-t border-white/[0.07] space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11.5px] font-bold text-zinc-200">카드 간 개별 간격 &amp; 원근</h2>
+                <span class="text-[10px] font-mono text-zinc-500">px</span>
+              </div>
+
+              <div class="space-y-2.5">
+                <!-- 1번 <-> 2번 간격 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="gap12Slider" class="text-zinc-300 font-medium">1번 ↔ 2번 간격</label>
+                    <span id="gap12Val" class="font-mono text-[11px] text-lime-300">18px</span>
+                  </div>
+                  <input id="gap12Slider" type="range" min="0" max="80" step="1" value="18" class="studio-slider" />
+                </div>
+
+                <!-- 2번 <-> 3번 간격 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="pitch23Slider" class="text-zinc-300 font-medium">2번 ↔ 3번 간격</label>
+                    <span id="pitch23Val" class="font-mono text-[11px] text-lime-300">136px</span>
+                  </div>
+                  <input id="pitch23Slider" type="range" min="64" max="200" step="2" value="136" class="studio-slider" />
+                </div>
+
+                <!-- 3번 <-> 4번 간격 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="pitch34Slider" class="text-zinc-300 font-medium">3번 ↔ 4번 간격</label>
+                    <span id="pitch34Val" class="font-mono text-[11px] text-lime-300">124px</span>
+                  </div>
+                  <input id="pitch34Slider" type="range" min="64" max="200" step="2" value="124" class="studio-slider" />
+                </div>
+
+                <!-- 카드 사이 여백 & 원근감 2열 -->
+                <div class="grid grid-cols-2 gap-3 pt-0.5">
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <label for="clipGapSlider" class="text-zinc-400 font-medium">카드 사이 여백</label>
+                      <span id="clipGapVal" class="font-mono text-[10.5px] text-zinc-200">10px</span>
+                    </div>
+                    <input id="clipGapSlider" type="range" min="0" max="32" step="1" value="10" class="studio-slider" />
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <label for="perspectiveSlider" class="text-zinc-400 font-medium">원근감 깊이</label>
+                      <span id="perspectiveVal" class="font-mono text-[10.5px] text-zinc-200">820px</span>
+                    </div>
+                    <input id="perspectiveSlider" type="range" min="350" max="1800" step="10" value="820" class="studio-slider" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 4. 카드별 개별 속성 (각도 · 블러 · 페이드 · 채도) -->
+            <section class="pt-4 border-t border-white/[0.07] space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11.5px] font-bold text-zinc-200">카드별 개별 속성 (각도·블러·페이드·채도)</h2>
+              </div>
+
+              <!-- 4개 슬롯 선택 탭 -->
+              <div id="slotTabs" class="grid grid-cols-4 gap-1.5" role="tablist" aria-label="편집할 카드 슬롯 선택">
+                <button type="button" data-slot="0" class="slot-tab px-1.5 py-2 rounded-xl transition cursor-pointer text-center">
+                  <div class="text-[11px] font-bold leading-tight">1번</div>
+                  <div class="text-[9.5px] opacity-75 leading-tight mt-0.5">활성</div>
+                  <div id="tabStat0" class="font-mono text-[9px] mt-1 opacity-80 truncate">0°·0px</div>
+                </button>
+                <button type="button" data-slot="1" class="slot-tab px-1.5 py-2 rounded-xl transition cursor-pointer text-center">
+                  <div class="text-[11px] font-bold leading-tight">2번</div>
+                  <div class="text-[9.5px] opacity-75 leading-tight mt-0.5">대기1</div>
+                  <div id="tabStat1" class="font-mono text-[9px] mt-1 opacity-80 truncate">48°·14px</div>
+                </button>
+                <button type="button" data-slot="2" class="slot-tab px-1.5 py-2 rounded-xl transition cursor-pointer text-center">
+                  <div class="text-[11px] font-bold leading-tight">3번</div>
+                  <div class="text-[9.5px] opacity-75 leading-tight mt-0.5">대기2</div>
+                  <div id="tabStat2" class="font-mono text-[9px] mt-1 opacity-80 truncate">56°·20px</div>
+                </button>
+                <button type="button" data-slot="3" class="slot-tab px-1.5 py-2 rounded-xl transition cursor-pointer text-center">
+                  <div class="text-[11px] font-bold leading-tight">4번</div>
+                  <div class="text-[9.5px] opacity-75 leading-tight mt-0.5">대기3</div>
+                  <div id="tabStat3" class="font-mono text-[9px] mt-1 opacity-80 truncate">64°·28px</div>
+                </button>
+              </div>
+
+              <!-- 선택된 슬롯의 6종 슬라이더 카드 -->
+              <div class="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-3">
+                <div class="flex items-center justify-between pb-1 border-b border-white/[0.06]">
+                  <span id="editingSlotTitle" class="text-xs font-bold text-lime-300">2번 (대기1) 속성 편집</span>
+                  <span id="editingSlotYCut" class="font-mono text-[10px] text-zinc-400">yCut: 192px</span>
+                </div>
+
+                <!-- 카드 각도 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="slotAngleSlider" class="text-zinc-300 font-medium">카드 각도 (Tilt)</label>
+                    <span id="slotAngleVal" class="font-mono text-[11px] text-amber-300">48°</span>
+                  </div>
+                  <input id="slotAngleSlider" type="range" min="0" max="78" step="1" value="48" class="studio-slider" />
+                </div>
+
+                <!-- 프로그레시브 블러 강도 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="slotMaxBlurSlider" class="text-zinc-300 font-medium">블러 강도 (Progressive Blur)</label>
+                    <span id="slotMaxBlurVal" class="font-mono text-[11px] text-sky-300">14px</span>
+                  </div>
+                  <input id="slotMaxBlurSlider" type="range" min="0" max="40" step="1" value="14" class="studio-slider" />
+                </div>
+
+                <!-- 상단 선명 영역 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="slotClearZoneSlider" class="text-zinc-300 font-medium">상단 선명 영역 (Clear Zone)</label>
+                    <span id="slotClearZoneVal" class="font-mono text-[11px] text-sky-300">36%</span>
+                  </div>
+                  <input id="slotClearZoneSlider" type="range" min="0" max="100" step="1" value="36" class="studio-slider" />
+                </div>
+
+                <!-- 페이드 시작점 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="slotFadeStartSlider" class="text-zinc-300 font-medium">페이드 시작점 (Fade Start)</label>
+                    <span id="slotFadeStartVal" class="font-mono text-[11px] text-violet-300">38%</span>
+                  </div>
+                  <input id="slotFadeStartSlider" type="range" min="0" max="100" step="1" value="38" class="studio-slider" />
+                </div>
+
+                <!-- 페이드 어두움 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="slotDimAmountSlider" class="text-zinc-300 font-medium">페이드 어두움 (Fade Dim)</label>
+                    <span id="slotDimAmountVal" class="font-mono text-[11px] text-violet-300">14%</span>
+                  </div>
+                  <input id="slotDimAmountSlider" type="range" min="0" max="90" step="1" value="14" class="studio-slider" />
+                </div>
+
+                <!-- 카드 채도 -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11.5px]">
+                    <label for="slotSaturationSlider" class="text-zinc-300 font-medium">카드 채도 (Saturation)</label>
+                    <span id="slotSaturationVal" class="font-mono text-[11px] text-emerald-300">78%</span>
+                  </div>
+                  <input id="slotSaturationSlider" type="range" min="0" max="200" step="1" value="78" class="studio-slider" />
+                </div>
+
+                <!-- 퀵 유틸리티 버튼 -->
+                <div class="grid grid-cols-2 gap-1.5 pt-1.5">
+                  <button id="autoRampBtn" type="button"
+                    class="py-1.5 px-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 text-[10.5px] font-semibold text-zinc-200 transition cursor-pointer">
+                    2·3·4번 점진적 자동 배분
+                  </button>
+                  <button id="unifyQueueBtn" type="button"
+                    class="py-1.5 px-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 text-[10.5px] font-semibold text-zinc-200 transition cursor-pointer">
+                    현재 값 2·3·4번 통일
+                  </button>
+                </div>
+              </div>
+
+              <!-- 4행 요약 비교 테이블 (행 클릭 시 슬롯 전환) -->
+              <div class="rounded-2xl bg-black/45 border border-white/[0.08] overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-white/[0.07] text-[10px] font-mono text-zinc-400 bg-white/[0.02]">
+                      <th class="py-1.5 px-2.5 font-medium">슬롯</th>
+                      <th class="py-1.5 px-1.5 font-medium text-right">각도</th>
+                      <th class="py-1.5 px-1.5 font-medium text-right">블러</th>
+                      <th class="py-1.5 px-1.5 font-medium text-right">페이드</th>
+                      <th class="py-1.5 px-2.5 font-medium text-right">채도</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewTableBody" class="divide-y divide-white/[0.05] text-[11px] font-mono"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 5. 인터랙션 옵션 토글 4종 -->
+            <section class="pt-4 border-t border-white/[0.07] space-y-2">
+              <h2 class="text-[11.5px] font-bold text-zinc-200 mb-2">인터랙션 옵션</h2>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="autoClipBtn" type="button" role="switch" aria-checked="true"
+                  class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07] text-left transition cursor-pointer">
+                  <span class="text-[11px] font-medium text-zinc-200">겹침 방지 클리핑</span>
+                  <span data-badge class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold">ON</span>
+                </button>
+                <button id="infiniteLoopBtn" type="button" role="switch" aria-checked="true"
+                  class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07] text-left transition cursor-pointer">
+                  <span class="text-[11px] font-medium text-zinc-200">무한 루프</span>
+                  <span data-badge class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold">ON</span>
+                </button>
+                <button id="bottomGlowBtn" type="button" role="switch" aria-checked="true"
+                  class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07] text-left transition cursor-pointer">
+                  <span class="text-[11px] font-medium text-zinc-200">하단 글로우</span>
+                  <span data-badge class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold">ON</span>
+                </button>
+                <button id="slotHighlightBtn" type="button" role="switch" aria-checked="true"
+                  class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07] text-left transition cursor-pointer">
+                  <span class="text-[11px] font-medium text-zinc-200">편집 슬롯 표시</span>
+                  <span data-badge class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold">ON</span>
+                </button>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 3D Vertical Accordion Coverflow · Per-Slot Motion & Style Customizer
+     * ----------------------------------------------------------------------------
+     * - Independent inter-card spacing: gap12, pitch23, pitch34, clipGap, perspective
+     * - Independent per-slot styling (Slots 0..3 = 1번 활성, 2번 대기1, 3번 대기2, 4번 대기3):
+     *   angle, maxBlur, clearZone, fadeStart, dimAmount, saturation
+     * - Exact inverse perspective projection clipping (Zero-Overlap Guarantee)
+     * - 6-step progressive blur layers anchored to [0 .. yCut]
+     * - 60fps requestAnimationFrame spring physics with continuous piecewise-linear interpolation
+     * ============================================================================
+     */
+
+    const ACTIVE_TOP = 22;
+    const CARD_HEIGHT = 356;
+    const SLOT_LABELS = ["1번 (활성)", "2번 (대기1)", "3번 (대기2)", "4번 (대기3)"];
+    const SLOT_SHORT = ["1번 활성", "2번 대기1", "3번 대기2", "4번 대기3"];
+
+    // 6장의 풍부한 컨텍스트 카드 데이터
+    const CARDS = [
+      {
+        titleLine1: "Jordan’s",
+        titleLine2: "Pizza Pick",
+        sourcePill: "Messages",
+        tagPill: "Eat",
+        tagBg: "rgba(182, 176, 144, 0.48)",
+        tagColor: "#d9ff54",
+        titleColor: "#171a13",
+        outlineColor: "rgba(23, 26, 19, 0.56)",
+        gradient: "linear-gradient(178deg, #c8ff70 0%, #c8e58e 24%, #d6af8c 50%, #e85234 80%, #a93221 100%)",
+        previews: ["Storefront", "Margherita", "Map · Crown St"],
+        footer1Start: "You’re here now.",
+        badgeIcon: "📍",
+        badge1: "HERE",
+        badge1Bg: "rgba(128, 28, 18, 0.84)",
+        footer1End: "Open till 22:00.",
+        badge2: "Margherita",
+        badge2Bg: "rgba(112, 24, 15, 0.88)",
+        footer2End: "is Jordan’s pick.",
+      },
+      {
+        titleLine1: "Kyoto",
+        titleLine2: "Morning Drip",
+        sourcePill: "Notes",
+        tagPill: "Cafe",
+        tagBg: "rgba(92, 134, 198, 0.36)",
+        tagColor: "#fff4cc",
+        titleColor: "#101b33",
+        outlineColor: "rgba(16, 27, 51, 0.52)",
+        gradient: "linear-gradient(178deg, #7ae8ff 0%, #96d6ff 28%, #d6c08a 56%, #e89b3c 84%, #a85b18 100%)",
+        previews: ["Roastery", "Pour Over", "Map · Gion"],
+        footer1Start: "Opens in 15 min.",
+        badgeIcon: "🗺️",
+        badge1: "MAP",
+        badge1Bg: "rgba(118, 62, 16, 0.82)",
+        footer1End: "08:00–18:00.",
+        badge2: "Ethiopia Geisha",
+        badge2Bg: "rgba(96, 48, 12, 0.88)",
+        footer2End: "is saved.",
+      },
+      {
+        titleLine1: "Neon Vinyl",
+        titleLine2: "Session",
+        sourcePill: "Music",
+        tagPill: "Night",
+        tagBg: "rgba(146, 52, 118, 0.42)",
+        tagColor: "#fde68a",
+        titleColor: "#240e24",
+        outlineColor: "rgba(36, 14, 36, 0.54)",
+        gradient: "linear-gradient(178deg, #c68cff 0%, #d47ae6 26%, #d94fa6 56%, #b8256a 84%, #6a103e 100%)",
+        previews: ["Turntable", "LP 180g", "Map · Euljiro"],
+        footer1Start: "Tonight 21:00.",
+        badgeIcon: "🎵",
+        badge1: "LIVE",
+        badge1Bg: "rgba(96, 16, 58, 0.84)",
+        footer1End: "2 seats left.",
+        badge2: "Bill Evans Trio",
+        badge2Bg: "rgba(76, 12, 46, 0.88)",
+        footer2End: "on deck.",
+      },
+      {
+        titleLine1: "Golden Hour",
+        titleLine2: "Run",
+        sourcePill: "Health",
+        tagPill: "Route",
+        tagBg: "rgba(16, 120, 110, 0.34)",
+        tagColor: "#fef08a",
+        titleColor: "#0c2420",
+        outlineColor: "rgba(12, 36, 32, 0.52)",
+        gradient: "linear-gradient(178deg, #6df5d8 0%, #8de5c8 26%, #f0b265 56%, #ea6a2c 84%, #a63414 100%)",
+        previews: ["5.2 km", "Pace 5'10\"", "Map · Han River"],
+        footer1Start: "Clear sky 18°C.",
+        badgeIcon: "🏃",
+        badge1: "GO",
+        badge1Bg: "rgba(138, 46, 16, 0.84)",
+        footer1End: "Sunset 18:42.",
+        badge2: "Banpo loop",
+        badge2Bg: "rgba(116, 36, 12, 0.88)",
+        footer2End: "ready.",
+      },
+      {
+        titleLine1: "Sapporo",
+        titleLine2: "Ramen Note",
+        sourcePill: "Travel",
+        tagPill: "Food",
+        tagBg: "rgba(166, 78, 28, 0.36)",
+        tagColor: "#fff7cc",
+        titleColor: "#2b160a",
+        outlineColor: "rgba(43, 22, 10, 0.54)",
+        gradient: "linear-gradient(178deg, #ffe77a 0%, #f8c45e 28%, #e47842 56%, #c72c32 84%, #7a141c 100%)",
+        previews: ["Miso", "Chashu", "Map · Susukino"],
+        footer1Start: "Queue ~12 min.",
+        badgeIcon: "📌",
+        badge1: "PIN",
+        badge1Bg: "rgba(116, 20, 26, 0.84)",
+        footer1End: "Open till 23:00.",
+        badge2: "Spicy miso",
+        badge2Bg: "rgba(96, 16, 20, 0.88)",
+        footer2End: "recommended.",
+      },
+      {
+        titleLine1: "Studio",
+        titleLine2: "Film Roll",
+        sourcePill: "Photo",
+        tagPill: "35mm",
+        tagBg: "rgba(38, 72, 118, 0.36)",
+        tagColor: "#a7f3d0",
+        titleColor: "#111b2c",
+        outlineColor: "rgba(17, 27, 44, 0.52)",
+        gradient: "linear-gradient(178deg, #c7d2fe 0%, #93b4f5 28%, #4da8b8 58%, #158078 86%, #0b4a48 100%)",
+        previews: ["Portra 400", "85mm", "Lab · Chungmuro"],
+        footer1Start: "Ready for pickup.",
+        badgeIcon: "🎞️",
+        badge1: "SCAN",
+        badge1Bg: "rgba(12, 68, 66, 0.84)",
+        footer1End: "36 frames.",
+        badge2: "High-res TIFF",
+        badge2Bg: "rgba(9, 54, 52, 0.88)",
+        footer2End: "uploaded.",
+      },
+    ];
+
+    // 4가지 프리셋
+    const PRESETS = {
+      defaultAccordion: {
+        name: "기본 아코디언",
+        gap12: 18,
+        pitch23: 136,
+        pitch34: 124,
+        clipGap: 10,
+        perspective: 820,
+        slots: [
+          { angle: 0,  maxBlur: 0,  clearZone: 100, fadeStart: 100, dimAmount: 0,  saturation: 100 },
+          { angle: 48, maxBlur: 14, clearZone: 36,  fadeStart: 38,  dimAmount: 14, saturation: 78  },
+          { angle: 56, maxBlur: 20, clearZone: 30,  fadeStart: 30,  dimAmount: 28, saturation: 52  },
+          { angle: 64, maxBlur: 28, clearZone: 24,  fadeStart: 22,  dimAmount: 45, saturation: 28  },
+        ],
+      },
+      deepPerspective: {
+        name: "딥 원근감",
+        gap12: 14,
+        pitch23: 126,
+        pitch34: 102,
+        clipGap: 10,
+        perspective: 580,
+        slots: [
+          { angle: 0,  maxBlur: 0,  clearZone: 100, fadeStart: 100, dimAmount: 0,  saturation: 105 },
+          { angle: 52, maxBlur: 18, clearZone: 32,  fadeStart: 32,  dimAmount: 18, saturation: 72  },
+          { angle: 62, maxBlur: 26, clearZone: 26,  fadeStart: 24,  dimAmount: 36, saturation: 46  },
+          { angle: 70, maxBlur: 34, clearZone: 20,  fadeStart: 18,  dimAmount: 56, saturation: 22  },
+        ],
+      },
+      monoQueue: {
+        name: "모노크롬 대기열",
+        gap12: 20,
+        pitch23: 138,
+        pitch34: 126,
+        clipGap: 12,
+        perspective: 860,
+        slots: [
+          { angle: 0,  maxBlur: 0,  clearZone: 100, fadeStart: 100, dimAmount: 0,  saturation: 115 },
+          { angle: 46, maxBlur: 12, clearZone: 42,  fadeStart: 42,  dimAmount: 14, saturation: 25  },
+          { angle: 54, maxBlur: 18, clearZone: 36,  fadeStart: 34,  dimAmount: 26, saturation: 10  },
+          { angle: 62, maxBlur: 24, clearZone: 30,  fadeStart: 26,  dimAmount: 42, saturation: 0   },
+        ],
+      },
+      wideShowcase: {
+        name: "와이드 쇼케이스",
+        gap12: 26,
+        pitch23: 162,
+        pitch34: 148,
+        clipGap: 14,
+        perspective: 1050,
+        slots: [
+          { angle: 0,  maxBlur: 0,  clearZone: 100, fadeStart: 100, dimAmount: 0,  saturation: 108 },
+          { angle: 34, maxBlur: 10, clearZone: 48,  fadeStart: 50,  dimAmount: 8,  saturation: 96  },
+          { angle: 44, maxBlur: 16, clearZone: 40,  fadeStart: 42,  dimAmount: 16, saturation: 88  },
+          { angle: 52, maxBlur: 22, clearZone: 34,  fadeStart: 34,  dimAmount: 26, saturation: 76  },
+        ],
+      },
+    };
+
+    // 6단 스텝 Progressive Blur 비율 곡선
+    const PBLUR_STEPS = [
+      { mult: 0.08, startRatio: 0.00, peakRatio: 0.24 },
+      { mult: 0.16, startRatio: 0.12, peakRatio: 0.40 },
+      { mult: 0.30, startRatio: 0.26, peakRatio: 0.56 },
+      { mult: 0.48, startRatio: 0.42, peakRatio: 0.72 },
+      { mult: 0.72, startRatio: 0.58, peakRatio: 0.88 },
+      { mult: 1.00, startRatio: 0.72, peakRatio: 1.00 },
+    ];
+
+    function cloneSlots(slots) {
+      return slots.map((s) => ({ ...s }));
+    }
+
+    // 앱 상태 & 60fps 스프링 물리 변수
+    const state = {
+      presetKey: "defaultAccordion",
+      gap12: PRESETS.defaultAccordion.gap12,
+      pitch23: PRESETS.defaultAccordion.pitch23,
+      pitch34: PRESETS.defaultAccordion.pitch34,
+      clipGap: PRESETS.defaultAccordion.clipGap,
+      perspective: PRESETS.defaultAccordion.perspective,
+      slots: cloneSlots(PRESETS.defaultAccordion.slots),
+      selectedSlot: 1, // 기본으로 2번 (대기1) 선택
+      autoClip: true,
+      infiniteLoop: true,
+      bottomGlow: true,
+      showSlotHighlight: true,
+
+      // 스크롤 & 물리 상태
+      scrollProgress: 0,
+      targetProgress: 0,
+      velocity: 0,
+      isDragging: false,
+      pointerId: null,
+      startY: 0,
+      startProgress: 0,
+      lastPointerY: 0,
+      lastPointerTime: 0,
+      dragVelocityY: 0,
+      dragMoved: false,
+      lastWheelAt: 0,
+    };
+
+    // DOM 참조
+    const accordionStage = document.getElementById("accordionStage");
+    const phoneBottomGlow = document.getElementById("phoneBottomGlow");
+    const dotPagination = document.getElementById("dotPagination");
+    const indexBadge = document.getElementById("indexBadge");
+    const clipDot = document.getElementById("clipDot");
+    const activeSlotPill = document.getElementById("activeSlotPill");
+    const presetBadge = document.getElementById("presetBadge");
+    const editingSlotTitle = document.getElementById("editingSlotTitle");
+    const editingSlotYCut = document.getElementById("editingSlotYCut");
+    const overviewTableBody = document.getElementById("overviewTableBody");
+
+    // 전역 간격/원근 슬라이더
+    const globalSliders = {
+      gap12:       { el: document.getElementById("gap12Slider"),       val: document.getElementById("gap12Val"),       unit: "px" },
+      pitch23:     { el: document.getElementById("pitch23Slider"),     val: document.getElementById("pitch23Val"),     unit: "px" },
+      pitch34:     { el: document.getElementById("pitch34Slider"),     val: document.getElementById("pitch34Val"),     unit: "px" },
+      clipGap:     { el: document.getElementById("clipGapSlider"),     val: document.getElementById("clipGapVal"),     unit: "px" },
+      perspective: { el: document.getElementById("perspectiveSlider"), val: document.getElementById("perspectiveVal"), unit: "px" },
+    };
+
+    // 슬롯 개별 속성 슬라이더
+    const slotSliders = {
+      angle:      { el: document.getElementById("slotAngleSlider"),      val: document.getElementById("slotAngleVal"),      unit: "°"  },
+      maxBlur:    { el: document.getElementById("slotMaxBlurSlider"),    val: document.getElementById("slotMaxBlurVal"),    unit: "px" },
+      clearZone:  { el: document.getElementById("slotClearZoneSlider"),  val: document.getElementById("slotClearZoneVal"),  unit: "%"  },
+      fadeStart:  { el: document.getElementById("slotFadeStartSlider"),  val: document.getElementById("slotFadeStartVal"),  unit: "%"  },
+      dimAmount:  { el: document.getElementById("slotDimAmountSlider"),  val: document.getElementById("slotDimAmountVal"),  unit: "%"  },
+      saturation: { el: document.getElementById("slotSaturationSlider"), val: document.getElementById("slotSaturationVal"), unit: "%"  },
+    };
+
+    const autoClipBtn = document.getElementById("autoClipBtn");
+    const infiniteLoopBtn = document.getElementById("infiniteLoopBtn");
+    const bottomGlowBtn = document.getElementById("bottomGlowBtn");
+    const slotHighlightBtn = document.getElementById("slotHighlightBtn");
+
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const copyCssBtn = document.getElementById("copyCssBtn");
+    const copyJsonBtn = document.getElementById("copyJsonBtn");
+    const autoRampBtn = document.getElementById("autoRampBtn");
+    const unifyQueueBtn = document.getElementById("unifyQueueBtn");
+
+    const toastEl = document.getElementById("toast");
+    const toastMsg = document.getElementById("toastMsg");
+    let toastTimer = null;
+
+    const cardNodes = [];
+    let lastActiveIndex = 0;
+
+    // ------------------------------------------------------------------------
+    // 수학 유틸리티 & 역원근 투영 클리핑 (Exact Inverse Perspective Projection)
+    // ------------------------------------------------------------------------
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    /**
+     * 주어진 기울기(angleDeg), 원근감(P), 허용 화면 높이(hMax)에서
+     * 카드가 다음 슬롯과 절대 겹치지 않는 로컬 절단 높이(yCut)를 정확히 계산
+     */
+    function computeYCut(angleDeg, hMax, P) {
+      const safeH = Math.max(24, hMax);
+      const rad = (angleDeg * Math.PI) / 180;
+      const denom = P * Math.cos(rad) - safeH * Math.sin(rad);
+      if (denom > 1) {
+        return clamp((safeH * P) / denom, 36, CARD_HEIGHT);
+      }
+      return CARD_HEIGHT;
+    }
+
+    /**
+     * 연속 거리 d (0=1번, 1=2번, 2=3번, 3=4번, 4=하단 퇴장)에 대해
+     * Y 좌표, 슬롯 속성(각도/블러/선명영역/페이드시작/어두움/채도), 가용 피치를
+     * 구간 선형 보간(Piecewise-Linear Interpolation)으로 계산
+     */
+    function sampleSlotAt(d) {
+      const y0 = ACTIVE_TOP;
+      const y1 = ACTIVE_TOP + CARD_HEIGHT + state.gap12;
+      const y2 = y1 + state.pitch23;
+      const y3 = y2 + state.pitch34;
+      const y4 = y3 + state.pitch34;
+
+      const s = state.slots;
+      // 4번 이후 진입/퇴장용 외삽 기준점
+      const s4 = {
+        angle: Math.min(78, s[3].angle + 6),
+        maxBlur: Math.min(40, s[3].maxBlur + 6),
+        clearZone: Math.max(0, s[3].clearZone - 6),
+        fadeStart: Math.max(0, s[3].fadeStart - 6),
+        dimAmount: Math.min(90, s[3].dimAmount + 18),
+        saturation: Math.max(0, s[3].saturation - 12),
+      };
+
+      const yPoints = [y0, y1, y2, y3, y4];
+      const slotPoints = [s[0], s[1], s[2], s[3], s4];
+      // 각 슬롯에서 다음 슬롯까지의 가용 피치 (0번은 풀 카드 높이)
+      const pitchPoints = [CARD_HEIGHT, state.pitch23, state.pitch34, state.pitch34, state.pitch34];
+
+      if (d <= 0) {
+        return {
+          y: y0,
+          ...s[0],
+          availablePitch: CARD_HEIGHT,
+        };
+      }
+
+      if (d >= 4) {
+        return {
+          y: y4 + (d - 4) * state.pitch34,
+          ...s4,
+          availablePitch: state.pitch34,
+        };
+      }
+
+      const seg = Math.floor(d);
+      const t = d - seg;
+      const a = slotPoints[seg];
+      const b = slotPoints[seg + 1];
+
+      return {
+        y: lerp(yPoints[seg], yPoints[seg + 1], t),
+        angle: lerp(a.angle, b.angle, t),
+        maxBlur: lerp(a.maxBlur, b.maxBlur, t),
+        clearZone: lerp(a.clearZone, b.clearZone, t),
+        fadeStart: lerp(a.fadeStart, b.fadeStart, t),
+        dimAmount: lerp(a.dimAmount, b.dimAmount, t),
+        saturation: lerp(a.saturation, b.saturation, t),
+        availablePitch: lerp(pitchPoints[seg], pitchPoints[seg + 1], t),
+      };
+    }
+
+    // ------------------------------------------------------------------------
+    // 초기화 및 카드 DOM 생성
+    // ------------------------------------------------------------------------
+    function init() {
+      buildCards();
+      buildPagination();
+      bindEvents();
+      syncControlsUI();
+      syncIndexUI(0);
+      renderFrame();
+      requestAnimationFrame(physicsLoop);
+    }
+
+    function buildCards() {
+      accordionStage.innerHTML = "";
+      CARDS.forEach((card, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "card-slot-wrap";
+        wrap.dataset.index = idx;
+
+        const el = document.createElement("article");
+        el.className = "accordion-card";
+
+        const pblurLayersHtml = PBLUR_STEPS.map(
+          (_, stepIdx) => `<div class="pblur-layer" data-step="${stepIdx}"></div>`
+        ).join("");
+
+        el.innerHTML = `
+          <!-- 채도(saturate)가 적용되는 카드 콘텐츠 -->
+          <div class="card-content" style="background:${card.gradient}">
+            <!-- 상단 타이틀 + 필 태그 (대기열에서도 선명하게 노출) -->
+            <div class="relative z-10">
+              <h2 class="text-[27px] leading-[1.05] font-extrabold tracking-[-0.03em]" style="color:${card.titleColor}">
+                ${card.titleLine1}<br/>${card.titleLine2}
+              </h2>
+              <div class="flex items-center gap-2 mt-3">
+                <span class="inline-flex items-center px-3.5 py-1 rounded-full text-[12px] font-semibold tracking-tight"
+                  style="color:${card.titleColor}; border:1.4px solid ${card.outlineColor};">
+                  ${card.sourcePill}
+                </span>
+                <span class="inline-flex items-center px-3.5 py-1 rounded-full text-[12px] font-bold tracking-tight"
+                  style="background:${card.tagBg}; color:${card.tagColor};">
+                  ${card.tagPill}
+                </span>
+              </div>
+            </div>
+
+            <!-- 중앙 3개 겹친 다크 차콜 프리뷰 배지 -->
+            <div class="relative z-10 preview-cluster">
+              <div class="preview-circle z-[1]">
+                <span class="text-[11px] font-medium text-zinc-200/90 -translate-x-2">${card.previews[0]}</span>
+              </div>
+              <div class="preview-circle -ml-14 z-[2]">
+                <span class="text-[11px] font-medium text-zinc-200/90 -translate-x-2">${card.previews[1]}</span>
+              </div>
+              <div class="preview-pill -ml-14 z-[3]">
+                <span class="text-[11.5px] font-medium text-zinc-200/95 whitespace-nowrap">${card.previews[2]}</span>
+              </div>
+            </div>
+
+            <!-- 하단 컨텍스트 캡션 & 인라인 배지 -->
+            <div class="relative z-10 text-[12px] leading-[1.6] font-medium text-white/95 tracking-[-0.01em]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span>${card.footer1Start}</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold text-white shadow-sm"
+                  style="background:${card.badge1Bg}">
+                  <span class="text-[10px]">${card.badgeIcon}</span>
+                  <span>${card.badge1}</span>
+                </span>
+                <span>${card.footer1End}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold text-white shadow-sm"
+                  style="background:${card.badge2Bg}">
+                  ${card.badge2}
+                </span>
+                <span>${card.footer2End}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6단 스텝 Progressive Blur 스택 -->
+          <div class="pblur-stack">${pblurLayersHtml}</div>
+
+          <!-- 하단 전용 순수 블랙(#000000) 페이드아웃 마스크 -->
+          <div class="bottom-fade-mask"></div>
+
+          <!-- 슬롯별 페이드 어두움(Dimming) 베일 -->
+          <div class="depth-dim-veil"></div>
+
+          <!-- 기울어진 상단 1px 스페큘러 하이라이트 -->
+          <div class="slat-rim"></div>
+
+          <!-- 편집 슬롯 하이라이트 -->
+          <div class="slot-edit-indicator">
+            <span class="slot-edit-pill">편집 중</span>
+          </div>
+        `;
+
+        // 대기열 카드 클릭 시 해당 카드를 활성 1번 위치로 스크롤
+        el.addEventListener("click", () => {
+          if (state.dragMoved) return;
+          const rel = getRelativeOffset(idx, state.targetProgress);
+          if (Math.abs(rel) > 0.1) {
+            goByDelta(Math.round(rel));
+          }
+        });
+
+        wrap.appendChild(el);
+        accordionStage.appendChild(wrap);
+
+        cardNodes.push({
+          wrap,
+          el,
+          content: el.querySelector(".card-content"),
+          pblurStack: el.querySelector(".pblur-stack"),
+          pblurLayers: Array.from(el.querySelectorAll(".pblur-layer")),
+          bottomFade: el.querySelector(".bottom-fade-mask"),
+          depthDim: el.querySelector(".depth-dim-veil"),
+          rim: el.querySelector(".slat-rim"),
+          editIndicator: el.querySelector(".slot-edit-indicator"),
+          editPill: el.querySelector(".slot-edit-pill"),
+          lastBlurKey: "",
+          lastFadeKey: "",
+          lastSatKey: "",
+        });
+      });
+    }
+
+    function buildPagination() {
+      dotPagination.innerHTML = "";
+      CARDS.forEach((c, idx) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.setAttribute("aria-label", `${idx + 1}번 카드(${c.titleLine1} ${c.titleLine2})로 이동`);
+        dot.className = "h-1.5 rounded-full transition-all duration-300 cursor-pointer";
+        dot.addEventListener("click", () => goToCardIndex(idx));
+        dotPagination.appendChild(dot);
+      });
+    }
+
+    function getNormalizedIndex(progress) {
+      const N = CARDS.length;
+      const rounded = Math.round(progress);
+      return ((rounded % N) + N) % N;
+    }
+
+    function syncIndexUI(activeIdx) {
+      const N = CARDS.length;
+      indexBadge.textContent = `${activeIdx + 1} / ${N}`;
+      Array.from(dotPagination.children).forEach((dot, idx) => {
+        const active = idx === activeIdx;
+        dot.className = active
+          ? "h-1.5 w-6 rounded-full bg-white transition-all duration-300 cursor-pointer"
+          : "h-1.5 w-1.5 rounded-full bg-white/25 hover:bg-white/55 transition-all duration-300 cursor-pointer";
+      });
+    }
+
+    function getRelativeOffset(cardIndex, progress) {
+      const N = CARDS.length;
+      if (state.infiniteLoop) {
+        let rel = ((cardIndex - progress) % N + N) % N;
+        if (rel > N - 1.5) rel -= N;
+        return rel;
+      }
+      return cardIndex - progress;
+    }
+
+    function goByDelta(delta) {
+      const N = CARDS.length;
+      let next = Math.round(state.targetProgress) + delta;
+      if (!state.infiniteLoop) {
+        next = Math.max(0, Math.min(N - 1, next));
+      }
+      state.targetProgress = next;
+    }
+
+    function goToCardIndex(targetIdx) {
+      const N = CARDS.length;
+      if (!state.infiniteLoop) {
+        state.targetProgress = Math.max(0, Math.min(N - 1, targetIdx));
+        return;
+      }
+      const currentNorm = getNormalizedIndex(state.targetProgress);
+      let diff = targetIdx - currentNorm;
+      if (diff > N / 2) diff -= N;
+      if (diff < -N / 2) diff += N;
+      state.targetProgress = Math.round(state.targetProgress) + diff;
+    }
+
+    // ------------------------------------------------------------------------
+    // 60fps 스프링 물리 루프
+    // ------------------------------------------------------------------------
+    let prevTime = performance.now();
+
+    function physicsLoop(now) {
+      const dt = Math.min(0.032, (now - prevTime) / 1000);
+      prevTime = now;
+
+      if (!state.isDragging) {
+        const stiffness = 178;
+        const damping = 24;
+        const displacement = state.targetProgress - state.scrollProgress;
+        const accel = displacement * stiffness - state.velocity * damping;
+        state.velocity += accel * dt;
+        state.scrollProgress += state.velocity * dt;
+
+        if (Math.abs(displacement) < 0.0004 && Math.abs(state.velocity) < 0.0004) {
+          state.scrollProgress = state.targetProgress;
+          state.velocity = 0;
+        }
+      }
+
+      renderFrame();
+
+      const activeIdx = getNormalizedIndex(state.scrollProgress);
+      if (activeIdx !== lastActiveIndex) {
+        lastActiveIndex = activeIdx;
+        syncIndexUI(activeIdx);
+      }
+
+      requestAnimationFrame(physicsLoop);
+    }
+
+    // ------------------------------------------------------------------------
+    // 핵심 3D 렌더러 (Per-Slot Interpolation + Zero-Overlap + 6-Step Blur)
+    // ------------------------------------------------------------------------
+    function renderFrame() {
+      const P = state.perspective;
+
+      for (let i = 0; i < cardNodes.length; i++) {
+        const node = cardNodes[i];
+        const {
+          wrap, el, content, pblurStack, pblurLayers,
+          bottomFade, depthDim, rim, editIndicator, editPill,
+        } = node;
+
+        const d = getRelativeOffset(i, state.scrollProgress);
+
+        let y = ACTIVE_TOP;
+        let rotX = 0;
+        let opacity = 1;
+        let zIndex = 30;
+        let yCut = CARD_HEIGHT;
+        let bottomInset = 0;
+        let maxBlur = 0;
+        let clearZone = 100;
+        let fadeStart = 100;
+        let dimAmount = 0;
+        let saturation = 100;
+        let rimOpacity = 0;
+
+        if (d >= 0) {
+          const sample = sampleSlotAt(d);
+          y = sample.y;
+          rotX = -sample.angle;
+          maxBlur = sample.maxBlur;
+          clearZone = sample.clearZone;
+          fadeStart = sample.fadeStart;
+          dimAmount = sample.dimAmount;
+          saturation = sample.saturation;
+
+          // 역원근 클리핑 계산 (d = 0 활성 카드는 풀 높이, d >= 1은 정확히 yCut 클리핑)
+          if (state.autoClip && d > 0.001) {
+            if (d < 1) {
+              // 1번 -> 2번 전환 구간: 풀 높이에서 2번 슬롯 yCut으로 부드럽게 보간
+              const targetYCut = computeYCut(
+                Math.max(sample.angle, state.slots[1].angle * d),
+                state.pitch23 - state.clipGap,
+                P
+              );
+              const tClip = clamp(d, 0, 1);
+              yCut = lerp(CARD_HEIGHT, targetYCut, tClip);
+              bottomInset = Math.max(0, CARD_HEIGHT - yCut);
+            } else {
+              const hMax = Math.max(24, sample.availablePitch - state.clipGap);
+              yCut = computeYCut(sample.angle, hMax, P);
+              bottomInset = Math.max(0, CARD_HEIGHT - yCut);
+            }
+          } else {
+            yCut = CARD_HEIGHT;
+            bottomInset = 0;
+          }
+
+          // 4번(d=3) 이후 부드럽게 페이드아웃
+          if (d <= 3) {
+            opacity = 1;
+          } else if (d <= 3.85) {
+            opacity = clamp(1 - (d - 3) / 0.85, 0, 1);
+          } else {
+            opacity = 0;
+          }
+
+          rimOpacity = clamp(sample.angle / 30, 0, 1);
+          zIndex = Math.max(1, 34 - Math.round(d * 4));
+
+          el.style.transformOrigin = "50% 0%";
+          el.style.pointerEvents = opacity > 0.05 ? "auto" : "none";
+        } else {
+          // 위로 빠져나가는 이전 카드 (d < 0)
+          const up = Math.abs(d);
+          y = ACTIVE_TOP - up * (CARD_HEIGHT * 0.76);
+          rotX = Math.min(1.1, up) * 26;
+          opacity = clamp(1 - up * 1.4, 0, 1);
+          maxBlur = Math.min(16, up * 14);
+          clearZone = Math.max(20, 100 - up * 70);
+          fadeStart = 100;
+          dimAmount = Math.min(45, up * 42);
+          saturation = lerp(state.slots[0].saturation, 60, clamp(up, 0, 1));
+          yCut = CARD_HEIGHT;
+          bottomInset = 0;
+          rimOpacity = 0;
+          zIndex = Math.max(1, 32 - Math.round(up * 8));
+
+          el.style.transformOrigin = "50% 100%";
+          el.style.pointerEvents = up > 0.45 ? "none" : "auto";
+        }
+
+        // 1. 개별 원근 래퍼 위치 & perspective
+        wrap.style.zIndex = String(zIndex);
+        wrap.style.opacity = opacity.toFixed(3);
+        wrap.style.perspective = `${P}px`;
+        wrap.style.transform = `translate3d(0px, ${y.toFixed(2)}px, 0px)`;
+
+        if (opacity <= 0.005) {
+          wrap.style.visibility = "hidden";
+          continue;
+        }
+        wrap.style.visibility = "visible";
+
+        // 2. 카드 바깥쪽 3D 회전 & Zero-Overlap Clip-Path
+        el.style.transform = `rotateX(${rotX.toFixed(2)}deg)`;
+        if (bottomInset > 0.25) {
+          const clipVal = `inset(0px 0px ${bottomInset.toFixed(2)}px 0px round 34px 34px 0px 0px)`;
+          el.style.clipPath = clipVal;
+          el.style.webkitClipPath = clipVal;
+        } else {
+          el.style.clipPath = "none";
+          el.style.webkitClipPath = "none";
+        }
+
+        // 3. 채도 (Saturation) 필터 캐싱 적용
+        const satKey = Math.round(saturation);
+        if (node.lastSatKey !== satKey) {
+          node.lastSatKey = satKey;
+          content.style.filter = satKey === 100 ? "none" : `saturate(${satKey}%)`;
+        }
+
+        // 4. 6단 스텝 Progressive Blur (가시 영역 [0 .. yCut]에 정확히 매핑)
+        const visibleRatio = (yCut / CARD_HEIGHT) * 100;
+        if (maxBlur > 0.15 && clearZone < 99.5) {
+          pblurStack.style.visibility = "visible";
+          pblurStack.style.opacity = "1";
+
+          const blurKey = `${maxBlur.toFixed(1)}_${clearZone.toFixed(1)}_${visibleRatio.toFixed(1)}`;
+          if (node.lastBlurKey !== blurKey) {
+            node.lastBlurKey = blurKey;
+            const clearEndPct = (clearZone / 100) * visibleRatio;
+            const blurSpanPct = Math.max(4, visibleRatio - clearEndPct);
+
+            for (let sIdx = 0; sIdx < PBLUR_STEPS.length; sIdx++) {
+              const step = PBLUR_STEPS[sIdx];
+              const layer = pblurLayers[sIdx];
+              const r = (maxBlur * step.mult).toFixed(2);
+              const sPct = (clearEndPct + blurSpanPct * step.startRatio).toFixed(1);
+              const pPct = (clearEndPct + blurSpanPct * step.peakRatio).toFixed(1);
+              const mask = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) ${sPct}%, rgba(0,0,0,1) ${pPct}%, rgba(0,0,0,1) 100%)`;
+
+              layer.style.backdropFilter = `blur(${r}px)`;
+              layer.style.webkitBackdropFilter = `blur(${r}px)`;
+              layer.style.maskImage = mask;
+              layer.style.webkitMaskImage = mask;
+            }
+          }
+        } else {
+          pblurStack.style.opacity = "0";
+          pblurStack.style.visibility = "hidden";
+        }
+
+        // 5. 하단 순수 블랙(#000000) 페이드아웃 마스크 ([fadeStart% * yCut .. yCut])
+        if (fadeStart < 99.5) {
+          bottomFade.style.opacity = "1";
+          const fadeKey = `${fadeStart.toFixed(1)}_${visibleRatio.toFixed(1)}`;
+          if (node.lastFadeKey !== fadeKey) {
+            node.lastFadeKey = fadeKey;
+            const fStartPct = (fadeStart / 100) * visibleRatio;
+            const fEndPct = Math.max(fStartPct + 3, visibleRatio - 0.6);
+            const fMidPct = fStartPct + (fEndPct - fStartPct) * 0.56;
+            bottomFade.style.background = `linear-gradient(to bottom, rgba(0,0,0,0) ${fStartPct.toFixed(1)}%, rgba(0,0,0,0.68) ${fMidPct.toFixed(1)}%, #000000 ${fEndPct.toFixed(1)}%, #000000 100%)`;
+          }
+        } else {
+          bottomFade.style.opacity = "0";
+        }
+
+        // 6. 슬롯별 페이드 어두움(Dimming) & 상단 1px 스페큘러
+        depthDim.style.opacity = (dimAmount / 100).toFixed(3);
+        rim.style.opacity = rimOpacity.toFixed(3);
+
+        // 7. 현재 편집 중인 슬롯 하이라이트 표시
+        const isEditingThisSlot =
+          state.showSlotHighlight &&
+          d >= -0.35 &&
+          Math.abs(d - state.selectedSlot) < 0.42;
+        if (isEditingThisSlot) {
+          editIndicator.style.opacity = "1";
+          editPill.textContent = `편집 중 · ${SLOT_SHORT[state.selectedSlot]}`;
+        } else {
+          editIndicator.style.opacity = "0";
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 우측 인스펙터 UI 동기화
+    // ------------------------------------------------------------------------
+    function syncControlsUI() {
+      // 전역 간격/원근 슬라이더
+      Object.entries(globalSliders).forEach(([key, cfg]) => {
+        cfg.el.value = state[key];
+        cfg.val.textContent = `${state[key]}${cfg.unit}`;
+      });
+
+      // 선택된 슬롯의 6종 슬라이더
+      const curSlot = state.slots[state.selectedSlot];
+      Object.entries(slotSliders).forEach(([key, cfg]) => {
+        cfg.el.value = curSlot[key];
+        cfg.val.textContent = `${curSlot[key]}${cfg.unit}`;
+      });
+
+      // 편집 슬롯 타이틀 & 역원근 yCut 수치
+      editingSlotTitle.textContent = `${SLOT_LABELS[state.selectedSlot]} 속성 편집`;
+      activeSlotPill.textContent = `편집: ${SLOT_LABELS[state.selectedSlot]}`;
+
+      if (state.selectedSlot === 0) {
+        editingSlotYCut.textContent = `풀 카드 (${CARD_HEIGHT}px)`;
+      } else {
+        const pitch = state.selectedSlot === 1 ? state.pitch23 : state.pitch34;
+        const yCut = computeYCut(curSlot.angle, pitch - state.clipGap, state.perspective);
+        editingSlotYCut.textContent = state.autoClip
+          ? `yCut: ${yCut.toFixed(0)}px (가용 ${Math.max(24, pitch - state.clipGap)}px)`
+          : `클리핑 OFF`;
+      }
+
+      // 4개 슬롯 탭 스타일 & 미니 스탯
+      document.querySelectorAll(".slot-tab").forEach((btn) => {
+        const idx = Number(btn.dataset.slot);
+        const s = state.slots[idx];
+        const active = idx === state.selectedSlot;
+        btn.className = active
+          ? "slot-tab px-1.5 py-2 rounded-xl bg-lime-400/18 border border-lime-400/60 text-lime-200 shadow-sm transition cursor-pointer text-center"
+          : "slot-tab px-1.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.07] text-zinc-300 transition cursor-pointer text-center";
+        const statEl = document.getElementById(`tabStat${idx}`);
+        if (statEl) statEl.textContent = `${s.angle}°·${s.maxBlur}px`;
+      });
+
+      // 프리셋 버튼 스타일
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        const active = btn.dataset.preset === state.presetKey;
+        btn.className = active
+          ? "preset-btn px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-white text-zinc-950 shadow-md transition cursor-pointer text-left"
+          : "preset-btn px-2.5 py-2 rounded-xl text-[11px] font-medium bg-white/[0.05] text-zinc-300 hover:bg-white/[0.11] border border-white/[0.06] transition cursor-pointer text-left";
+      });
+      presetBadge.textContent = state.presetKey === "custom" ? "커스텀" : PRESETS[state.presetKey].name;
+
+      // 4행 요약 비교 테이블 갱신
+      overviewTableBody.innerHTML = state.slots
+        .map((s, idx) => {
+          const selected = idx === state.selectedSlot;
+          return `
+            <tr data-row-slot="${idx}"
+              class="cursor-pointer transition ${selected ? "bg-lime-400/12 text-lime-200" : "hover:bg-white/[0.04] text-zinc-300"}">
+              <td class="py-1.5 px-2.5 font-sans font-semibold text-[11px]">${SLOT_SHORT[idx]}</td>
+              <td class="py-1.5 px-1.5 text-right">${s.angle}°</td>
+              <td class="py-1.5 px-1.5 text-right">${s.maxBlur}px</td>
+              <td class="py-1.5 px-1.5 text-right">${s.dimAmount}%</td>
+              <td class="py-1.5 px-2.5 text-right">${s.saturation}%</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      overviewTableBody.querySelectorAll("tr").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          state.selectedSlot = Number(tr.dataset.rowSlot);
+          syncControlsUI();
+        });
+      });
+
+      // 4종 토글 버튼 동기화
+      const applyToggle = (btn, on) => {
+        btn.setAttribute("aria-checked", String(on));
+        const badge = btn.querySelector("[data-badge]");
+        badge.textContent = on ? "ON" : "OFF";
+        badge.className = on
+          ? "px-1.5 py-0.5 rounded-md bg-lime-400/20 text-lime-300 text-[9.5px] font-bold"
+          : "px-1.5 py-0.5 rounded-md bg-white/[0.08] text-zinc-400 text-[9.5px] font-bold";
+      };
+
+      applyToggle(autoClipBtn, state.autoClip);
+      applyToggle(infiniteLoopBtn, state.infiniteLoop);
+      applyToggle(bottomGlowBtn, state.bottomGlow);
+      applyToggle(slotHighlightBtn, state.showSlotHighlight);
+
+      phoneBottomGlow.style.opacity = state.bottomGlow ? "0.9" : "0";
+      clipDot.className = state.autoClip
+        ? "w-2 h-2 rounded-full bg-lime-400 shadow-[0_0_10px_rgba(163,230,53,0.85)]"
+        : "w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)]";
+    }
+
+    // ------------------------------------------------------------------------
+    // 클립보드 복사 (iFrame 호환) & 토스트 알림
+    // ------------------------------------------------------------------------
+    function copyText(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(msg);
+      } catch (_) {
+        showToast("복사에 실패했습니다.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toastEl.classList.remove("toast-hide");
+      toastEl.classList.add("toast-show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("toast-show");
+        toastEl.classList.add("toast-hide");
+      }, 2200);
+    }
+
+    // ------------------------------------------------------------------------
+    // 이벤트 바인딩
+    // ------------------------------------------------------------------------
+    function bindEvents() {
+      prevBtn.addEventListener("click", () => goByDelta(-1));
+      nextBtn.addEventListener("click", () => goByDelta(1));
+
+      // 방향키 ↑ / ↓
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return;
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          goByDelta(-1);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          goByDelta(1);
+        }
+      });
+
+      // 마우스 휠
+      accordionStage.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - state.lastWheelAt < 220) return;
+        if (Math.abs(e.deltaY) < 10) return;
+        state.lastWheelAt = now;
+        goByDelta(e.deltaY > 0 ? 1 : -1);
+      }, { passive: false });
+
+      // Pointer Events 상하 드래그 & 관성 플릭
+      accordionStage.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        state.isDragging = true;
+        state.pointerId = e.pointerId;
+        state.startY = e.clientY;
+        state.lastPointerY = e.clientY;
+        state.lastPointerTime = performance.now();
+        state.startProgress = state.scrollProgress;
+        state.dragVelocityY = 0;
+        state.velocity = 0;
+        state.dragMoved = false;
+        accordionStage.classList.add("is-dragging");
+        accordionStage.setPointerCapture(e.pointerId);
+      });
+
+      accordionStage.addEventListener("pointermove", (e) => {
+        if (!state.isDragging || e.pointerId !== state.pointerId) return;
+        const now = performance.now();
+        const dyTotal = e.clientY - state.startY;
+        const dt = Math.max(8, now - state.lastPointerTime);
+        state.dragVelocityY = (e.clientY - state.lastPointerY) / dt;
+        state.lastPointerY = e.clientY;
+        state.lastPointerTime = now;
+
+        if (Math.abs(dyTotal) > 6) state.dragMoved = true;
+
+        let nextProgress = state.startProgress - dyTotal / 180;
+        if (!state.infiniteLoop) {
+          const maxIdx = CARDS.length - 1;
+          if (nextProgress < 0) nextProgress *= 0.28;
+          else if (nextProgress > maxIdx) nextProgress = maxIdx + (nextProgress - maxIdx) * 0.28;
+        }
+        state.scrollProgress = nextProgress;
+        state.targetProgress = nextProgress;
+      });
+
+      const finishDrag = (e) => {
+        if (!state.isDragging || e.pointerId !== state.pointerId) return;
+        state.isDragging = false;
+        state.pointerId = null;
+        accordionStage.classList.remove("is-dragging");
+        try {
+          accordionStage.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+
+        const flickBoost = -state.dragVelocityY * 0.4;
+        let snapped = Math.round(state.scrollProgress + flickBoost);
+        if (!state.infiniteLoop) {
+          snapped = Math.max(0, Math.min(CARDS.length - 1, snapped));
+        }
+        state.targetProgress = snapped;
+
+        setTimeout(() => {
+          state.dragMoved = false;
+        }, 40);
+      };
+
+      accordionStage.addEventListener("pointerup", finishDrag);
+      accordionStage.addEventListener("pointercancel", finishDrag);
+
+      // 프리셋 버튼
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.preset;
+          const p = PRESETS[key];
+          state.presetKey = key;
+          state.gap12 = p.gap12;
+          state.pitch23 = p.pitch23;
+          state.pitch34 = p.pitch34;
+          state.clipGap = p.clipGap;
+          state.perspective = p.perspective;
+          state.slots = cloneSlots(p.slots);
+          syncControlsUI();
+        });
+      });
+
+      // 전역 간격/원근 슬라이더
+      Object.entries(globalSliders).forEach(([key, cfg]) => {
+        cfg.el.addEventListener("input", (e) => {
+          state[key] = Number(e.target.value);
+          state.presetKey = "custom";
+          syncControlsUI();
+        });
+      });
+
+      // 슬롯 선택 탭
+      document.querySelectorAll(".slot-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedSlot = Number(btn.dataset.slot);
+          syncControlsUI();
+        });
+      });
+
+      // 슬롯 개별 속성 슬라이더
+      Object.entries(slotSliders).forEach(([key, cfg]) => {
+        cfg.el.addEventListener("input", (e) => {
+          state.slots[state.selectedSlot][key] = Number(e.target.value);
+          state.presetKey = "custom";
+          syncControlsUI();
+        });
+      });
+
+      // 2·3·4번 점진적 자동 배분 (2번 값을 기준으로 3·4번 자연스럽게 램프)
+      autoRampBtn.addEventListener("click", () => {
+        const base = state.slots[1];
+        state.slots[2] = {
+          angle: clamp(base.angle + 8, 0, 78),
+          maxBlur: clamp(base.maxBlur + 6, 0, 40),
+          clearZone: clamp(base.clearZone - 6, 0, 100),
+          fadeStart: clamp(base.fadeStart - 8, 0, 100),
+          dimAmount: clamp(base.dimAmount + 14, 0, 90),
+          saturation: clamp(base.saturation - 24, 0, 200),
+        };
+        state.slots[3] = {
+          angle: clamp(base.angle + 16, 0, 78),
+          maxBlur: clamp(base.maxBlur + 14, 0, 40),
+          clearZone: clamp(base.clearZone - 12, 0, 100),
+          fadeStart: clamp(base.fadeStart - 16, 0, 100),
+          dimAmount: clamp(base.dimAmount + 30, 0, 90),
+          saturation: clamp(base.saturation - 48, 0, 200),
+        };
+        state.presetKey = "custom";
+        syncControlsUI();
+        showToast("2번 슬롯 기준으로 3·4번 속성을 점진 배분했습니다.");
+      });
+
+      // 현재 값 2·3·4번 통일
+      unifyQueueBtn.addEventListener("click", () => {
+        const cur = { ...state.slots[state.selectedSlot] };
+        state.slots[1] = { ...cur };
+        state.slots[2] = { ...cur };
+        state.slots[3] = { ...cur };
+        state.presetKey = "custom";
+        syncControlsUI();
+        showToast(`${SLOT_SHORT[state.selectedSlot]} 값을 2·3·4번 대기열에 통일했습니다.`);
+      });
+
+      // 인터랙션 옵션 토글 4종
+      autoClipBtn.addEventListener("click", () => {
+        state.autoClip = !state.autoClip;
+        syncControlsUI();
+      });
+
+      infiniteLoopBtn.addEventListener("click", () => {
+        state.infiniteLoop = !state.infiniteLoop;
+        if (!state.infiniteLoop) {
+          const norm = getNormalizedIndex(state.targetProgress);
+          state.targetProgress = norm;
+          state.scrollProgress = norm;
+          state.velocity = 0;
+        }
+        syncControlsUI();
+      });
+
+      bottomGlowBtn.addEventListener("click", () => {
+        state.bottomGlow = !state.bottomGlow;
+        syncControlsUI();
+      });
+
+      slotHighlightBtn.addEventListener("click", () => {
+        state.showSlotHighlight = !state.showSlotHighlight;
+        syncControlsUI();
+      });
+
+      // 초기화
+      resetBtn.addEventListener("click", () => {
+        const p = PRESETS.defaultAccordion;
+        state.presetKey = "defaultAccordion";
+        state.gap12 = p.gap12;
+        state.pitch23 = p.pitch23;
+        state.pitch34 = p.pitch34;
+        state.clipGap = p.clipGap;
+        state.perspective = p.perspective;
+        state.slots = cloneSlots(p.slots);
+        state.selectedSlot = 1;
+        state.autoClip = true;
+        state.infiniteLoop = true;
+        state.bottomGlow = true;
+        state.showSlotHighlight = true;
+        state.targetProgress = 0;
+        syncControlsUI();
+        showToast("기본 아코디언 설정으로 초기화되었습니다.");
+      });
+
+      // CSS 복사
+      copyCssBtn.addEventListener("click", () => {
+        const lines = [
+          `/* 3D Vertical Accordion Coverflow · Per-Slot Tokens */`,
+          `:root {`,
+          `  --gap-1-2: ${state.gap12}px;`,
+          `  --pitch-2-3: ${state.pitch23}px;`,
+          `  --pitch-3-4: ${state.pitch34}px;`,
+          `  --clip-gap: ${state.clipGap}px;`,
+          `  --perspective: ${state.perspective}px;`,
+        ];
+        state.slots.forEach((s, idx) => {
+          const n = idx + 1;
+          lines.push(
+            `  /* Slot ${n} */`,
+            `  --slot-${n}-angle: -${s.angle}deg;`,
+            `  --slot-${n}-blur: ${s.maxBlur}px;`,
+            `  --slot-${n}-clear-zone: ${s.clearZone}%;`,
+            `  --slot-${n}-fade-start: ${s.fadeStart}%;`,
+            `  --slot-${n}-fade-dim: ${s.dimAmount}%;`,
+            `  --slot-${n}-saturation: ${s.saturation}%;`
+          );
+        });
+        lines.push(`}`);
+        copyText(lines.join("\n"), "슬롯별 CSS 변수가 클립보드에 복사되었습니다.");
+      });
+
+      // JSON 복사
+      copyJsonBtn.addEventListener("click", () => {
+        const payload = {
+          spacing: {
+            gap12Px: state.gap12,
+            pitch23Px: state.pitch23,
+            pitch34Px: state.pitch34,
+            clipGapPx: state.clipGap,
+            perspectivePx: state.perspective,
+          },
+          slots: state.slots.map((s, idx) => ({
+            slot: idx + 1,
+            label: SLOT_LABELS[idx],
+            angleDeg: s.angle,
+            maxBlurPx: s.maxBlur,
+            clearZonePercent: s.clearZone,
+            fadeStartPercent: s.fadeStart,
+            fadeDimPercent: s.dimAmount,
+            saturationPercent: s.saturation,
+          })),
+          options: {
+            autoClip: state.autoClip,
+            infiniteLoop: state.infiniteLoop,
+            bottomGlow: state.bottomGlow,
+            showSlotHighlight: state.showSlotHighlight,
+          },
+        };
+        copyText(JSON.stringify(payload, null, 2), "전체 JSON 설정이 클립보드에 복사되었습니다.");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>

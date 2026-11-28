@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>맥락전달 · Spotial Asset Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="context-asset/context.js"></script>
+  <script defer src="인수인계 및 개념 문서/studio.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="mast-inner">
+    <div class="brand">spotial</div><span class="divider"></span><span>Asset Studio</span>
+    <nav class="studio-nav" aria-label="에셋 전환">
+      <a href="feed.html">Spotial Feed</a>
+      <a href="index.html">카드 피드 (3D)</a>
+      <a href="card.html">개별 카드</a>
+      <a href="context.html" aria-current="page">맥락전달</a>
+    </nav>
+    <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=60-77" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
+  </div></header>
+  <main>
+    <p class="breadcrumb">Spotial Feed <span>/</span> 에셋 스튜디오</p>
+    <h1>맥락전달</h1>
+    <div class="workbench">
+      <section class="preview panel" aria-label="에셋 미리보기">
+        <header class="panel-head"><h2>미리보기</h2><span class="scale">1:1</span></header>
+        <div class="stage">
+          <div class="artboard"><spotial-context></spotial-context></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="replay" class="replay" aria-label="처음부터 다시 재생"><span aria-hidden="true">↻</span> 다시 재생</button>
+          <input id="scrub" type="range" min="0" max="400" value="0" aria-label="모션 재생 위치">
+          <output id="time" for="scrub">0 ms</output>
+          <select id="speed" aria-label="점검용 재생 속도"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select>
+        </div>
+      </section>
+      <aside class="panel inspector">
+        <header class="panel-head"><h2>인스펙터</h2></header>
+        <div class="settings">
+          <div class="field-label">표시 모드</div>
+          <div class="segments"><button id="chips" aria-pressed="true">칩</button><button id="text" aria-pressed="false">텍스트</button></div>
+          <h3>콘텐츠</h3>
+          <div id="chip-fields" class="field-grid">
+            <label>장소<input data-key="place" value="Crown St"></label>
+            <label>시간<input data-key="time" value="19:40"></label>
+            <label>출처 앱<input data-key="source" value="Reminders"></label>
+            <label>의도<input data-key="intent" value="Eat"></label>
+          </div>
+          <div id="text-fields" hidden>
+            <label>헤더<input data-key="caption"></label>
+            <label>발화문<textarea data-key="speech" rows="4"></textarea></label>
+            <label>강조 문구 · 한 줄에 하나<textarea data-key="highlights" rows="3"></textarea></label>
+          </div>
+          <div id="duration-control" class="section-heading duration-control"></div>
+          <div class="section-heading"><h3>Custom spring</h3></div>
+          <div class="spring-fields">
+            <label>Stiffness<input data-spring="stiffness" type="number" min="1" max="1000" step="any" value="120"></label>
+            <label>Damping<input data-spring="damping" type="number" min="1" max="150" step="any" value="30"></label>
+            <label>Mass<input data-spring="mass" type="number" min=".1" max="10" step="any" value="1"></label>
+          </div>
+          <div id="tuning-groups"></div>
+          <div class="settings-footer">
+            <button class="reset" id="reset" type="button">원본 값 복원</button>
+            <span id="save-status" role="status"></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

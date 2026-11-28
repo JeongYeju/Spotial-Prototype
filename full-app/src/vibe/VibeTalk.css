@@ -1,0 +1,595 @@
+/* 피그마 "Vibe Talk"(26:48, 26:75). 440pt 폭 기준 수치를 --u로 환산한다(402pt에서 0.9136). */
+.vt {
+  --u: calc(min(100vw, 402px) / 440);
+  position: fixed;
+  inset: 0;
+  max-width: 402px;
+  margin: 0 auto;
+  overflow: hidden;
+  isolation: isolate;
+  background: #111;
+  color: #fff;
+}
+
+.vt img {
+  display: block;
+  pointer-events: none;
+}
+
+.vt button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vt-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.vt-bg {
+  position: absolute;
+  top: 0;
+  left: -10.3%;
+  width: 121%;
+  height: 109.38%;
+}
+
+/* 말할 때만 보이는 가장자리 겹. 세기와 위치는 Glow.tsx가 매 프레임 정한다. */
+.vt-bg-edge {
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: opacity, transform;
+}
+
+/* origin의 백분율은 화면 모서리가 이미지 안에서 놓인 위치: 10.3/121, 100/109.38 */
+.vt-bg-top {
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 45%);
+  mask-image: linear-gradient(to bottom, #000, transparent 45%);
+}
+
+.vt-bg-right {
+  transform-origin: 91.5% 50%;
+  filter: hue-rotate(28deg);
+  -webkit-mask-image: linear-gradient(to left, #000, transparent 55%);
+  mask-image: linear-gradient(to left, #000, transparent 55%);
+}
+
+.vt-bg-bottom {
+  transform-origin: 50% 91.4%;
+  filter: hue-rotate(-14deg);
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 45%);
+  mask-image: linear-gradient(to top, #000, transparent 45%);
+}
+
+.vt-bg-left {
+  transform-origin: 8.5% 50%;
+  filter: hue-rotate(45deg);
+  -webkit-mask-image: linear-gradient(to right, #000, transparent 55%);
+  mask-image: linear-gradient(to right, #000, transparent 55%);
+}
+
+.vt-blur {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(316 * var(--u));
+  z-index: -1;
+  background: rgb(217 217 217 / 1%);
+  -webkit-backdrop-filter: blur(calc(18.123 * var(--u)));
+  backdrop-filter: blur(calc(18.123 * var(--u)));
+  /* 브라우저에서는 블러가 시작되는 가로선이 도드라져서 위쪽을 서서히 연다. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}
+
+.vt-header {
+  position: absolute;
+  top: max(16px, calc(var(--safe-top) + 13.6 * var(--u)));
+  left: calc(18.12 * var(--u));
+  right: calc(18.27 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(40.78 * var(--u));
+}
+
+.vt-header h1 {
+  margin: calc(-2 * var(--u)) 0 0;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-size: calc(20.389 * var(--u));
+  font-weight: 600;
+  line-height: normal;
+  letter-spacing: -0.025em;
+}
+
+.vt-close,
+.vt-retry {
+  display: grid;
+  place-items: center;
+  width: calc(40.78 * var(--u));
+  height: calc(40.78 * var(--u));
+  border-radius: 50%;
+}
+
+.vt-close img {
+  width: 100%;
+  height: 100%;
+}
+
+.vt button.vt-retry {
+  background: rgb(255 255 255 / 8%);
+}
+
+.vt-retry img {
+  width: calc(18.12 * var(--u));
+  height: calc(18.12 * var(--u));
+}
+
+.vt-greeting {
+  position: absolute;
+  top: 58.1%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-size: calc(28 * var(--u));
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* 하단 버튼 줄의 위치. 라벨과 본문도 이 값을 기준으로 놓는다(피그마 952 - 861 - 46 = 45). */
+.vt {
+  --controls-bottom: max(calc(45 * var(--u)), calc(var(--safe-bottom) + 7px));
+}
+
+/* 머리글과 버튼 사이. 874pt에서 본문이 피그마의 y(239×u)에 온다. */
+.vt-body {
+  position: absolute;
+  z-index: 1;
+  top: calc(max(16px, var(--safe-top) + 13.6 * var(--u)) + 40.78 * var(--u) + min(116.7 * var(--u), 13dvh));
+  bottom: calc(var(--controls-bottom) + 262 * var(--u));
+  left: calc(38 * var(--u));
+  width: calc(359 * var(--u));
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.vt-body > * {
+  pointer-events: auto;
+}
+
+.vt-text {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70.8%, rgb(0 0 0 / 37%));
+  mask-image: linear-gradient(to bottom, #000 70.8%, rgb(0 0 0 / 37%));
+}
+
+/* 짧은 문장은 흐려지지 않게, 화면을 채울 만큼 길 때만 아래를 옅게 한다. */
+.vt-body .vt-text:not([data-scrolled]) {
+  min-height: 100%;
+}
+
+.vt-text[data-scrolled] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 70.8%, rgb(0 0 0 / 37%));
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 70.8%, rgb(0 0 0 / 37%));
+}
+
+.vt-text p {
+  margin: 0;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-size: calc(27.185 * var(--u));
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  word-break: keep-all;
+}
+
+/* --- 타이포 모션 규칙: 자동으로 나타나는 글자는 아래에서 올라오며 선명해진다 (typeMotion.ts) --- */
+
+.vt-rise {
+  display: inline-block;
+  animation: vt-rise var(--duration) cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay) both;
+}
+
+/* 흐림 색은 참고 영상의 푸른빛. 끝값은 적지 않아 원래 색(칩 위의 검정 포함)으로 돌아간다. */
+@keyframes vt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.85em);
+    filter: blur(12px);
+    color: #6a9fd4;
+    text-shadow: 0 0 14px rgb(106 159 212 / 90%);
+  }
+  40% {
+    color: #a9d0f4;
+  }
+}
+
+.vt-word {
+  max-width: 100%;
+}
+
+/* 글자 교체(SwapText): 기존 글자는 위로 올라가며 흐려진다. 두 글이 같은 자리에 겹친다. */
+.vt-lift {
+  display: inline-block;
+  animation: vt-lift var(--duration) cubic-bezier(0.5, 0, 0.75, 0.4) var(--delay) both;
+}
+
+@keyframes vt-lift {
+  60% {
+    color: #a9d0f4;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.85em);
+    filter: blur(10px);
+    color: #6a9fd4;
+  }
+}
+
+.vt-swap {
+  display: grid;
+}
+
+.vt-swap > span {
+  grid-area: 1 / 1;
+  display: block;
+  line-height: normal;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+
+.vt-text-leaving {
+  animation: vt-leave 300ms ease-in both;
+}
+
+@keyframes vt-leave {
+  to {
+    opacity: 0;
+    filter: blur(7px);
+  }
+}
+
+.vt-nowrap {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* 글자가 아닌 것(라벨 아이콘)이 선명해지는 모션. */
+@keyframes vt-focus {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+  }
+}
+
+/* --- 칩: 평소에는 보통 글자이고, 칩이 될 때 자리가 벌어지며 배경이 부푼다 --- */
+
+/* 줄바꿈 위치를 미리 재는 사본. 칩이 모두 생긴 모습이며 보이지 않는다. */
+.vt-text .vt-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.vt-measure .vt-chip,
+.vt-measure .vt-rise {
+  animation: none;
+  transition: none;
+}
+
+
+.vt-chip {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #fff;
+  font-weight: 400;
+  transition:
+    color 240ms ease-out,
+    margin 360ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    padding 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.vt-chip::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(1.7 * var(--u)) 0;
+  border-radius: calc(22.654 * var(--u));
+  background: var(--vt-noise, none), var(--chip);
+  background-blend-mode: soft-light, normal;
+  opacity: 0;
+  filter: blur(6px);
+  transform: scale(0.92);
+  transition:
+    opacity 400ms ease-out,
+    filter 400ms ease-out,
+    transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.vt-chip-on {
+  margin: 0 calc(1 * var(--u));
+  padding: 0 calc(11 * var(--u));
+  color: #000;
+  font-weight: 500;
+}
+
+.vt-chip-on::before {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+/* 먼저 생긴 칩이 가장 짙은 라임(피그마 26:75). */
+.vt-chip-1 {
+  --chip: linear-gradient(#ceff5b, #ceff5b);
+}
+
+.vt-chip-2 {
+  --chip: linear-gradient(270deg, rgb(206 255 91 / 36%) 57.7%, rgb(206 255 91 / 60%) 81.3%), linear-gradient(#d9d9d9, #d9d9d9);
+}
+
+.vt-chip-3 {
+  --chip: linear-gradient(280deg, rgb(255 255 255 / 36%) 19%, rgb(206 255 91 / 60%) 46.15%), linear-gradient(#d9d9d9, #d9d9d9);
+}
+
+.vt-chip-4 {
+  --chip: linear-gradient(270deg, rgb(255 255 255 / 36%) 13.6%, rgb(206 255 91 / 60%) 100%), linear-gradient(#d9d9d9, #d9d9d9);
+}
+
+.vt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- 생각 중 / 칩 만드는 중 라벨 (피그마 46:880, 46:879) --- */
+
+.vt-label {
+  position: absolute;
+  left: calc(50% - 150.9 * var(--u));
+  bottom: calc(var(--controls-bottom) + 228 * var(--u));
+  height: calc(23 * var(--u));
+  margin: 0;
+  display: flex;
+  align-items: center;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+/* 아이콘 중심은 라벨 시작점에서 왼쪽 17.8u. 그림자까지 포함한 원본 크기 53.78u. */
+.vt .vt-label img {
+  position: absolute;
+  left: calc(-44.7 * var(--u));
+  top: calc(-15.4 * var(--u));
+  width: calc(53.78 * var(--u));
+  height: calc(53.78 * var(--u));
+  rotate: -45deg;
+  animation: vt-focus 450ms ease-out both;
+}
+
+/* --- 실패 안내와 예시 질문 --- */
+
+.vt-notice {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: calc(340 * var(--u));
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.vt-notice p {
+  margin: 0 0 8px;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-size: calc(28 * var(--u));
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.vt .vt-notice button {
+  padding: 9px 16px;
+  border-radius: calc(24.9 * var(--u));
+  background: rgb(255 255 255 / 10%);
+  font-family: 'Familjen Grotesk', sans-serif;
+  font-size: calc(16 * var(--u));
+}
+
+/* --- 하단 버튼 (피그마 46:902) --- */
+
+.vt-controls {
+  position: absolute;
+  left: 50%;
+  bottom: var(--controls-bottom);
+  width: calc(359 * var(--u));
+  height: calc(46 * var(--u));
+  translate: -50% 0;
+  transition:
+    opacity 400ms ease-out,
+    filter 400ms ease-out,
+    transform 400ms ease-out;
+}
+
+.vt-controls[data-hidden] {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+.vt-controls-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.vt-controls > :not(svg) {
+  position: absolute;
+  top: 0;
+  height: calc(46 * var(--u));
+}
+
+.vt-field {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 calc(16.6 * var(--u));
+  border: 0;
+  border-radius: calc(23 * var(--u));
+  outline: 0;
+  background: transparent;
+  color: #1c1d20;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대한다. maximum-scale=1로 막고 있다. */
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.vt-field::placeholder {
+  color: #3a3c40;
+}
+
+.vt-field:disabled {
+  pointer-events: none;
+}
+
+.vt .vt-pause,
+.vt .vt-mic {
+  width: calc(46 * var(--u));
+  border-radius: 50%;
+}
+
+.vt .vt-pause:disabled {
+  pointer-events: none;
+}
+
+.vt-pause span {
+  position: absolute;
+  top: calc(14 * var(--u));
+  left: calc(16 * var(--u));
+  width: calc(5 * var(--u));
+  height: calc(18 * var(--u));
+  border-radius: calc(1.6 * var(--u));
+  background: linear-gradient(#fff, #d9d9d9);
+  opacity: 0.5;
+}
+
+.vt-pause span + span {
+  left: calc(25 * var(--u));
+}
+
+/* 로고는 두 상태 모두 피그마 버튼(46)의 같은 좌표, 같은 두께(3)를 쓴다. */
+.vt .vt-mic-idle,
+.vt-mic-listening {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 흐림은 마스크 바깥에 걸어야 가장자리까지 부드러워진다. */
+.vt-mic-listening {
+  filter: blur(calc(0.5 * var(--u)));
+}
+
+.vt-mic-listening > span {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: url('./assets/spot-ring.svg') center / 100% 100% no-repeat;
+  mask: url('./assets/spot-ring.svg') center / 100% 100% no-repeat;
+}
+
+/* 정사각형의 중심을 로고 중심(22.81, 22.52)에 맞춘다. */
+.vt-mic-listening > span::before {
+  content: '';
+  position: absolute;
+  left: calc(-0.19 * var(--u));
+  top: calc(-0.48 * var(--u));
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+  background: conic-gradient(from 180deg, rgb(205 255 90), rgb(206 255 91 / 0%));
+  animation: vt-spin 5s linear infinite;
+}
+
+@keyframes vt-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* 인트로: "Hey Olivia," 다음에 가운데 로고가 천천히 떠오른다. */
+.vt[data-status='intro'] .vt-controls {
+  animation: vt-appear var(--logo-duration) cubic-bezier(0.25, 0.6, 0.25, 1) var(--logo-delay) both;
+}
+
+@keyframes vt-appear {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(calc(14 * var(--u)));
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    scale: 1;
+  }
+}
+
+/* 듣는 중: 버튼이 숨쉬듯 커졌다 작아지고 라임 빛이 번진다. */
+.vt-controls[data-listening] {
+  animation: vt-pulse 1.4s ease-in-out 500ms infinite;
+}
+
+@keyframes vt-pulse {
+  50% {
+    scale: 1.08;
+    filter: drop-shadow(0 0 calc(10 * var(--u)) rgb(206 255 91 / 45%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vt *,
+  .vt *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

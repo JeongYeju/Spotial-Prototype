@@ -1,0 +1,96 @@
+import { useEffect, useRef } from 'react';
+import bg from './assets/bg.svg';
+
+// 가장자리마다 한 겹씩. axis는 빛이 화면 안쪽으로 두꺼워지는 축.
+const EDGES = [
+  { name: 'top', axis: 'Y' },
+  { name: 'right', axis: 'X' },
+  { name: 'bottom', axis: 'Y' },
+  { name: 'left', axis: 'X' },
+];
+const MAX_SWELL = 0.9; // 가장 크게 말할 때 두께가 늘어나는 비율
+
+const RELEASE_S = 0.7; // 말이 멈춘 뒤 가라앉는 시간
+const ATTACK_S = 0.12; // 말에 반응해 차오르는 시간
+const FOLLOW_S = 0.16; // 각 가장자리가 새 랜덤 값을 따라가는 시간
+
+const approach = (from: number, to: number, dt: number, seconds: number) =>
+  from + (to - from) * (1 - Math.exp(-dt / seconds));
+
+// speech가 바뀔 때마다 힘을 얻어 숨쉬고, 조용하면 피그마의 정지 화면으로 돌아간다.
+// 마이크 음량 대신 전사 변화를 쓴다: iOS에서 getUserMedia를 함께 열면 음성인식이 방해받을 수 있다.
+export function Glow({ speech }: { speech: string }) {
+  const layers = useRef<(HTMLImageElement | null)[]>([]);
+  const motion = useRef({
+    frame: 0,
+    time: 0,
+    drive: 0,
+    energy: 0,
+    heard: 0,
+    edges: EDGES.map(() => ({ value: 0, target: 0, until: 0 })),
+  });
+
+  const step = (now: number) => {
+    const state = motion.current;
+    const dt = Math.min((now - state.time) / 1000, 0.05);
+    state.time = now;
+    state.drive *= Math.exp(-dt / RELEASE_S);
+    state.energy = approach(state.energy, state.drive, dt, ATTACK_S);
+    const resting = state.drive < 0.005 && state.energy < 0.005;
+
+    state.edges.forEach((edge, i) => {
+      if (now >= edge.until) {
+        edge.target = 0.15 + Math.random() * 0.85;
+        edge.until = now + 180 + Math.random() * 420;
+      }
+      edge.value = approach(edge.value, edge.target, dt, FOLLOW_S);
+
+      const layer = layers.current[i];
+      if (!layer) return;
+      const swell = resting ? 0 : state.energy * edge.value;
+      // transform-origin이 화면 모서리라서 바깥 경계는 그대로이고 안쪽만 번진다.
+      layer.style.opacity = String(swell);
+      layer.style.transform = `scale${EDGES[i].axis}(${1 + swell * MAX_SWELL})`;
+    });
+
+    state.frame = resting ? 0 : requestAnimationFrame(step);
+  };
+
+  useEffect(() => {
+    const state = motion.current;
+    const added = Math.abs(speech.length - state.heard);
+    state.heard = speech.length;
+    if (!speech || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    state.drive = Math.min(1, state.drive + 0.45 + added * 0.06);
+    if (!state.frame) {
+      state.time = performance.now();
+      state.frame = requestAnimationFrame(step);
+    }
+  }, [speech]);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(motion.current.frame);
+      motion.current.frame = 0;
+    },
+    [],
+  );
+
+  return (
+    <div className="vt-glow" aria-hidden="true">
+      <img className="vt-bg" src={bg} alt="" />
+      {EDGES.map((edge, i) => (
+        <img
+          key={edge.name}
+          ref={(element) => {
+            layers.current[i] = element;
+          }}
+          className={`vt-bg vt-bg-edge vt-bg-${edge.name}`}
+          src={bg}
+          alt=""
+        />
+      ))}
+    </div>
+  );
+}

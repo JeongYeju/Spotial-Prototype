@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>개별 카드 · Spotial Asset Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="card-unit-asset/spotial-card.js"></script>
+  <script defer src="card-unit-studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="brand">spotial</div>
+      <span class="divider"></span>
+      <span>Asset Studio</span>
+      <nav class="studio-nav" aria-label="에셋 전환">
+        <a href="feed.html">Spotial Feed</a>
+        <a href="index.html">카드 피드 (3D)</a>
+        <a href="card.html" aria-current="page">개별 카드</a>
+        <a href="context.html">맥락전달</a>
+      </nav>
+      <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=60-77" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <p class="breadcrumb">Spotial Feed <span>/</span> 에셋 스튜디오</p>
+    <h1>개별 카드 에셋</h1>
+
+    <div class="workbench">
+      <section class="preview panel" aria-label="개별 카드 에셋 미리보기">
+        <header class="panel-head">
+          <div class="head-left">
+            <h2>미리보기</h2>
+            <span id="unit-badge" class="state-badge">피드 · Crimson Ember</span>
+          </div>
+          <span class="scale">384 × 406 ↔ 610 · Card Only</span>
+        </header>
+
+        <div class="stage card-stage">
+          <div class="artboard unit-artboard">
+            <spotial-card></spotial-card>
+          </div>
+          <p class="gesture-hint">
+            <span><strong>타이틀</strong> 순차 Blur Reveal</span>
+            <span aria-hidden="true">·</span>
+            <span><strong>스켈레톤</strong> 스트로크 없음 · 20% 투명도 Shimmer</span>
+            <span aria-hidden="true">·</span>
+            <span><strong>요약 강조</strong> Highlighted Text</span>
+          </p>
+        </div>
+
+        <div class="transport unit-transport">
+          <div class="transport-row">
+            <button type="button" id="replay-gen" class="replay" aria-label="최초 생성 마이크로인터랙션 재생">
+              <span aria-hidden="true">↻</span> 최초 생성 재생
+            </button>
+            <input id="gen-scrub" type="range" min="0" max="100" step="0.5" value="100" aria-label="생성 타임라인 위치">
+            <output id="gen-pct" for="gen-scrub">100%</output>
+            <select id="unit-speed" aria-label="점검용 재생 속도">
+              <option value="1">1×</option>
+              <option value="0.5">0.5×</option>
+              <option value="0.25">0.25×</option>
+            </select>
+          </div>
+          <div class="transport-row">
+            <button type="button" id="toggle-expand" class="pinch-btn">Smart Animate 펼치기</button>
+            <input id="unit-expand-scrub" type="range" min="0" max="100" step="0.5" value="0" aria-label="Smart Animate 펼침 위치">
+            <output id="unit-expand-pct" for="unit-expand-scrub">0%</output>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel inspector">
+        <header class="panel-head">
+          <h2>인스펙터</h2>
+          <span id="palette-count" class="state-badge">9 컬러</span>
+        </header>
+
+        <div class="settings">
+          <div class="field-label">카드 상태 (Smart Animate · 핸들 미포함)</div>
+          <div class="segments" role="group" aria-label="카드 상태 전환">
+            <button type="button" id="unit-mode-feed" aria-pressed="true">피드 (접힘)</button>
+            <button type="button" id="unit-mode-summary" aria-pressed="false">요약 (확장됨)</button>
+          </div>
+
+          <details class="inspector-group" open>
+            <summary>컬러 베리에이션 에셋 (규칙 기반 확장)</summary>
+            <p class="rule-note">
+              컬러 배경은 최초 생성부터 유지 · 상단 <code>#BAFF71</code> 고정 + 하단 테마 코어 + 안쪽 블러 패널 자동 파생
+            </p>
+            <div id="palette-gallery" class="palette-gallery" role="group" aria-label="컬러 베리에이션 선택"></div>
+
+            <div class="palette-creator">
+              <div class="creator-title">+ 새 컬러 베리에이션 추가</div>
+              <div class="creator-grid">
+                <input id="new-pal-name" type="text" placeholder="이름 (예: Forest Mint)" maxlength="24">
+                <input id="new-pal-hex" type="color" value="#24B47E" aria-label="테마 색상 선택">
+                <input id="new-pal-alpha" type="number" min="0.25" max="0.85" step="0.05" value="0.60" title="코어 투명도 (0.25~0.85)" aria-label="코어 투명도">
+                <button type="button" id="add-palette-btn" class="mini-btn add-btn">추가</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="inspector-group" open>
+            <summary>스켈레톤 UI &amp; 생성 마이크로인터랙션</summary>
+            <div class="field-label" style="margin-bottom:6px">타이틀 순차 Blur Reveal</div>
+            <div class="segments" style="margin:0 0 14px" role="group" aria-label="타이틀 분할 단위">
+              <button type="button" id="split-chars" aria-pressed="true">글자별 (chars)</button>
+              <button type="button" id="split-words" aria-pressed="false">단어별 (words)</button>
+            </div>
+
+            <div class="tuning-row">
+              <label for="gn-skel-color">공통 스켈레톤 컬러 (Pill·칩·요약)</label>
+              <input id="gn-skel-color" data-gen-color="skeletonColor" type="color" value="#30322f">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-dur">전체 생성 길이 (ms)</label>
+              <input id="gn-dur" data-gen="genDurationMs" type="number" min="350" max="2600" step="50">
+              <input data-gen-slider="genDurationMs" type="range" min="350" max="2600" step="50" aria-label="전체 생성 길이">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-bar-h">요약문 스켈레톤 두께 (px)</label>
+              <input id="gn-bar-h" data-gen="summaryBarHeight" type="number" min="4" max="16" step="0.5">
+              <input data-gen-slider="summaryBarHeight" type="range" min="4" max="16" step="0.5" aria-label="요약문 스켈레톤 두께">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-chip-gap">맥락칩 고정 간격 (px)</label>
+              <input id="gn-chip-gap" data-gen="chipGap" type="number" min="2" max="16" step="1">
+              <input data-gen-slider="chipGap" type="range" min="2" max="16" step="1" aria-label="맥락칩 고정 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-chip-hold">맥락칩 스켈레톤 유지 (%)</label>
+              <input id="gn-chip-hold" data-gen="chipHold" type="number" min="0" max="50" step="1">
+              <input data-gen-slider="chipHold" type="range" min="0" max="50" step="1" aria-label="맥락칩 스켈레톤 유지">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-pill-hold">Pill 스켈레톤 유지 (%)</label>
+              <input id="gn-pill-hold" data-gen="pillHold" type="number" min="0" max="60" step="1">
+              <input data-gen-slider="pillHold" type="range" min="0" max="60" step="1" aria-label="Pill 스켈레톤 유지">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-speech-hold">요약문 스켈레톤 유지 (%)</label>
+              <input id="gn-speech-hold" data-gen="speechHold" type="number" min="0" max="60" step="1">
+              <input data-gen-slider="speechHold" type="range" min="0" max="60" step="1" aria-label="요약문 스켈레톤 유지">
+            </div>
+            <div class="tuning-row">
+              <label for="gn-glyph-spread">요약문 BlurReveal 시차 (%)</label>
+              <input id="gn-glyph-spread" data-gen="glyphSpread" type="number" min="10" max="85" step="1">
+              <input data-gen-slider="glyphSpread" type="range" min="10" max="85" step="1" aria-label="요약문 BlurReveal 시차">
+            </div>
+          </details>
+
+          <details class="inspector-group" open>
+            <summary>Custom Spring (타이틀 · 맥락칩 · Smart Animate)</summary>
+            <div class="spring-presets" role="group" aria-label="스프링 강도 프리셋">
+              <button type="button" class="mini-btn" data-spring-preset="chewy">쫀득 (기본)</button>
+              <button type="button" class="mini-btn" data-spring-preset="bouncy">강한 탄성</button>
+              <button type="button" class="mini-btn" data-spring-preset="smooth">부드러움</button>
+            </div>
+            <div class="spring-fields" style="margin-bottom:14px">
+              <label>Stiffness<input data-spring="stiffness" type="number" min="30" max="1000" step="any" value="250"></label>
+              <label>Damping<input data-spring="damping" type="number" min="4" max="150" step="any" value="17.5"></label>
+              <label>Mass<input data-spring="mass" type="number" min="0.2" max="10" step="any" value="1"></label>
+            </div>
+          </details>
+
+          <details class="inspector-group">
+            <summary>카드 콘텐츠 편집</summary>
+            <div class="card-content-fields" style="padding-bottom:14px">
+              <label>피드 헤드라인<textarea data-content="titleFeed" rows="2"></textarea></label>
+              <label>요약 헤드라인<input data-content="titleSummary" type="text"></label>
+              <div class="field-grid">
+                <label>의도 (FOR)<input data-content="intent" type="text"></label>
+                <label>거리<input data-content="distance" type="text"></label>
+                <label>장소명<input data-content="placeName" type="text"></label>
+                <label>영업시간<input data-content="hours" type="text"></label>
+              </div>
+              <label>메모 인용<input data-content="noteQuote" type="text"></label>
+            </div>
+          </details>
+
+          <div class="settings-footer">
+            <div class="footer-actions">
+              <button class="reset" id="copy-palettes" type="button">팔레트 JSON 복사</button>
+              <span aria-hidden="true">·</span>
+              <button class="reset" id="unit-reset" type="button">원본 복원</button>
+            </div>
+            <span id="unit-save-status" role="status"></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
