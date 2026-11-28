@@ -88,7 +88,7 @@
     return unit;
   };
 
-  // 3. Apply 3D Card & Handle Studio fine-tuning (2·3·4번 대기 카드는 항상 컬러 제거 / 채도 0)
+  // 3. Apply 3D Card & Handle Studio fine-tuning (스튜디오 세팅 100% 그대로 반영, bottomGlow 유지)
   const applyFeedStudioSettings = cfg => {
     if (cfg?.tuning && typeof flow.setTuning === "function") {
       const nextSlots = (cfg.tuning.slots || []).map((slot, i) =>
@@ -99,11 +99,10 @@
     if (cfg?.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
     if (cfg?.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
     if (cfg?.options && typeof flow.setOptions === "function") {
-      flow.setOptions({ ...cfg.options, bottomGlow: false });
+      flow.setOptions(cfg.options);
     }
   };
 
-  flow.options.bottomGlow = false;
   deck.append(flow);
   applyFeedStudioSettings(savedFeed);
 
