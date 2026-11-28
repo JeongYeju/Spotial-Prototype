@@ -88,13 +88,17 @@
     return unit;
   };
 
-  // 3. Apply 3D Card & Handle Studio fine-tuning (handleOffset, handleLength, spring, 3D tuning, etc.)
+  // 3. Apply 3D Card & Handle Studio fine-tuning (2·3·4번 대기 카드는 항상 컬러 제거 / 채도 0)
   const applyFeedStudioSettings = cfg => {
-    if (!cfg) return;
-    if (cfg.tuning && typeof flow.setTuning === "function") flow.setTuning(cfg.tuning);
-    if (cfg.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
-    if (cfg.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
-    if (cfg.options && typeof flow.setOptions === "function") {
+    if (cfg?.tuning && typeof flow.setTuning === "function") {
+      const nextSlots = (cfg.tuning.slots || []).map((slot, i) =>
+        i >= 1 ? { ...slot, saturation: 0 } : slot
+      );
+      flow.setTuning({ ...cfg.tuning, slots: nextSlots.length ? nextSlots : cfg.tuning.slots });
+    }
+    if (cfg?.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
+    if (cfg?.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
+    if (cfg?.options && typeof flow.setOptions === "function") {
       flow.setOptions({ ...cfg.options, bottomGlow: false });
     }
   };

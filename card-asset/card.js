@@ -109,8 +109,8 @@
       perspective: 1480,
       slots: [
         { angle: 0, maxBlur: 0, clearZone: 100, fadeStart: 100, dimAmount: 0, saturation: 100 },
-        { angle: 32, maxBlur: 16, clearZone: 41, fadeStart: 18, dimAmount: 22, saturation: 117 },
-        { angle: 52, maxBlur: 22, clearZone: 35, fadeStart: 20, dimAmount: 40, saturation: 21 },
+        { angle: 32, maxBlur: 16, clearZone: 41, fadeStart: 18, dimAmount: 22, saturation: 0 },
+        { angle: 52, maxBlur: 22, clearZone: 35, fadeStart: 20, dimAmount: 40, saturation: 0 },
         { angle: 56, maxBlur: 40, clearZone: 0, fadeStart: 0, dimAmount: 58, saturation: 0 }
       ]
     },
