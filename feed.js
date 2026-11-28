@@ -200,19 +200,29 @@
       }
       recedingAnims = [];
       return parts.map(el => {
-        const from = seen.get(el) || { opacity: "0", filter: "blur(16px) brightness(0.2)", scale: "0.84" };
-        return el.animate([from, { opacity: "1", filter: "blur(0px) brightness(1)", scale: "1", translate: "0px 0px" }], {
-          delay: 90 + Math.random() * 260,
-          duration: 460 + Math.random() * 220,
-          easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-          fill: "backwards"
-        });
+        const baseFilter = getComputedStyle(el).filter;
+        const from = seen.get(el) || {
+          opacity: "0",
+          filter: `${baseFilter === "none" ? "" : baseFilter + " "}blur(16px) brightness(0.2)`,
+          scale: "0.84"
+        };
+        return el.animate(
+          [from, { opacity: "1", filter: baseFilter, scale: "1", translate: "0px 0px" }],
+          {
+            delay: 90 + Math.random() * 260,
+            duration: 460 + Math.random() * 220,
+            easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+            fill: "backwards"
+          }
+        );
       });
     }
 
     const totalMs = 1500;
     const anims = parts.map(el => {
       const box = el.getBoundingClientRect();
+      const baseFilter = getComputedStyle(el).filter;
+      const filterPrefix = baseFilter === "none" ? "" : `${baseFilter} `;
       const delay = Math.random() * (totalMs * 0.24);
       const duration = totalMs * (0.64 + Math.random() * 0.14);
       const targetScale = 0.78 + Math.random() * 0.12;
@@ -222,7 +232,7 @@
         const cy = (box.top + box.height / 2) - (sRect.top + sRect.height / 2);
         return {
           opacity,
-          filter: `blur(${(16.5 * blurFrac).toFixed(1)}px) brightness(${brightness})`,
+          filter: `${filterPrefix}blur(${(16.5 * blurFrac).toFixed(1)}px) brightness(${brightness})`,
           scale: String(size),
           translate: `${(-cx * (1 - size)).toFixed(1)}px ${(-cy * (1 - size)).toFixed(1)}px`
         };
@@ -257,14 +267,26 @@
     activeOverlay = kind;
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
+    const minLeadMs = kind === "vibe" ? 140 : 180;
+    const openedAt = performance.now();
+
     // 1. 뒤쪽 Feed 에셋들이 하나둘씩 무작위로 흐려지며 뒤로 물러남
     playFeedDepthTransition(true);
-    // 2. 투명 배경 오버레이가 부드럽게 겹쳐 올라옴 (뒤쪽 에셋이 사라지는 과정이 그대로 보임!)
-    frame.src = src;
+
+    // 2. iframe 로드가 완료된 뒤에만 부드럽게 노출해 초기 깨짐(FOUC) 방지
     overlay.hidden = false;
-    window.setTimeout(() => {
-      if (activeOverlay === kind) overlay.classList.add("is-open");
-    }, kind === "vibe" ? 120 : 180);
+    frame.onload = () => {
+      if (activeOverlay !== kind) return;
+      const remain = Math.max(0, minLeadMs - (performance.now() - openedAt));
+      window.setTimeout(() => {
+        if (activeOverlay === kind) {
+          requestAnimationFrame(() => {
+            if (activeOverlay === kind) overlay.classList.add("is-open");
+          });
+        }
+      }, remain);
+    };
+    frame.src = src;
   }
 
   function closeOverlay(kind) {
