@@ -337,4 +337,17 @@
     hideResults();
     openOverlay("vibe", "full-app/dist/index.html#/vibe");
   });
+
+  // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복
+  const bootCurtain = document.getElementById("boot-curtain");
+  if (bootCurtain) {
+    Promise.allSettled([document.fonts.ready]).then(() => {
+      window.setTimeout(() => {
+        requestAnimationFrame(() => {
+          bootCurtain.classList.add("is-ready");
+          window.setTimeout(() => bootCurtain.remove(), 380);
+        });
+      }, 240);
+    });
+  }
 })();

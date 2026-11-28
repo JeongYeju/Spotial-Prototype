@@ -269,15 +269,25 @@ spotial-card .sc-media-plus {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: radial-gradient(circle at 65% 65%, #ceff5b 0%, rgba(206, 255, 91, 0.45) 75%, rgba(206, 255, 91, 0) 100%);
-  color: #000000;
+  background: none;
+  color: transparent;
   display: grid;
   place-items: center;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: -8px -8px 20px rgba(206, 255, 91, 0.32);
+  box-shadow: none;
+  overflow: visible;
   will-change: transform, opacity;
+}
+
+spotial-card .sc-media-plus::before {
+  content: "";
+  position: absolute;
+  width: 96.7px;
+  height: 60px;
+  left: -42.5px;
+  top: -24px;
+  background: url("../feed-assets/media-add.svg") center / contain no-repeat;
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 
 /* Bottom Summary Copy — Skeleton Bars + BlurReveal + Context-Chip Inline Highlights */
