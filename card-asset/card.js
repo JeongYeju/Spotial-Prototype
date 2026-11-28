@@ -122,9 +122,9 @@
       perspective: 1480,
       slots: [
         { angle: 0, maxBlur: 0, clearZone: 100, fillTop: 72, fillMid: 34, fadeStart: 100, fadeEnd: 100, slatOpacity: 100, dimAmount: 0, saturation: 100 },
-        { angle: 30, maxBlur: 24, clearZone: 16, fillTop: 66, fillMid: 28, fadeStart: 28, fadeEnd: 86, slatOpacity: 92, dimAmount: 14, saturation: 0 },
-        { angle: 44, maxBlur: 32, clearZone: 8, fillTop: 50, fillMid: 20, fadeStart: 20, fadeEnd: 78, slatOpacity: 66, dimAmount: 36, saturation: 0 },
-        { angle: 54, maxBlur: 40, clearZone: 2, fillTop: 32, fillMid: 12, fadeStart: 12, fadeEnd: 68, slatOpacity: 38, dimAmount: 62, saturation: 0 }
+        { angle: 28, maxBlur: 20, clearZone: 14, fillTop: 64, fillMid: 28, fadeStart: 30, fadeEnd: 88, slatOpacity: 92, dimAmount: 10, saturation: 0 },
+        { angle: 40, maxBlur: 20, clearZone: 8, fillTop: 46, fillMid: 18, fadeStart: 24, fadeEnd: 82, slatOpacity: 66, dimAmount: 30, saturation: 0 },
+        { angle: 50, maxBlur: 20, clearZone: 2, fillTop: 28, fillMid: 10, fadeStart: 16, fadeEnd: 74, slatOpacity: 40, dimAmount: 55, saturation: 0 }
       ]
     },
     defaultAccordion: {
@@ -739,25 +739,28 @@
 
         el.append(content, pblurStack, waitSlat, bottomFade, grainDisperse, grainStipple, depthDim, rim, editIndicator);
 
-        // 진짜 Progressive Layer Blur 그룹 (.scf-card 바깥! overflow: visible이라 좌·우 엣지가 바깥으로 자유롭게 퍼짐!)
+        // 깔끔한 단일 슬랫 실루엣 + 카드 바로 앞 2D 평면 Progressive Background Blur 시트 (0px -> 20px+)
         const plbGroup = document.createElement("div");
         plbGroup.className = "scf-plb-group";
-        const plbBands = [];
-        for (let b = 0; b < 6; b++) {
-          const band = document.createElement("div");
-          band.className = "scf-plb-band";
-          const shape = document.createElement("div");
-          shape.className = "scf-plb-shape";
-          band.append(shape);
-          plbGroup.append(band);
-          plbBands.push({ band, shape });
-        }
+        const plbShape = document.createElement("div");
+        plbShape.className = "scf-plb-shape";
         const plbRim = document.createElement("div");
         plbRim.className = "scf-plb-rim";
-        plbGroup.append(plbRim);
+        plbGroup.append(plbShape, plbRim);
+
+        // 회전 없는 2D 평면 Background Blur 시트 (z = cardZ + 1 로 바로 이 카드 앞에 끼워짐!)
+        const bgBlurSheet = document.createElement("div");
+        bgBlurSheet.className = "scf-bgblur-sheet";
+        const bgBlurSteps = [];
+        for (let b = 0; b < 6; b++) {
+          const stepEl = document.createElement("div");
+          stepEl.className = "scf-bgblur-step";
+          bgBlurSheet.append(stepEl);
+          bgBlurSteps.push(stepEl);
+        }
 
         wrap.append(el, plbGroup);
-        this.stackEl.append(wrap);
+        this.stackEl.append(wrap, bgBlurSheet);
 
         // Card click: action buttons or clicking a waiting card scrolls it into Slot 1
         el.addEventListener("click", e => {
@@ -795,8 +798,10 @@
           unit,
           waitSlat,
           plbGroup,
-          plbBands,
+          plbShape,
           plbRim,
+          bgBlurSheet,
+          bgBlurSteps,
           pblurStack,
           pblurLayers: Array.from(pblurStack.querySelectorAll(".scf-pblur-layer")),
           bottomFade,
@@ -1661,8 +1666,10 @@
           content,
           waitSlat,
           plbGroup,
-          plbBands,
+          plbShape,
           plbRim,
+          bgBlurSheet,
+          bgBlurSteps,
           pblurStack,
           pblurLayers,
           bottomFade,
@@ -1747,7 +1754,8 @@
 
           const depthRimFade = clamp(1 - Math.max(0, d - 1) * 0.38, 0.1, 1);
           rimOpacity = (isActiveCard ? clamp(sample.angle / 30, 0, 1) * (1 - localExp) : clamp(sample.angle / 30, 0, 1)) * depthRimFade;
-          zIndex = Math.max(1, 34 - Math.round(d * 4));
+          // 카드 사이 2D Background Blur 시트(zIndex + 1)를 끼워 넣기 위해 슬롯 간 z-index 간격을 10씩 확보!
+          zIndex = Math.max(2, 40 - Math.round(d * 10));
 
           el.style.transformOrigin = "50% 0%";
           el.style.pointerEvents = opacity > 0.05 ? "auto" : "none";
@@ -1780,6 +1788,7 @@
 
         if (opacity <= 0.005) {
           wrap.style.visibility = "hidden";
+          bgBlurSheet.style.visibility = "hidden";
           continue;
         }
         wrap.style.visibility = "visible";
@@ -1797,9 +1806,7 @@
           el.style.webkitClipPath = "none";
         }
 
-        // 3. 진짜 Progressive Layer Blur (.scf-plb-group, overflow: visible!)
-        //    - 1번 카드(d≈0): 선명한 풀 카드(.scf-card) 표시
-        //    - 2·3·4번 대기 카드(d>0): 헤더 숨기고, 위쪽 0px(선명) → 아래로 갈수록 좌·우 외곽선이 바깥으로 퍼지는 6단 Layer Blur!
+        // 3. 대기 카드(2·3·4번): 투시 보정 R값(정면처럼 둥근 Rx/Ry) + 카드 바로 앞 2D Background Blur (0 -> 20px+ 점진적!)
         const waitBlend = d > 0 ? clamp((d - 0.08) / 0.52, 0, 1) : 0;
         const satKey = `${Math.round(saturation)}_${waitBlend.toFixed(2)}`;
         if (node.lastSatKey !== satKey) {
@@ -1807,7 +1814,6 @@
           content.style.filter = Math.round(saturation) === 100 ? "none" : `saturate(${Math.round(saturation)}%)`;
         }
 
-        // .scf-card는 2·3·4번 대기 상태일 때 투명하게 비켜나고, 바깥 .scf-plb-group이 좌·우 번짐 포함 슬랫을 렌더링!
         el.style.opacity = (1 - waitBlend).toFixed(3);
         el.style.maskImage = "";
         el.style.webkitMaskImage = "";
@@ -1818,10 +1824,24 @@
           plbGroup.style.visibility = "visible";
           plbGroup.style.opacity = finalSlatAlpha.toFixed(3);
           plbGroup.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
-          plbRim.style.opacity = (rimOpacity * 0.85).toFixed(3);
+          plbRim.style.opacity = (rimOpacity * 0.8).toFixed(3);
 
-          const slatH = Math.max(88, Math.min(220, yCut * 1.18));
-          const plbKey = `${slatH.toFixed(0)}_${maxBlur.toFixed(1)}_${clearZone.toFixed(0)}_${fillTop.toFixed(0)}_${fillMid.toFixed(0)}_${fadeStart.toFixed(0)}_${fadeEnd.toFixed(0)}`;
+          // 투시 보정 라운드 R값: rotateX(-angle)로 눕혀도 정면에서 보는 것처럼 둥글게 Ry = Rx / cos(angle) 보정!
+          const angleRad = (Math.abs(finalRotX) * Math.PI) / 180;
+          const cosA = Math.max(0.38, Math.cos(angleRad));
+          const rx = CARD_R;
+          const ry = Math.min(110, Math.round(rx / cosA));
+          const slatH = Math.max(88, Math.min(220, yCut * 1.15));
+          const projH = Math.max(64, slatH * cosA + 28);
+
+          // 2D 평면 Background Blur 시트를 바로 이 카드 앞(z = zIndex + 1)에 끼워넣어 좌·우 외곽선까지 바깥으로 번지게 함!
+          bgBlurSheet.style.visibility = maxBlur > 0.2 ? "visible" : "hidden";
+          bgBlurSheet.style.zIndex = String(zIndex + 1);
+          bgBlurSheet.style.opacity = (opacity * waitBlend).toFixed(3);
+          bgBlurSheet.style.transform = `translate3d(0px, ${y.toFixed(2)}px, 0px)`;
+          bgBlurSheet.style.height = projH.toFixed(1) + "px";
+
+          const plbKey = `${slatH.toFixed(0)}_${ry}_${maxBlur.toFixed(1)}_${clearZone.toFixed(0)}_${fillTop.toFixed(0)}_${fillMid.toFixed(0)}_${fadeStart.toFixed(0)}_${fadeEnd.toFixed(0)}`;
           if (node.lastPlbKey !== plbKey) {
             node.lastPlbKey = plbKey;
             const topA = clamp(fillTop / 100, 0, 1);
@@ -1830,44 +1850,33 @@
             const fEnd = Math.max(fStart + 8, clamp(fadeEnd, 10, 100));
             const shapeFill = `linear-gradient(to bottom, rgba(255,255,255,${topA.toFixed(3)}) 0%, rgba(212,216,222,${midA.toFixed(3)}) ${fStart.toFixed(1)}%, rgba(212,216,222,0) ${fEnd.toFixed(1)}%, rgba(0,0,0,0) 100%)`;
 
-            // 6단 Layer Blur (Band 0 = 0px 선명 상단, Band 1..5 = 아래로 갈수록 좌·우 바깥으로 부드럽게 퍼지는 진짜 Layer Blur!)
-            const bandH = slatH + 280; // top: -120px + bottom: -160px 확산 여백 포함
-            const topOff = 120;
-            const blurMults = [0, 0.12, 0.28, 0.48, 0.72, 1.0];
-            const clearFrac = clamp(clearZone / 100, 0, 0.85);
-            const span = Math.max(0.15, 1 - clearFrac);
+            plbShape.style.height = slatH.toFixed(1) + "px";
+            plbShape.style.background = shapeFill;
+            const radCss = `${rx}px ${rx}px 14px 14px / ${ry}px ${ry}px 14px 14px`;
+            plbShape.style.borderRadius = radCss;
+            plbRim.style.borderRadius = `${rx}px ${rx}px 0 0 / ${ry}px ${ry}px 0 0`;
 
-            for (let b = 0; b < plbBands.length; b++) {
-              const { band, shape } = plbBands[b];
-              const r = maxBlur * blurMults[b];
-              shape.style.height = slatH.toFixed(1) + "px";
-              shape.style.background = shapeFill;
-              shape.style.filter = r > 0.15 ? `blur(${r.toFixed(2)}px)` : "none";
-
-              let maskCss;
-              if (b === 0) {
-                const solidEnd = topOff + slatH * clearFrac;
-                const fadeOut = topOff + slatH * Math.min(1, clearFrac + span * 0.28);
-                maskCss = `linear-gradient(to bottom, #000 0px, #000 ${solidEnd.toFixed(1)}px, transparent ${fadeOut.toFixed(1)}px)`;
-              } else {
-                const segStart = clearFrac + span * ((b - 1) / 5) * 0.82;
-                const segPeak = clearFrac + span * (b / 5);
-                const segEnd = b === 5 ? 1.35 : clearFrac + span * ((b + 1.35) / 5);
-                const y0 = topOff + slatH * segStart;
-                const y1 = topOff + slatH * segPeak;
-                const y2 = topOff + slatH * segEnd;
-                maskCss =
-                  b === 5
-                    ? `linear-gradient(to bottom, transparent ${y0.toFixed(1)}px, #000 ${y1.toFixed(1)}px, #000 ${bandH.toFixed(1)}px)`
-                    : `linear-gradient(to bottom, transparent ${y0.toFixed(1)}px, #000 ${y1.toFixed(1)}px, transparent ${y2.toFixed(1)}px)`;
-              }
-              band.style.maskImage = maskCss;
-              band.style.webkitMaskImage = maskCss;
+            // 6단 점진적 Background Blur (0px -> maxBlur, 예: 0 -> 20px) — 2D 평면이라 좌·우 바깥으로 완벽하게 번짐!
+            const clearPct = clamp(clearZone, 0, 85);
+            const spanPct = Math.max(12, 100 - clearPct);
+            const mults = [0.06, 0.16, 0.32, 0.54, 0.78, 1.0];
+            for (let b = 0; b < bgBlurSteps.length; b++) {
+              const stepEl = bgBlurSteps[b];
+              const r = (maxBlur * mults[b]).toFixed(2);
+              const s0 = (clearPct + spanPct * (b / 6) * 0.78).toFixed(1);
+              const s1 = (clearPct + spanPct * ((b + 1) / 6)).toFixed(1);
+              const mask = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) ${s0}%, rgba(0,0,0,1) ${s1}%, rgba(0,0,0,1) 100%)`;
+              stepEl.style.backdropFilter = `blur(${r}px)`;
+              stepEl.style.webkitBackdropFilter = `blur(${r}px)`;
+              stepEl.style.maskImage = mask;
+              stepEl.style.webkitMaskImage = mask;
             }
           }
         } else {
           plbGroup.style.visibility = "hidden";
           plbGroup.style.opacity = "0";
+          bgBlurSheet.style.visibility = "hidden";
+          bgBlurSheet.style.opacity = "0";
         }
 
         // 4. 6단 스텝 Progressive Blur (가시 영역 [0 .. yCut]에 정확히 매핑!)

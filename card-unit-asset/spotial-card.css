@@ -485,13 +485,15 @@ spotial-card .sc-w-note {
 }
 
 spotial-card .sc-w-action {
-  left: 0;
-  top: 184px;
+  left: 174px;
+  top: 0;
   width: 174px;
-  height: 88px;
+  height: 92px;
   background:
     radial-gradient(85% 95% at 88% 15%, rgba(206, 255, 91, 0.2), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.34) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.34) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 2px solid rgba(206, 255, 91, calc(1 - var(--skeleton, 0)));
   display: flex;
   align-items: center;
@@ -500,6 +502,22 @@ spotial-card .sc-w-action {
   font-size: 16px;
   letter-spacing: -0.02em;
   color: #ffffff;
+}
+
+spotial-card .sc-w-checklist {
+  left: 0;
+  top: 184px;
+  width: 174px;
+  height: 88px;
+  padding: 15px 18px;
+  background:
+    radial-gradient(80% 100% at 88% 12%, rgba(206, 255, 91, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.38) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 spotial-card .sc-w-photo {

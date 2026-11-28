@@ -22,7 +22,7 @@
     }
   };
 
-  const savedFeed = readSaved("spotial.card-studio.settings.v5");
+  const savedFeed = readSaved("spotial.card-studio.settings.v6");
   const savedUnit = readSaved("spotial.unit-card-studio.v3");
   const savedContext = readSaved("spotial.context-studio.settings.v1");
 
@@ -33,23 +33,35 @@
     if (savedContext.tuning && typeof ctxEl.setTuning === "function") ctxEl.setTuning(savedContext.tuning);
   }
 
-  // 2. Build Card Feed using Card Asset's BUILTIN_PALETTES (+ custom palettes from Unit Card Studio)
+  // 2. 카드는 컬러 A · 컬러 B · 컬러 C 딱 3장으로만 구성하고, 4개 슬롯이 빈칸 없이 무한 루프되도록 2회전 순환 배치
   const flow = document.createElement("spotial-card-feed");
-  const CardClass = customElements.get("spotial-card");
-  const presetPalettes = [
-    ...(CardClass?.BUILTIN_PALETTES || []),
-    ...((savedUnit?.customPalettes || []).filter(p => p && p.hex))
+  const baseThree = [
+    {
+      ...flow.cards[0],
+      id: "card-color-a",
+      paletteId: "color-a",
+      theme: "#E31B93",
+      usesProvidedAssets: false
+    },
+    {
+      ...flow.cards[1],
+      id: "card-color-b",
+      paletteId: "color-b",
+      theme: "#E31B1B",
+      usesProvidedAssets: false
+    },
+    {
+      ...flow.cards[2],
+      id: "card-color-c",
+      paletteId: "color-c",
+      theme: "#00689F",
+      usesProvidedAssets: false
+    }
   ];
-
-  flow.cards = flow.cards.map((card, index) => {
-    const pal = presetPalettes[index % Math.max(1, presetPalettes.length)];
-    return {
-      ...card,
-      usesProvidedAssets: false,
-      paletteId: pal ? pal.id : "crimson",
-      theme: pal ? pal.hex : card.theme
-    };
-  });
+  flow.cards = [
+    ...baseThree,
+    ...baseThree.map((c, idx) => ({ ...c, id: c.id + "-loop-" + idx }))
+  ];
 
   flow.createCardUnit = card => {
     const unit = document.createElement("spotial-card");
@@ -106,7 +118,7 @@
   applyFeedStudioSettings(savedFeed);
 
   window.addEventListener("storage", e => {
-    if (e.key === "spotial.card-studio.settings.v5") {
+    if (e.key === "spotial.card-studio.settings.v6") {
       applyFeedStudioSettings(readSaved(e.key));
     }
   });

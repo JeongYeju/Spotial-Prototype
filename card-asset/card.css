@@ -108,9 +108,9 @@ spotial-card-feed .scf-card-wrap {
 }
 
 /* =====================================================================
-   진짜 Progressive Layer Blur (overflow: visible! 좌·우 외곽선이 바깥으로 퍼짐!)
-   - 상단(0%)은 blur(0px)로 또렷하게 유지
-   - 아래로 내려갈수록 6단 Layer Blur가 좌·우 64px 바깥 여백까지 클리핑 없이 확산
+   카드 사이 2D 평면 Progressive Background Blur (0px -> 20px+)
+   - 회전 없는 2D 평면이라 모든 브라우저에서 backdrop-filter 100% 동작
+   - 각 대기 카드 바로 앞(z = cardZ + 1)에 끼워져 좌·우 외곽선까지 바깥으로 번짐
    ===================================================================== */
 spotial-card-feed .scf-plb-group {
   position: absolute;
@@ -126,26 +126,15 @@ spotial-card-feed .scf-plb-group {
   will-change: transform, opacity;
 }
 
-spotial-card-feed .scf-plb-band {
-  position: absolute;
-  left: -160px;
-  right: -160px;
-  top: -120px;
-  bottom: -160px;
-  overflow: visible;
-  pointer-events: none;
-  will-change: mask-image;
-}
-
 spotial-card-feed .scf-plb-shape {
   position: absolute;
-  left: 160px;
-  right: 160px;
-  top: 120px;
+  left: 0;
+  right: 0;
+  top: 0;
   height: 140px;
   border-radius: 54px 54px 12px 12px;
   pointer-events: none;
-  will-change: filter, background, height;
+  will-change: background, height, border-radius;
 }
 
 spotial-card-feed .scf-plb-rim {
@@ -155,9 +144,28 @@ spotial-card-feed .scf-plb-rim {
   top: 0;
   height: 60px;
   border-radius: 54px 54px 0 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
   pointer-events: none;
   opacity: 0;
+}
+
+/* 각 카드 사이에 끼워지는 2D 평면 Background Blur 시트 (z = cardZ + 1) */
+spotial-card-feed .scf-bgblur-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 440px;
+  height: 200px;
+  pointer-events: none;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+
+spotial-card-feed .scf-bgblur-step {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: backdrop-filter;
 }
 
 /* 실제 회전 및 역원근 클리핑이 적용되는 카드 본체 */

@@ -47,19 +47,19 @@
   }
 
   /**
-   * Rule-Based Extensible Color Variation Registry (디자인 원칙.txt §4-1, §4-2)
+   * Rule-Based Extensible Color Variation Registry (에셋 svg/카드_컬러A/B/C.svg 최신 스펙 반영)
    * Color background is ALWAYS visible from frame 0.
    */
   const BUILTIN_PALETTES = [
-    { id: "crimson", name: "Crimson Ember", hex: "#E3361C", coreAlpha: 0.60, panelAlpha: 0.85, group: "원본 3종" },
-    { id: "harbour", name: "Harbour Cyan", hex: "#3CA4CA", coreAlpha: 0.60, panelAlpha: 0.85, group: "원본 3종" },
-    { id: "cobalt", name: "Cobalt Deep", hex: "#0011FF", coreAlpha: 0.45, panelAlpha: 0.82, group: "원본 3종" },
-    { id: "dawn-rose", name: "Dawn Rose", hex: "#E0527B", coreAlpha: 0.60, panelAlpha: 0.85, group: "확장 6종" },
-    { id: "amber-sun", name: "Amber Sun", hex: "#E88B1E", coreAlpha: 0.60, panelAlpha: 0.85, group: "확장 6종" },
-    { id: "ultraviolet", name: "Ultraviolet Dusk", hex: "#7A42F5", coreAlpha: 0.54, panelAlpha: 0.84, group: "확장 6종" },
-    { id: "emerald", name: "Emerald Canopy", hex: "#159A6E", coreAlpha: 0.58, panelAlpha: 0.85, group: "확장 6종" },
-    { id: "terracotta", name: "Terracotta Clay", hex: "#B84A39", coreAlpha: 0.62, panelAlpha: 0.85, group: "확장 6종" },
-    { id: "magenta", name: "Magenta Pulse", hex: "#C92A8E", coreAlpha: 0.56, panelAlpha: 0.84, group: "확장 6종" }
+    { id: "color-a", name: "컬러 A · Magenta", hex: "#E31B93", outerBottom: "#F28CA6", topRim: "#BAFF70", coreAlpha: 0.72, panelAlpha: 0.90, group: "원본 3종" },
+    { id: "color-b", name: "컬러 B · Crimson", hex: "#E31B1B", outerBottom: "#F27326", topRim: "#BAFF70", coreAlpha: 0.72, panelAlpha: 0.90, group: "원본 3종" },
+    { id: "color-c", name: "컬러 C · Ocean", hex: "#00689F", outerBottom: "#9EDAB3", topRim: "#B1B1B1", coreAlpha: 0.72, panelAlpha: 0.90, group: "원본 3종" },
+    { id: "crimson", name: "Crimson Ember", hex: "#E3361C", outerBottom: "#F27326", topRim: "#BAFF71", coreAlpha: 0.60, panelAlpha: 0.85, group: "확장 프리셋" },
+    { id: "harbour", name: "Harbour Cyan", hex: "#3CA4CA", outerBottom: "#9EDAB3", topRim: "#BAFF71", coreAlpha: 0.60, panelAlpha: 0.85, group: "확장 프리셋" },
+    { id: "cobalt", name: "Cobalt Deep", hex: "#0011FF", outerBottom: "#7B8CFF", topRim: "#BAFF71", coreAlpha: 0.45, panelAlpha: 0.82, group: "확장 프리셋" },
+    { id: "dawn-rose", name: "Dawn Rose", hex: "#E0527B", outerBottom: "#F28CA6", topRim: "#BAFF71", coreAlpha: 0.60, panelAlpha: 0.85, group: "확장 프리셋" },
+    { id: "amber-sun", name: "Amber Sun", hex: "#E88B1E", outerBottom: "#F7B955", topRim: "#BAFF71", coreAlpha: 0.60, panelAlpha: 0.85, group: "확장 프리셋" },
+    { id: "ultraviolet", name: "Ultraviolet Dusk", hex: "#7A42F5", outerBottom: "#B695FF", topRim: "#BAFF71", coreAlpha: 0.54, panelAlpha: 0.84, group: "확장 프리셋" }
   ];
 
   // Chewy Custom Spring default (used for BOTH Smart Animate & chewy Title/Chip springs!)
@@ -89,12 +89,13 @@
     media0: "Storefront",
     media1: "Margherita",
     media2: "Menu Board",
-    media3Feed: "Map · Crown St",
+    media3Feed: "Map",
     media3Summary: "Map",
     distance: "3 min",
-    placeName: "Nonna’s Slice",
-    address: "Crown St, Surry Hills",
+    placeName: "Lease renewal",
+    address: "• Due Jan 15",
     hours: "22:00",
+    checkLine2: "• Ask about the heater",
     noteLabel: "Your note · Jordan’s pick",
     noteQuote: "“Margherita. Stop by when nearby.”",
     actionLabel: "Open in Maps ↗",
@@ -136,7 +137,7 @@
     static DEFAULT_CONTENT = DEFAULT_CONTENT;
 
     palettes = BUILTIN_PALETTES.map(p => ({ ...p }));
-    activePaletteId = "crimson";
+    activePaletteId = "color-a";
     genTuning = { ...DEFAULT_GEN_TUNING };
     spring = { ...DEFAULT_SPRING };
     springFn = springCurve(DEFAULT_SPRING);
@@ -245,11 +246,7 @@
               <span data-bind="distance">3 min</span>
             </div>
 
-            <div class="sc-widget sc-w-info" data-w="1">
-              <div class="sc-w-title" data-bind="placeName">Nonna’s Slice</div>
-              <div class="sc-w-meta" data-bind="address">Crown St, Surry Hills</div>
-              <div class="sc-w-hours">Open till <strong data-bind="hours">22:00</strong></div>
-            </div>
+            <div class="sc-widget sc-w-action" data-w="1" data-bind="actionLabel">Open in Maps ↗</div>
 
             <div class="sc-widget sc-w-note" data-w="2">
               <div class="sc-w-meta" data-bind="noteLabel">Your note · Jordan’s pick</div>
@@ -277,7 +274,11 @@
               <span class="sc-photo-label" data-bind="photoLabel">Jordan’s photo</span>
             </div>
 
-            <div class="sc-widget sc-w-action" data-w="4" data-bind="actionLabel">Open in Maps ↗</div>
+            <div class="sc-widget sc-w-checklist" data-w="4">
+              <div class="sc-w-title" data-bind="placeName">Lease renewal</div>
+              <div class="sc-w-meta" data-bind="address">• Due Jan 15</div>
+              <div class="sc-w-meta" data-bind="checkLine2">• Ask about the heater</div>
+            </div>
 
             <div class="sc-footer-bar">
               <button type="button" class="sc-footer-btn" data-action="collapse" aria-label="카드 접기">
@@ -767,7 +768,9 @@
 
       const focalY = lerp(331, 497, e);
       const ry = lerp(312, 469, e);
-      this.bgRadialEl.style.background = `radial-gradient(582px ${ry.toFixed(1)}px at 198px ${focalY.toFixed(1)}px, ${rgba(themeRgb, pal.coreAlpha)} 0%, #BAFF71 100%)`;
+      const topRim = pal.topRim || "#BAFF70";
+      const outerBottom = pal.outerBottom || pal.hex;
+      this.bgRadialEl.style.background = `radial-gradient(582px ${ry.toFixed(1)}px at 198px ${focalY.toFixed(1)}px, rgba(0,18,255,0.22) 0%, ${topRim} 100%), linear-gradient(180deg, rgba(255,255,255,0.88) 0%, ${outerBottom} 100%)`;
 
       const panelTop = lerp(67, 112, e);
       const panelH = lerp(320, 480, e);
@@ -880,16 +883,15 @@
         chipGap
       );
 
-      // 4. Media Pills — Standard unified skeleton UI (shimmer -> spring settle reveal)
+      // 4. Media Pills — 신규 컬러베리 A/B/C와 동일하게 4개의 140x140 원형 미디어 균등 겹침!
       const pillHoldFrac = this.genTuning.pillHold / 100;
-      const variant = Boolean(this.dataset.variation);
-      const mediaY = lerp(variant ? 165 : 170, 120, e);
+      const mediaY = lerp(165, 120, e);
 
       const mediaConfigs = [
         { x: 18, w: 140, z: 8, baseOp: 1, stagger: 0 },
-        { x: 85, w: 140, z: 9, baseOp: 1, stagger: 0.06 },
-        { x: variant ? 155 : lerp(112, 155, e), w: 140, z: 10, baseOp: variant ? 1 : smoothstep(0.14, 0.78, ec), stagger: 0.11 },
-        { x: variant ? 228 : lerp(151, 228, e), w: variant ? 140 : lerp(213, 140, e), z: 11, baseOp: 1, stagger: 0.12 }
+        { x: 85, w: 140, z: 9, baseOp: 1, stagger: 0.05 },
+        { x: 155, w: 140, z: 10, baseOp: 1, stagger: 0.10 },
+        { x: 228, w: 140, z: 11, baseOp: 1, stagger: 0.15 }
       ];
 
       mediaConfigs.forEach((cfg, idx) => {
@@ -966,14 +968,17 @@
         }
       }
 
-      // 6. Summary 2x3 Generative Bubble Widgets (Smart Animate + unified standard skeleton)
+      // 6. Summary 2x3 Generative Bubble Widgets — 정헌 vibeTransition.ts 문법(순차 블러·명도·깊이 전환) 통일 적용!
       this.summaryWidgetsEl.style.pointerEvents = ec > 0.55 ? "auto" : "none";
+      const widgetDelays = [0.06, 0.16, 0.24, 0.12, 0.30];
       this.widgetEls.forEach((wEl, idx) => {
-        const delay = idx * 0.06;
-        const localT = smoothstep(0.12 + delay, 0.85 + delay * 0.3, ec);
+        const delay = widgetDelays[idx] ?? idx * 0.07;
+        const localT = smoothstep(delay, Math.min(0.98, delay + 0.58), ec);
         const overshoot = Math.max(0, e - 1) * (1 - idx * 0.12);
-        const ty = lerp(28, 0, localT) - overshoot * 10;
-        const sc = lerp(0.86, 1, localT) + overshoot * 0.03;
+        const ty = lerp(18, 0, localT) - overshoot * 8;
+        const sc = lerp(0.82, 1, localT) + overshoot * 0.03;
+        const blurPx = (1 - localT) * 14;
+        const bright = lerp(0.32, 1, localT);
 
         const wStart = pillHoldFrac + 0.06 + idx * 0.05;
         const wp = g >= 0.996 ? 1 : clamp((g - wStart) / 0.34);
@@ -981,6 +986,7 @@
 
         wEl.style.opacity = localT.toFixed(3);
         wEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
+        wEl.style.filter = blurPx > 0.12 ? `blur(${blurPx.toFixed(1)}px) brightness(${bright.toFixed(2)})` : "";
         wEl.style.setProperty("--skeleton", wSkel.toFixed(3));
       });
       const footAlpha = smoothstep(0.45, 0.95, ec) * smoothstep(0.55, 0.9, g);
