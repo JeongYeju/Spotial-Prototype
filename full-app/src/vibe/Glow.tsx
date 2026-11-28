@@ -9,6 +9,7 @@ const EDGES = [
   { name: 'left', axis: 'X' },
 ];
 const MAX_SWELL = 0.9; // 가장 크게 말할 때 두께가 늘어나는 비율
+const AMBIENT = 0.5; // 인사말이 올라오는 동안의 숨. 말할 때의 절반
 
 const RELEASE_S = 0.7; // 말이 멈춘 뒤 가라앉는 시간
 const ATTACK_S = 0.12; // 말에 반응해 차오르는 시간
@@ -17,9 +18,16 @@ const FOLLOW_S = 0.16; // 각 가장자리가 새 랜덤 값을 따라가는 시
 const approach = (from: number, to: number, dt: number, seconds: number) =>
   from + (to - from) * (1 - Math.exp(-dt / seconds));
 
+type Props = {
+  speech: string;
+  breatheMs?: number; // 말이 없어도 약하게 숨쉬는 시간
+  breatheKey?: number; // 바뀌면 그 시간을 처음부터 다시 센다.
+  breathePace?: number; // 숨이 끝난 뒤 가라앉는 시간에 곱하는 값
+};
+
 // speech가 바뀔 때마다 힘을 얻어 숨쉬고, 조용하면 피그마의 정지 화면으로 돌아간다.
 // 마이크 음량 대신 전사 변화를 쓴다: iOS에서 getUserMedia를 함께 열면 음성인식이 방해받을 수 있다.
-export function Glow({ speech }: { speech: string }) {
+export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }: Props) {
   const layers = useRef<(HTMLImageElement | null)[]>([]);
   const motion = useRef({
     frame: 0,
@@ -27,6 +35,8 @@ export function Glow({ speech }: { speech: string }) {
     drive: 0,
     energy: 0,
     heard: 0,
+    breatheUntil: 0,
+    release: RELEASE_S,
     edges: EDGES.map(() => ({ value: 0, target: 0, until: 0 })),
   });
 
@@ -34,9 +44,11 @@ export function Glow({ speech }: { speech: string }) {
     const state = motion.current;
     const dt = Math.min((now - state.time) / 1000, 0.05);
     state.time = now;
-    state.drive *= Math.exp(-dt / RELEASE_S);
+    state.drive *= Math.exp(-dt / state.release);
+    const breathing = now < state.breatheUntil;
+    if (breathing) state.drive = Math.max(state.drive, AMBIENT);
     state.energy = approach(state.energy, state.drive, dt, ATTACK_S);
-    const resting = state.drive < 0.005 && state.energy < 0.005;
+    const resting = !breathing && state.drive < 0.005 && state.energy < 0.005;
 
     state.edges.forEach((edge, i) => {
       if (now >= edge.until) {
@@ -56,18 +68,37 @@ export function Glow({ speech }: { speech: string }) {
     state.frame = resting ? 0 : requestAnimationFrame(step);
   };
 
+  const wake = () => {
+    const state = motion.current;
+    if (state.frame) return;
+    state.time = performance.now();
+    state.frame = requestAnimationFrame(step);
+  };
+
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   useEffect(() => {
     const state = motion.current;
     const added = Math.abs(speech.length - state.heard);
     state.heard = speech.length;
-    if (!speech || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!speech || still()) return;
 
+    state.release = RELEASE_S;
     state.drive = Math.min(1, state.drive + 0.45 + added * 0.06);
-    if (!state.frame) {
-      state.time = performance.now();
-      state.frame = requestAnimationFrame(step);
-    }
+    wake();
   }, [speech]);
+
+  // 끝나면 말이 멈췄을 때처럼 서서히 가라앉는다.
+  useEffect(() => {
+    const state = motion.current;
+    if (!breatheMs || still()) return;
+    state.breatheUntil = performance.now() + breatheMs;
+    state.release = RELEASE_S * breathePace;
+    wake();
+    return () => {
+      state.breatheUntil = 0;
+    };
+  }, [breatheMs, breatheKey]);
 
   useEffect(
     () => () => {

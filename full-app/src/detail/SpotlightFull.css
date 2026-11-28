@@ -821,6 +821,124 @@
   z-index: 10;
 }
 
+/* 열릴 때: 테두리의 이너섀도가 바깥에서 먼저 들어오고, 가운데는 비쳐 있다가 마지막에 닫힌다.
+   그사이 아래의 모듈들이 흐려지며 물러난다(vibeTransition.ts). */
+@property --vibe-hole {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -45%;
+}
+
+.sf-vibe .vt {
+  animation: sf-vibe-dim var(--vibe-enter) linear both;
+}
+
+.sf-vibe .vt-glow {
+  -webkit-mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 40%));
+  mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 40%));
+  animation:
+    sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-light var(--vibe-enter) cubic-bezier(0.25, 0.25, 0.6, 1) both;
+}
+
+.sf-vibe .vt-header,
+.sf-vibe .vt-blur {
+  animation: sf-vibe-chrome calc(var(--vibe-enter) * 0.27) ease-out calc(var(--vibe-enter) * 0.115) both;
+}
+
+/* 누르자마자 화면 전체가 가볍게 어두워져(이즈아웃) 시선이 흩어지지 않고, 끝으로 갈수록 바탕색이 된다. */
+@keyframes sf-vibe-dim {
+  0% {
+    background-color: transparent;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
+  }
+  40% {
+    background-color: rgb(17 17 17 / 30%);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  100% {
+    background-color: #111;
+  }
+}
+
+/* 테두리 빛이 어느 순간에도 확 켜지지 않게, 세기는 전체 시간에 걸쳐 고르게 오르고
+   마스크는 빛이 있는 바깥쪽을 천천히 지난다. 빠르게 닫히는 것은 빛이 없는 가운데뿐이다. */
+@keyframes sf-vibe-frame {
+  0% {
+    --vibe-hole: 58%;
+    scale: 1.2;
+  }
+  40% {
+    --vibe-hole: 40%;
+    scale: 1.06;
+  }
+  75% {
+    --vibe-hole: 28%;
+    scale: 1.012;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    --vibe-hole: -45%;
+    scale: 1;
+  }
+}
+
+@keyframes sf-vibe-light {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-vibe-chrome {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 닫힐 때: 가운데부터 열리며 빛이 테두리 밖으로 물러난다. 열리던 도중에도 지금 모습에서 이어지도록,
+   열 때의 모션은 그대로 두고 그 위에 얹는다. */
+.sf-vibe[data-leaving] {
+  pointer-events: none;
+  animation: sf-vibe-gone var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.sf-vibe[data-leaving] .vt {
+  pointer-events: none;
+  animation:
+    sf-vibe-dim var(--vibe-enter) linear both,
+    sf-vibe-clear var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.sf-vibe[data-leaving] .vt-glow {
+  animation:
+    sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-light var(--vibe-enter) cubic-bezier(0.25, 0.25, 0.6, 1) both,
+    sf-vibe-frame-out var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+@keyframes sf-vibe-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-vibe-clear {
+  40% {
+    background-color: transparent;
+  }
+  to {
+    background-color: transparent;
+    filter: blur(calc(10 * var(--u)));
+  }
+}
+
+@keyframes sf-vibe-frame-out {
+  to {
+    --vibe-hole: 66%;
+    scale: 1.18;
+  }
+}
+
 /* --- Source View (11:1423) --- */
 
 .sf-source {
@@ -1072,6 +1190,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sf-vibe .vt,
+  .sf-vibe .vt *,
   .sf-bar *,
   .sf,
   .sf *,

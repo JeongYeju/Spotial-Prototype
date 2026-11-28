@@ -1,7 +1,11 @@
 import { CHAR_RISE_MS, riseSentence, WORD_RISE_MS, WORD_STEP_MS, wordBeat, type Part } from './typeMotion';
 
-export const LOGO_APPEAR_MS = 1100; // 로고가 천천히 떠오르는 시간
-export const UNFOLD_MS = 900; // 로고에서 입력창이 펼쳐지는 시간(choreography.ts의 UNFOLD)
+// 인트로 전체 길이: 시작부터 "today?"가 자리 잡기까지. 아래의 값들은 서로의 비율을 정하며,
+// 실제 시간은 이 길이에 맞춰 모두 같은 비율로 줄거나 는다.
+export const INTRO_MS = 3000;
+
+const LOGO_APPEAR_MS = 1100; // 로고가 천천히 떠오르는 시간
+const UNFOLD_MS = 900; // 로고에서 입력창이 펼쳐지는 시간(choreography.ts의 UNFOLD)
 
 const HELLO_START_MS = 250; // "Hey"가 올라오기 시작
 const HELLO_STEP_MS = 180;
@@ -29,8 +33,21 @@ export function introTiming(name: string) {
   const lastChar = Math.max(...second.flat().map((part) => part.delay));
   const logoAt = hello[hello.length - 1].delay + WORD_RISE_MS - 200; // 인사가 거의 자리 잡았을 때
   const inputAt = logoAt + LOGO_APPEAR_MS + 450; // 로고가 다 뜨고 잠시 뒤
-  const end = Math.max(lastChar + CHAR_RISE_MS, inputAt + UNFOLD_MS) + 100;
-  return { lines, logoAt, inputAt, end };
+  const textEnd = lastChar + CHAR_RISE_MS; // "today?"까지 다 올라온 때
+  const pace = INTRO_MS / Math.max(textEnd, inputAt + UNFOLD_MS);
+  const paced = (ms: number) => Math.round(ms * pace);
+
+  return {
+    pace, // 비율로 정한 시간에 곱하는 값
+    lines: lines.map((line) =>
+      line.map((word) => word.map((part) => ({ ...part, delay: paced(part.delay), duration: paced(part.duration) }))),
+    ),
+    logoAt: paced(logoAt),
+    logoMs: paced(LOGO_APPEAR_MS),
+    inputAt: paced(inputAt),
+    textEnd: paced(textEnd),
+    end: INTRO_MS + 100,
+  };
 }
 
 // 일시정지 등으로 인사말에 돌아올 때. 규칙의 기본 박자를 쓴다.

@@ -23,7 +23,7 @@ export function VibeRoute() {
   };
 
   return (
-    <main>
+    <main style={{ background: 'transparent' }}>
       <VibeTalk
         context={data.entryContexts.maps.context}
         candidates={data.guideQueries}

@@ -18,6 +18,7 @@ type Props = {
   layout: ControlsLayout;
   hidden: boolean;
   listening: boolean;
+  pace?: number; // 움직이는 시간에 곱하는 값(인트로의 빠르기)
   inputRef: RefObject<HTMLInputElement | null>;
   draft: string;
   onDraft: (value: string) => void;
@@ -26,7 +27,7 @@ type Props = {
   onMic: () => void;
 };
 
-export function Controls({ layout, hidden, listening, inputRef, draft, onDraft, onSubmit, onPause, onMic }: Props) {
+export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft, onDraft, onSubmit, onPause, onMic }: Props) {
   const shape = useRef<Frame>({ ...LAYOUTS[layout], ...REST });
   const frame = useRef(0);
   const fill = useRef<SVGPathElement>(null);
@@ -74,15 +75,16 @@ export function Controls({ layout, hidden, listening, inputRef, draft, onDraft, 
     const from: Shape = { ...shape.current };
     const to = LAYOUTS[layout];
     const motion = choreograph(from, to);
+    const duration = motion.duration * pace;
     const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // 이미 목표 모양이면 움직이지 않는다.
     if ((['L', 'R', 'P', 'M'] as const).every((key) => from[key] === to[key])) return;
     const start = performance.now();
 
     const step = (now: number) => {
-      const t = instant ? motion.duration : now - start;
-      const done = t >= motion.duration;
-      shape.current = done ? { ...to, ...REST } : motion.at(t);
+      const t = instant ? duration : now - start;
+      const done = t >= duration;
+      shape.current = done ? { ...to, ...REST } : motion.at(t / pace);
       draw();
       frame.current = done ? 0 : requestAnimationFrame(step);
     };

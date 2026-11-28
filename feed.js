@@ -2,7 +2,8 @@
   const screen = document.querySelector(".phone");
   const deck = document.querySelector("#deck");
   function fitScreen() {
-    const scale = Math.min(1, document.documentElement.clientWidth / 440, window.innerHeight / 956);
+    // iPhone 17 Pro viewport ratio (402 x 874)
+    const scale = Math.min(1, document.documentElement.clientWidth / 402, window.innerHeight / 874);
     screen.style.setProperty("--fit", scale);
   }
   fitScreen();
@@ -155,11 +156,91 @@
   form.addEventListener("submit", event => { event.preventDefault(); search(); });
   results.querySelector(".dismiss").addEventListener("click", hideResults);
   input.addEventListener("keydown", event => { if (event.key === "Escape") hideResults(); });
-  // 4. Spotlight (Full) & VibeTalk (Voice) Overlays with unified soft blur transition
+  // 4. Spotlight (Full) & VibeTalk (Voice) Overlays — Exact vibeTransition.ts staggered blur-recede choreography!
   const fullOverlay = document.getElementById("full-overlay");
   const fullFrame = document.getElementById("full-frame");
   const vibeOverlay = document.getElementById("vibe-overlay");
   const vibeFrame = document.getElementById("vibe-frame");
+
+  const RECEDE_PARTS = [
+    ".phone > h1",
+    ".phone > .edge",
+    ".phone > spotial-context",
+    ".phone .scf-card-wrap",
+    ".phone .scf-handle-layer",
+    ".phone > .floor",
+    ".phone .ask input",
+    ".phone .ask button"
+  ].join(", ");
+
+  const RECEDE_PATH = [
+    { offset: 0.4, depth: 0.4, opacity: 0.95, blur: 0.6, brightness: 0.85 },
+    { offset: 0.72, depth: 0.75, opacity: 0.74, blur: 0.9, brightness: 0.75 }
+  ];
+
+  let recedingAnims = [];
+
+  function playFeedDepthTransition(away) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+    const sRect = screen.getBoundingClientRect();
+    const parts = Array.from(document.querySelectorAll(RECEDE_PARTS)).filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > sRect.top && r.top < sRect.bottom;
+    });
+
+    if (!away) {
+      const seen = new Map();
+      for (const anim of recedingAnims) {
+        const el = anim.effect?.target;
+        if (el && el.isConnected) {
+          const st = getComputedStyle(el);
+          seen.set(el, { opacity: st.opacity, filter: st.filter, scale: st.scale, translate: st.translate });
+        }
+        anim.cancel();
+      }
+      recedingAnims = [];
+      return parts.map(el => {
+        const from = seen.get(el) || { opacity: "0", filter: "blur(16px) brightness(0.2)", scale: "0.84" };
+        return el.animate([from, { opacity: "1", filter: "blur(0px) brightness(1)", scale: "1", translate: "0px 0px" }], {
+          delay: 90 + Math.random() * 260,
+          duration: 460 + Math.random() * 220,
+          easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+          fill: "backwards"
+        });
+      });
+    }
+
+    const totalMs = 1500;
+    const anims = parts.map(el => {
+      const box = el.getBoundingClientRect();
+      const delay = Math.random() * (totalMs * 0.24);
+      const duration = totalMs * (0.64 + Math.random() * 0.14);
+      const targetScale = 0.78 + Math.random() * 0.12;
+      const pose = (depth, opacity, blurFrac, brightness) => {
+        const size = 1 - (1 - targetScale) * depth;
+        const cx = (box.left + box.width / 2) - (sRect.left + sRect.width / 2);
+        const cy = (box.top + box.height / 2) - (sRect.top + sRect.height / 2);
+        return {
+          opacity,
+          filter: `blur(${(16.5 * blurFrac).toFixed(1)}px) brightness(${brightness})`,
+          scale: String(size),
+          translate: `${(-cx * (1 - size)).toFixed(1)}px ${(-cy * (1 - size)).toFixed(1)}px`
+        };
+      };
+      const frames = [
+        ...RECEDE_PATH.map(step => ({ ...pose(step.depth, step.opacity, step.blur, step.brightness), offset: step.offset })),
+        pose(1, 0, 1, 0.2)
+      ];
+      return el.animate(frames, {
+        delay,
+        duration,
+        easing: "cubic-bezier(0.35, 0, 0.65, 1)",
+        fill: "forwards"
+      });
+    });
+    recedingAnims = anims;
+    return anims;
+  }
 
   const cardToSpotlightId = card => {
     const title = (card?.title || "").toLowerCase();
@@ -176,12 +257,14 @@
     activeOverlay = kind;
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
+    // 1. 뒤쪽 Feed 에셋들이 하나둘씩 무작위로 흐려지며 뒤로 물러남
+    playFeedDepthTransition(true);
+    // 2. 투명 배경 오버레이가 부드럽게 겹쳐 올라옴 (뒤쪽 에셋이 사라지는 과정이 그대로 보임!)
     frame.src = src;
     overlay.hidden = false;
-    requestAnimationFrame(() => {
-      screen.classList.add("is-overlay-open");
-      overlay.classList.add("is-open");
-    });
+    window.setTimeout(() => {
+      if (activeOverlay === kind) overlay.classList.add("is-open");
+    }, kind === "vibe" ? 120 : 180);
   }
 
   function closeOverlay(kind) {
@@ -189,12 +272,12 @@
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
     overlay.classList.remove("is-open");
-    screen.classList.remove("is-overlay-open");
+    playFeedDepthTransition(false);
     window.setTimeout(() => {
       overlay.hidden = true;
       frame.src = "about:blank";
       activeOverlay = null;
-    }, 360);
+    }, 460);
   }
 
   flow.addEventListener("enter-full", e => {

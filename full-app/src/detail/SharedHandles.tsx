@@ -77,7 +77,7 @@ export function Handles({ mode, theme, onBack, onExitFull }: Props) {
         <path ref={top} />
         <path ref={bottom} />
       </svg>
-      {/* Source View에서는 핸들이 뒤로 가기 버튼이며, Full에서는 안쪽으로 당기거나 탭하면 Summary로 복귀한다. */}
+      {/* Source View에서는 핸들이 뒤로 가기 버튼이며, Full에서는 좌하단 핸들만 안쪽으로 당겨 Summary로 복귀한다. */}
       {mode === 'source' && (
         <>
           <button type="button" className="sf-back sf-back-top" aria-label="Back" onClick={onBack} />
@@ -85,54 +85,29 @@ export function Handles({ mode, theme, onBack, onExitFull }: Props) {
         </>
       )}
       {mode === 'full' && onExitFull && (
-        <>
-          <button
-            type="button"
-            className="sf-back sf-back-top"
-            aria-label="Collapse to Summary"
-            onPointerDown={(e) => {
-              const startX = e.clientX;
-              const startY = e.clientY;
-              const onMove = (me: PointerEvent) => {
-                // 우상단 핸들을 안쪽(좌하단)으로 당기면 Summary로 복귀
-                if (startX - me.clientX > 22 || me.clientY - startY > 22) {
-                  cleanup();
-                  onExitFull();
-                }
-              };
-              const cleanup = () => {
-                window.removeEventListener('pointermove', onMove);
-                window.removeEventListener('pointerup', cleanup);
-              };
-              window.addEventListener('pointermove', onMove);
-              window.addEventListener('pointerup', cleanup);
-            }}
-            onClick={onExitFull}
-          />
-          <button
-            type="button"
-            className="sf-back sf-back-bottom"
-            aria-label="Collapse to Summary"
-            onPointerDown={(e) => {
-              const startX = e.clientX;
-              const startY = e.clientY;
-              const onMove = (me: PointerEvent) => {
-                // 좌하단 핸들을 안쪽(우상단)으로 당기면 Summary로 복귀
-                if (me.clientX - startX > 22 || startY - me.clientY > 22) {
-                  cleanup();
-                  onExitFull();
-                }
-              };
-              const cleanup = () => {
-                window.removeEventListener('pointermove', onMove);
-                window.removeEventListener('pointerup', cleanup);
-              };
-              window.addEventListener('pointermove', onMove);
-              window.addEventListener('pointerup', cleanup);
-            }}
-            onClick={onExitFull}
-          />
-        </>
+        <button
+          type="button"
+          className="sf-back sf-back-bottom"
+          aria-label="Collapse to Summary"
+          onPointerDown={(e) => {
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const onMove = (me: PointerEvent) => {
+              // 좌하단 핸들을 화면 안쪽(우상단 방향)으로 당기면 Summary로 복귀
+              if (me.clientX - startX > 22 || startY - me.clientY > 22) {
+                cleanup();
+                onExitFull();
+              }
+            };
+            const cleanup = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', cleanup);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', cleanup);
+          }}
+          onClick={onExitFull}
+        />
       )}
     </div>
   );
