@@ -22,7 +22,7 @@
     }
   };
 
-  const savedFeed = readSaved("spotial.card-studio.settings.v3");
+  const savedFeed = readSaved("spotial.card-studio.settings.v4");
   const savedUnit = readSaved("spotial.unit-card-studio.v3");
   const savedContext = readSaved("spotial.context-studio.settings.v1");
 
@@ -88,26 +88,25 @@
     return unit;
   };
 
-  // 3. Apply 3D Card & Handle Studio fine-tuning (스튜디오 세팅 100% 그대로 반영, bottomGlow 유지)
+  // 3. Apply 3D Card & Handle Studio fine-tuning (card-studio.js와 100% 동일한 키: spacing, slots, handleConfig, spring, options)
   const applyFeedStudioSettings = cfg => {
-    if (cfg?.tuning && typeof flow.setTuning === "function") {
-      const nextSlots = (cfg.tuning.slots || []).map((slot, i) =>
-        i >= 1 ? { ...slot, saturation: 0 } : slot
-      );
-      flow.setTuning({ ...cfg.tuning, slots: nextSlots.length ? nextSlots : cfg.tuning.slots });
+    if (!cfg) return;
+    if (cfg.spacing) Object.assign(flow.spacing, cfg.spacing);
+    if (Array.isArray(cfg.slots) && cfg.slots.length === 4) {
+      flow.slots = cfg.slots.map(s => ({ ...s }));
     }
-    if (cfg?.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
-    if (cfg?.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
-    if (cfg?.options && typeof flow.setOptions === "function") {
-      flow.setOptions(cfg.options);
-    }
+    if (cfg.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
+    if (cfg.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
+    if (cfg.options && typeof flow.setOptions === "function") flow.setOptions(cfg.options);
+    if (typeof flow.invalidateStyleCaches === "function") flow.invalidateStyleCaches();
+    if (typeof flow.render === "function") flow.render();
   };
 
   deck.append(flow);
   applyFeedStudioSettings(savedFeed);
 
   window.addEventListener("storage", e => {
-    if (e.key === "spotial.card-studio.settings.v3") {
+    if (e.key === "spotial.card-studio.settings.v4") {
       applyFeedStudioSettings(readSaved(e.key));
     }
   });

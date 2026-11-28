@@ -269,25 +269,46 @@ spotial-card .sc-media-plus {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: none;
-  color: transparent;
+  background: transparent;
+  color: #000000;
   display: grid;
   place-items: center;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
   box-shadow: none;
   overflow: visible;
+  pointer-events: none;
   will-change: transform, opacity;
 }
 
+/* 대각선(45°) 라임 글로우 꼬리 필 — 원본 PNG/스튜디오와 100% 동일한 형태 */
 spotial-card .sc-media-plus::before {
   content: "";
   position: absolute;
-  width: 96.7px;
-  height: 60px;
-  left: -42.5px;
-  top: -24px;
-  background: url("../feed-assets/media-add.svg") center / contain no-repeat;
+  width: 78px;
+  height: 44px;
+  right: 0;
+  top: 0;
+  border-radius: 999px;
+  transform-origin: calc(100% - 22px) 22px;
   transform: rotate(45deg);
+  background: linear-gradient(
+    90deg,
+    rgba(206, 255, 91, 0) 0%,
+    rgba(206, 255, 91, 0.38) 38%,
+    rgba(206, 255, 91, 0.92) 70%,
+    #ceff5b 100%
+  );
+  filter: drop-shadow(0 0 8px rgba(206, 255, 91, 0.35));
+  z-index: -1;
   pointer-events: none;
+}
+
+spotial-card .sc-media-plus svg {
+  position: relative;
+  z-index: 1;
+  display: block;
 }
 
 /* Bottom Summary Copy — Skeleton Bars + BlurReveal + Context-Chip Inline Highlights */

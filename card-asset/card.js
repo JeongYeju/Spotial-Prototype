@@ -98,20 +98,20 @@
     })
   });
 
-  // Reference presets (including exact Spotial Feed default + 3d.html presets)
+  // Reference presets (레퍼런스 기준 2·3·4번 원근 심리스 블러·다크닝 기본값)
   const presets = Object.freeze({
     spotialFeed: {
       name: "Spotial 기본값",
-      gap12: 27,
-      pitch23: 114,
-      pitch34: 90,
+      gap12: 24,
+      pitch23: 104,
+      pitch34: 86,
       clipGap: 0,
       perspective: 1480,
       slots: [
         { angle: 0, maxBlur: 0, clearZone: 100, fadeStart: 100, dimAmount: 0, saturation: 100 },
-        { angle: 32, maxBlur: 16, clearZone: 41, fadeStart: 18, dimAmount: 22, saturation: 0 },
-        { angle: 52, maxBlur: 22, clearZone: 35, fadeStart: 20, dimAmount: 40, saturation: 0 },
-        { angle: 56, maxBlur: 40, clearZone: 0, fadeStart: 0, dimAmount: 58, saturation: 0 }
+        { angle: 34, maxBlur: 18, clearZone: 12, fadeStart: 6, dimAmount: 36, saturation: 0 },
+        { angle: 48, maxBlur: 28, clearZone: 0, fadeStart: 0, dimAmount: 62, saturation: 0 },
+        { angle: 58, maxBlur: 38, clearZone: 0, fadeStart: 0, dimAmount: 82, saturation: 0 }
       ]
     },
     defaultAccordion: {
@@ -694,7 +694,10 @@
         else liveCard.innerHTML = this.renderLiveCardMarkup(card);
         content.append(liveCard);
 
-        // 3d.html overlay stack: 6-step Progressive Blur + Bottom Black Fade + Depth Dim + Slat Rim + Edit Indicator
+        // 3d.html overlay stack + seamless monochrome wait slat (헤더 숨김 + 심리스 원근 블러)
+        const waitSlat = document.createElement("div");
+        waitSlat.className = "scf-wait-slat";
+
         const pblurStack = document.createElement("div");
         pblurStack.className = "scf-pblur-stack";
         pblurStack.innerHTML = pblurLayersHtml;
@@ -721,7 +724,7 @@
         editPill.textContent = "편집 중";
         editIndicator.append(editPill);
 
-        el.append(content, pblurStack, bottomFade, grainDisperse, grainStipple, depthDim, rim, editIndicator);
+        el.append(content, pblurStack, waitSlat, bottomFade, grainDisperse, grainStipple, depthDim, rim, editIndicator);
         wrap.append(el);
         this.stackEl.append(wrap);
 
@@ -759,6 +762,7 @@
           assetActions,
           liveCard,
           unit,
+          waitSlat,
           pblurStack,
           pblurLayers: Array.from(pblurStack.querySelectorAll(".scf-pblur-layer")),
           bottomFade,
@@ -1603,6 +1607,7 @@
           wrap,
           el,
           content,
+          waitSlat,
           pblurStack,
           pblurLayers,
           bottomFade,
@@ -1677,7 +1682,8 @@
             opacity *= clamp(1 - exp * 1.75, 0, 1);
           }
 
-          rimOpacity = isActiveCard ? clamp(sample.angle / 30, 0, 1) * (1 - localExp) : clamp(sample.angle / 30, 0, 1);
+          const depthRimFade = clamp(1 - Math.max(0, d - 1) * 0.38, 0.1, 1);
+          rimOpacity = (isActiveCard ? clamp(sample.angle / 30, 0, 1) * (1 - localExp) : clamp(sample.angle / 30, 0, 1)) * depthRimFade;
           zIndex = Math.max(1, 34 - Math.round(d * 4));
 
           el.style.transformOrigin = "50% 0%";
@@ -1728,11 +1734,34 @@
           el.style.webkitClipPath = "none";
         }
 
-        // 3. 채도(Saturation)는 .scf-card-content에만 적용 (pblur-stack backdrop-filter 정상 동작 보장!)
-        const satKey = Math.round(saturation);
+        // 3. 원근 깊이에 따른 대기 카드 전환 (헤더 숨김 + 심리스 모노크롬 슬랫 + 직접 블러·다크닝!)
+        const waitBlend = d > 0 ? clamp((d - 0.08) / 0.58, 0, 1) : 0;
+        const depthBlurPx = d > 0 ? clamp(waitBlend * (1.2 + Math.max(0, d - 1) * 4.4), 0, 16) : 0;
+        const satKey = `${Math.round(saturation)}_${waitBlend.toFixed(2)}_${depthBlurPx.toFixed(1)}`;
         if (node.lastSatKey !== satKey) {
           node.lastSatKey = satKey;
-          content.style.filter = satKey === 100 ? "none" : `saturate(${satKey}%)`;
+          const filters = [];
+          if (Math.round(saturation) !== 100) filters.push(`saturate(${Math.round(saturation)}%)`);
+          if (depthBlurPx > 0.15) filters.push(`blur(${depthBlurPx.toFixed(1)}px)`);
+          content.style.filter = filters.length ? filters.join(" ") : "none";
+          // 2·3·4번 대기 카드에서는 헤더/텍스트 콘텐츠가 완전히 숨겨져 레퍼런스처럼 순수 심리스 슬랫만 남음!
+          content.style.opacity = (1 - waitBlend).toFixed(3);
+        }
+
+        // 매끄러운 모노크롬 블러 슬랫 + 하단/좌우 소프트 페이드 마스크 (절단선 없이 완벽 심리스!)
+        if (waitBlend > 0.005) {
+          waitSlat.style.opacity = waitBlend.toFixed(3);
+          const slatBlur = 1.5 + Math.max(0, d - 1) * 4.5 + (maxBlur / 38) * 3.5;
+          waitSlat.style.filter = `blur(${slatBlur.toFixed(1)}px)`;
+          const maskStop = Math.max(18, Math.min(82, (yCut / cardH) * 100));
+          const slatMask = `linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.88) ${(maskStop * 0.34).toFixed(1)}%, rgba(0,0,0,0.34) ${(maskStop * 0.7).toFixed(1)}%, rgba(0,0,0,0) ${maskStop.toFixed(1)}%)`;
+          el.style.maskImage = slatMask;
+          el.style.webkitMaskImage = slatMask;
+        } else {
+          waitSlat.style.opacity = "0";
+          waitSlat.style.filter = "";
+          el.style.maskImage = "";
+          el.style.webkitMaskImage = "";
         }
 
         // 4. 6단 스텝 Progressive Blur (가시 영역 [0 .. yCut]에 정확히 매핑!)

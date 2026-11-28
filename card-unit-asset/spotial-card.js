@@ -223,7 +223,11 @@
           <div class="sc-media-item" data-media="1"><span class="sc-media-label"></span></div>
           <div class="sc-media-item" data-media="2"><span class="sc-media-label"></span></div>
           <div class="sc-media-item" data-media="3"><span class="sc-media-label"></span></div>
-          <div class="sc-media-plus" aria-hidden="true">+</div>
+          <div class="sc-media-plus" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M10 3.2V16.8M3.2 10H16.8" stroke="#000000" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
 
           <div class="sc-feed-summary">
             <p class="sc-summary-copy"></p>
@@ -908,9 +912,9 @@
       this.mediaEls[3].firstElementChild.textContent =
         ec > 0.52 ? this.content.media3Summary : this.content.media3Feed;
 
-      const plusScale = variant ? 1 : smoothstep(0.28, 0.92, ec) * (1 + Math.max(0, e - 1) * 0.4);
-      this.mediaPlusEl.style.transform = `translate3d(330px, ${(mediaY + 102).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
-      this.mediaPlusEl.style.opacity = ((variant ? 1 : smoothstep(0.24, 0.72, ec)) * smoothstep(0.55, 0.88, g)).toFixed(3);
+      const plusScale = 1 + Math.max(0, e - 1) * 0.25;
+      this.mediaPlusEl.style.transform = `translate3d(324px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
+      this.mediaPlusEl.style.opacity = smoothstep(0.55, 0.88, g).toFixed(3);
 
       // 5. Bottom Summary Copy — Line Skeleton Bars + BlurReveal + Context-Chip Inline Highlight Pills!
       const feedSumAlpha = clamp(1 - ec * 2.5);
