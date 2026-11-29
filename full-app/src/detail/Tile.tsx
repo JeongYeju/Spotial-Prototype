@@ -32,7 +32,7 @@ type Drag = { id: number; x: number; y: number; dx: number; active: boolean; at:
 export function Tile({ item, card, style, widget: Widget, onSelect }: Props) {
   const { chunk, size, radii } = item;
   const saves = getSaves(chunk.saveIds);
-  const pages = tilePages(chunk.type, saves);
+  const pages = chunk.pages ?? tilePages(chunk.type, saves);
   const count = pages.length;
   const firstPage = () => {
     if (chunk.faceId) return pageFor(pages, chunk.faceId);

@@ -36,9 +36,31 @@ describe('composeChunks', () => {
     expect(bondi).toEqual([
       ['note', 'sv_024,sv_023'],
       ['shadowing', 'sv_021'],
+      ['shadowing', 'sv_021'],
       ['map', 'sv_025'],
-      ['video', 'sv_022,sv_007'],
+      ['video', 'sv_022'],
+      ['video', 'sv_007'],
     ]);
+  });
+
+  it('타일이 적은 화면은 묶음을 펴서 채우고, 남은 묶음은 넘겨 본다', () => {
+    const bondi = composeChunks(card('sp_bondi'));
+    expect(bondi.map((chunk) => chunk.pages?.map((page) => page.kind).join())).toEqual([
+      undefined,
+      'quote',
+      'fact',
+      undefined,
+      'save',
+      'save',
+    ]);
+    expect(bondi[0].saveIds).toHaveLength(2);
+  });
+
+  it.each(data.spotlights.map((s) => s.id))('%s: 타일의 id는 겹치지 않고, 펼 것이 있으면 여섯 이상이다', (id) => {
+    const chunks = composeChunks(card(id));
+    expect(new Set(chunks.map((chunk) => chunk.id)).size).toBe(chunks.length);
+    const more = chunks.some((chunk) => (chunk.pages?.length ?? chunk.saveIds.length) > 1);
+    if (more) expect(chunks.length).toBeGreaterThanOrEqual(6);
   });
 
   it('일정이 적힌 표는 이미지 타일에 두지 않는다', () => {

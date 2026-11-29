@@ -1,6 +1,6 @@
 // olivia.json의 spotlight에는 modules가 없어, 저장의 종류에서 위젯 구성을 만든다(ARCHITECTURE.md의 청크 규칙).
 import data from '../data/olivia.json';
-import { checklist, factPages, hasSchedule, isQuoteCard } from './genUi';
+import { checklist, factPages, hasSchedule, isQuoteCard, tilePages } from './genUi';
 import type { Chunk, GalleryKind, Save, Spotlight, WidgetType } from './types';
 
 export { dateParts, placeOf } from './saves';
@@ -31,14 +31,48 @@ export const widgetFor = (save: Save): WidgetType => {
 // 화면에 놓는 순서(두 열에 위에서부터 채운다).
 const ORDER: WidgetType[] = ['note', 'shadowing', 'map', 'video', 'article', 'image'];
 
+const TILES = 6; // 타일이 이보다 적으면 화면이 비어 보여, 묶음을 펴서 채운다.
+// 펴는 순서. 그림이 다른 영상, 내용이 다른 숫자·목록부터 편다.
+const SPREAD: WidgetType[] = ['video', 'shadowing', 'note', 'image', 'article', 'map'];
+
+const pagesOf = (chunk: Chunk) => chunk.pages ?? tilePages(chunk.type, getSaves(chunk.saveIds));
+
+// 쪽이 둘 이상인 묶음에서 첫 쪽을 떼어 타일 하나로 만든다. 종류를 돌아가며, 타일이 찰 때까지.
+function spread(chunks: Chunk[]) {
+  const result = [...chunks];
+  let turn = 0;
+  while (result.length < TILES) {
+    const order = SPREAD.map((_, i) => SPREAD[(turn + i) % SPREAD.length]);
+    const type = order.find((it) => result.some((chunk) => chunk.type === it && pagesOf(chunk).length > 1));
+    if (!type) break;
+    turn = SPREAD.indexOf(type) + 1;
+    const at = result.findIndex((chunk) => chunk.type === type && pagesOf(chunk).length > 1);
+    const chunk = result[at];
+    const [first, ...rest] = pagesOf(chunk);
+    const part = (id: string, pages: typeof rest): Chunk => ({
+      ...chunk,
+      id,
+      pages,
+      saveIds: [...new Set(pages.flatMap((page) => page.saveIds))],
+    });
+    // 남은 쪽은 원래 id를 지키고, 떼어 낸 타일은 그 앞에 놓는다.
+    result.splice(at, 1, part(`${chunk.id}:${result.length}`, [first]), part(chunk.id, rest));
+  }
+  return result;
+}
+
 export function composeChunks(card: Spotlight): Chunk[] {
   const saves = getSaves(card.saveIds);
   // 숫자·목록 타일에는 값이 있는 저장이 함께 담긴다. 그 저장은 제 모양의 타일에도 남는다.
   const facts = new Set(factPages(saves).flatMap((page) => page.saveIds));
-  return ORDER.flatMap((type) => {
+  const chunks = ORDER.flatMap((type): Chunk[] => {
     const members = saves.filter((save) => (type === 'shadowing' ? facts.has(save.id) : widgetFor(save) === type));
-    return members.length ? [{ id: `${card.id}:${type}`, type, saveIds: members.map((save) => save.id) }] : [];
+    if (!members.length) return [];
+    const chunk = { id: `${card.id}:${type}`, type, saveIds: members.map((save) => save.id) };
+    // 숫자·목록의 쪽은 화면의 모든 저장에서 만든 것이라, 타일에 함께 담아 둔다.
+    return [type === 'shadowing' ? { ...chunk, pages: factPages(saves) } : chunk];
   });
+  return spread(chunks);
 }
 
 // 상단 이미지 상세: 이미지가 있는 저장 전부, 대표 이미지부터. Screenshots 상세: 스크린샷 저장.

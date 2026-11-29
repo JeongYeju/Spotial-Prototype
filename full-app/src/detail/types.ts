@@ -9,6 +9,7 @@ export type Chunk = {
   id: string;
   type: WidgetType;
   saveIds: string[];
+  pages?: Page[]; // 타일에 담는 쪽. 없으면 저장에서 만든다(genUi.ts의 tilePages).
   // 화면 대화에 따른 자리와 모습(compose.ts의 arrangeChunks)
   lead?: boolean; // 맨 위에 놓는다.
   faceId?: string; // 타일에 보일 저장
