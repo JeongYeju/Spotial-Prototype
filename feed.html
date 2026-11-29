@@ -16,23 +16,22 @@
   <script defer src="context-asset/context.js"></script>
   <script defer src="card-unit-asset/spotial-card.js"></script>
   <script defer src="card-asset/card.js"></script>
+  <script defer src="feed-assets/hangul-js/hangul.js"></script>
+  <script defer src="feed-keyboard.js"></script>
   <script defer src="feed.js"></script>
 </head>
 <body>
   <main class="phone" aria-label="Spotial Feed">
     <div class="edge-wrap" aria-hidden="true">
+      <img class="edge-glow" src="feed-assets/active-edge.svg" alt="">
       <svg class="edge-svg" viewBox="-28 -28 96 396" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <g filter="url(#edge-blur-f)">
+        <g>
           <path d="M31.3262 167.722C31.3262 159.254 31.3262 150.044 20.3792 131.084C9.7135 112.61 2.22241 89.4428 2.22241 61.7948C2.22241 15.5384 25.0884 1.99991 25.0884 1.99991L-0.000179928 1.99991L-0.000181198 336.513C-0.000181198 336.513 -0.00424144 324.931 0.563943 303.231C1.45019 247.949 9.55777 223.102 20.3792 204.359C31.3262 185.398 31.3263 176.19 31.3262 167.722Z" fill="url(#edge-grad-base)"/>
           <path d="M31.3262 167.722C31.3262 159.254 31.3262 150.044 20.3792 131.084C9.7135 112.61 2.22241 89.4428 2.22241 61.7948C2.22241 15.5384 25.0884 1.99991 25.0884 1.99991L-0.000179928 1.99991L-0.000181198 336.513C-0.000181198 336.513 -0.00424144 324.931 0.563943 303.231C1.45019 247.949 9.55777 223.102 20.3792 204.359C31.3262 185.398 31.3263 176.19 31.3262 167.722Z" fill="url(#edge-grad-bot)"/>
           <path d="M31.3262 167.722C31.3262 159.254 31.3262 150.044 20.3792 131.084C9.7135 112.61 2.22241 89.4428 2.22241 61.7948C2.22241 15.5384 25.0884 1.99991 25.0884 1.99991L-0.000179928 1.99991L-0.000181198 336.513C-0.000181198 336.513 -0.00424144 324.931 0.563943 303.231C1.45019 247.949 9.55777 223.102 20.3792 204.359C31.3262 185.398 31.3263 176.19 31.3262 167.722Z" fill="url(#edge-grad-top)"/>
         </g>
         <defs>
-          <filter id="edge-blur-f" x="-28" y="-28" width="96" height="396" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-            <feFlood flood-opacity="0" result="BackgroundImageFix"/>
-            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-            <feGaussianBlur stdDeviation="11.2821" result="effect1_foregroundBlur"/>
-          </filter>
+
           <linearGradient id="edge-grad-base" x1="24.7861" y1="165.644" x2="-3.21485" y2="163.462" gradientUnits="userSpaceOnUse">
             <stop stop-color="#CEFF5B"/>
             <stop offset="1" stop-color="#C2FBFF"/>
@@ -55,7 +54,7 @@
     <div class="sf-bar">
       <form class="sf-input ask" role="search">
         <label class="sf-field">
-          <input type="search" aria-label="Ask Spotial anything..." autocomplete="off">
+          <textarea rows="1" inputmode="none" aria-label="Ask Spotial anything..." autocomplete="off"></textarea>
           <span class="sf-placeholder" aria-hidden="true"><span class="vt-swap"><span>Ask Spotial anything...</span></span></span>
         </label>
         <button type="button" class="voice" aria-label="Voice input">

@@ -175,7 +175,7 @@
   });
 
   const form = document.querySelector(".ask");
-  const input = form.querySelector("input");
+  const input = form.querySelector("textarea");
   const placeholderEl = form.querySelector(".sf-placeholder");
   const voice = form.querySelector(".voice");
   const results = document.querySelector(".results");
@@ -254,6 +254,7 @@
   }
   syncInput();
   function search() {
+    input.blur();
     const query = input.value.trim().toLowerCase();
     if (!query) return hideResults();
     matches.replaceChildren();
@@ -658,6 +659,7 @@
 
   function openFullOverlay(spotId) {
     if (activeOverlay) return;
+    input.blur();
     activeOverlay = "full";
     clearFullMorphTimers();
     if (typeof flow.setPaused === "function") flow.setPaused(true);
@@ -725,6 +727,7 @@
 
   function openOverlay(kind, src) {
     if (activeOverlay) return;
+    input.blur();
     activeOverlay = kind;
     if (typeof flow.setPaused === "function") flow.setPaused(true);
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
@@ -859,6 +862,10 @@
 
   voice.addEventListener("pointerdown", e => {
     if (voice.hasAttribute("data-send")) e.preventDefault();
+  });
+  window.addEventListener("feed-keyboard-voice", () => {
+    hideResults();
+    openOverlay("vibe", "full-app/dist/index.html#/vibe");
   });
   voice.addEventListener("click", () => {
     if (voice.hasAttribute("data-send")) {
