@@ -297,6 +297,7 @@
   function openOverlay(kind, src) {
     if (activeOverlay) return;
     activeOverlay = kind;
+    if (typeof flow.setPaused === "function") flow.setPaused(true);
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
     const minLeadMs = kind === "vibe" ? 140 : 180;
@@ -328,6 +329,7 @@
       overlay.hidden = true;
       frame.src = "about:blank";
       activeOverlay = null;
+      if (typeof flow.setPaused === "function") flow.setPaused(false);
     }, 460);
   }
 
