@@ -160,6 +160,39 @@
         label.toggleAttribute("data-reference", true);
       });
       this.toggle.addEventListener("click", () => this.setMode(this.mode === "chips" ? "text" : "chips"));
+      // 맥락칩/텍스트 영역을 좌우로 스와이프(또는 트랙패드 좌우 스크롤)하여 모드 전환
+      let swipe = null;
+      this.area.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, triggered: false };
+        try { this.area.setPointerCapture(e.pointerId); } catch {}
+      });
+      this.area.addEventListener("pointermove", e => {
+        if (!swipe || swipe.id !== e.pointerId || swipe.triggered) return;
+        const dx = e.clientX - swipe.x;
+        const dy = e.clientY - swipe.y;
+        if (Math.abs(dx) >= 26 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          swipe.triggered = true;
+          this.setMode(this.mode === "chips" ? "text" : "chips");
+        }
+      });
+      const endSwipe = e => {
+        if (!swipe || swipe.id !== e.pointerId) return;
+        try { this.area.releasePointerCapture(e.pointerId); } catch {}
+        swipe = null;
+      };
+      this.area.addEventListener("pointerup", endSwipe);
+      this.area.addEventListener("pointercancel", endSwipe);
+      let lastHorizWheel = 0;
+      this.area.addEventListener("wheel", e => {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 14) {
+          e.preventDefault();
+          const now = Date.now();
+          if (now - lastHorizWheel < 380) return;
+          lastHorizWheel = now;
+          this.setMode(this.mode === "chips" ? "text" : "chips");
+        }
+      }, { passive: false });
       this.observer = new ResizeObserver(([entry]) => {
         if (this.width === entry.contentRect.width) return;
         this.width = entry.contentRect.width;

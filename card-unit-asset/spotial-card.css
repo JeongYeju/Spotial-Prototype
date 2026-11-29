@@ -106,15 +106,21 @@ spotial-card .sc-headline {
 }
 
 spotial-card .sc-headline-feed {
+  width: 100%;
   font-size: 36px;
   line-height: 0.96;
   white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 spotial-card .sc-headline-summary {
-  font-size: 34px;
-  line-height: 0.98;
-  white-space: nowrap;
+  width: 100%;
+  font-size: 24px;
+  line-height: 1.06;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 spotial-card .sc-rand-seg {
@@ -214,7 +220,15 @@ spotial-card .sc-media-item {
   padding: 0 12px;
   overflow: hidden;
   z-index: 8;
-  will-change: transform, width, opacity;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: filter 140ms ease-out;
+}
+
+spotial-card .sc-media-item.is-tapped,
+spotial-card .sc-widget.is-tapped,
+spotial-card .sc-media-plus.is-tapped {
+  filter: brightness(1.16);
 }
 
 /* Real media pill surface & 3px stroke appear ONLY after skeleton fades */
@@ -278,29 +292,31 @@ spotial-card .sc-media-plus {
   line-height: 1;
   box-shadow: none;
   overflow: visible;
-  pointer-events: none;
-  will-change: transform, opacity;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-/* 대각선(45°) 라임 글로우 꼬리 필 — 원본 PNG/스튜디오와 100% 동일한 형태 */
+/* 대각선(45°) 라임 글로우 꼬리 필 — 블러·페이드되어 사라지는 꼬리 쪽은 R값이 보이지 않도록 0으로 처리 */
 spotial-card .sc-media-plus::before {
   content: "";
   position: absolute;
-  width: 78px;
+  width: 82px;
   height: 44px;
   right: 0;
   top: 0;
-  border-radius: 999px;
+  border-radius: 0 999px 999px 0;
   transform-origin: calc(100% - 22px) 22px;
   transform: rotate(45deg);
   background: linear-gradient(
     90deg,
     rgba(206, 255, 91, 0) 0%,
-    rgba(206, 255, 91, 0.38) 38%,
-    rgba(206, 255, 91, 0.92) 70%,
+    rgba(206, 255, 91, 0.22) 32%,
+    rgba(206, 255, 91, 0.82) 66%,
     #ceff5b 100%
   );
-  filter: drop-shadow(0 0 8px rgba(206, 255, 91, 0.35));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.45) 34%, #000 68%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.45) 34%, #000 68%, #000 100%);
+  filter: drop-shadow(0 0 8px rgba(206, 255, 91, 0.32));
   z-index: -1;
   pointer-events: none;
 }
@@ -423,7 +439,9 @@ spotial-card .sc-widget {
   position: absolute;
   border-radius: 46px;
   overflow: hidden;
-  will-change: transform, opacity;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: filter 140ms ease-out;
 }
 
 /* Full 스크린(SpotlightFull.css .sf-cell / @keyframes sf-enter)과 100% 동일한 기술적 구현 */

@@ -53,6 +53,7 @@ export function DetailRoute() {
   const [externalCard, setExternalCard] = useState<{ id: string; run: number } | null>(null);
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
+  const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
   const base =
     (asked && rearrange(asked.cardId)) ||
     (externalCard && data.spotlights.find((item) => item.id === externalCard.id)) ||
@@ -215,12 +216,15 @@ export function DetailRoute() {
         setTalk(undefined);
         setLead(undefined);
         setExitingToSummary(false);
+        // Feed의 안내 문구("Ask Spotial anything...")에서 Full 문구로 SwapText 모션이 자연스럽게 이어지도록 트리거
+        setFromFeedPrompt(true);
         setExternalCard((prev) => ({
           id: typeof msg.id === 'string' && msg.id ? msg.id : 'sp_harbour',
           run: (prev?.run ?? 0) + 1,
         }));
         requestAnimationFrame(() => {
           window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
+          requestAnimationFrame(() => setFromFeedPrompt(false));
         });
       } else if (msg.type === 'spotial-hide-full') {
         setView({});
@@ -228,6 +232,7 @@ export function DetailRoute() {
         setOriginal(undefined);
         setTalk(undefined);
         setExitingToSummary(false);
+        setFromFeedPrompt(true);
       }
     };
     window.addEventListener('message', onMessage);
@@ -335,7 +340,13 @@ export function DetailRoute() {
       )}
       <InputRow
         hidden={originalOpen}
-        placeholder={openKey ? 'Ask about this source' : 'Ask or rearrange this grid'}
+        placeholder={
+          openKey
+            ? 'Ask about this source'
+            : fromFeedPrompt
+              ? 'Ask Spotial anything...'
+              : 'Ask or rearrange this grid'
+        }
         wide={Boolean(openKey)}
         morphMs={view.gallery === 'hero' ? HERO_OPEN_MS : shown?.gallery === 'hero' ? HERO_CLOSE_MS : MORPH_MS}
         theme={card.theme}

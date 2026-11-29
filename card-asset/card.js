@@ -171,8 +171,8 @@
     }
   });
 
-  // Chewy ("쫀득한") underdamped spring inspired by 커스텀스프링의_강도_레퍼런스.mp4
-  const defaultSpring = Object.freeze({ stiffness: 260, damping: 18, mass: 1.05 });
+  // Smooth spring (120 / 20 / 1) — 과한 바운스 없이 부드러운 카드 펼침·접힘 및 전환
+  const defaultSpring = Object.freeze({ stiffness: 120, damping: 20, mass: 1.0 });
 
   const defaultHandleConfig = Object.freeze({
     handleOffset: 11,
@@ -1132,11 +1132,33 @@
           const g = this.gesture;
           this.viewport.classList.remove("is-dragging");
           if (this.createCardUnit && !g.moved && e.type === "pointerup") {
-            const hit = document.elementFromPoint(e.clientX,e.clientY)?.closest(".scf-card-wrap");
+            const topEl = document.elementFromPoint(e.clientX, e.clientY);
+            const hit = topEl?.closest(".scf-card-wrap");
             if (hit && this.stackEl.contains(hit)) {
               const index = Number(hit.dataset.index);
-              if (index === this.activeIndex) this.setExpanded(!this.expanded);
-              else if (!this.expanded) this.scrollToCard(index);
+              if (index === this.activeIndex) {
+                // 카드 내부 터치로 확장하지 않고, 개별 미디어/위젯 Pill 터치만 감지해 서비스 이동 훅 제공
+                const itemEl = topEl?.closest(".sc-media-item, .sc-media-plus, .sc-widget");
+                if (itemEl) {
+                  itemEl.classList.add("is-tapped");
+                  window.setTimeout(() => itemEl.classList.remove("is-tapped"), 180);
+                  const itemType = itemEl.classList.contains("sc-media-plus")
+                    ? "media-add"
+                    : itemEl.classList.contains("sc-media-item")
+                      ? "media"
+                      : "widget";
+                  const itemIndex = Number(itemEl.dataset.media ?? itemEl.dataset.w ?? -1);
+                  const label = (itemEl.textContent || "").trim();
+                  this.dispatchEvent(
+                    new CustomEvent("spotial-item-tap", {
+                      bubbles: true,
+                      detail: { card: this.cards[index], cardIndex: index, itemType, itemIndex, label }
+                    })
+                  );
+                }
+              } else if (!this.expanded) {
+                this.scrollToCard(index);
+              }
             }
           }
           try {

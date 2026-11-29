@@ -62,14 +62,14 @@
     { id: "ultraviolet", name: "Ultraviolet Dusk", hex: "#7A42F5", outerBottom: "#B695FF", topRim: "#BAFF71", coreAlpha: 0.54, panelAlpha: 0.84, group: "확장 프리셋" }
   ];
 
-  // Chewy Custom Spring default (used for BOTH Smart Animate & chewy Title/Chip springs!)
-  const DEFAULT_SPRING = Object.freeze({ stiffness: 250, damping: 17.5, mass: 1.0 });
+  // Smooth Custom Spring default (120 / 20 / 1 — 부드러운 카드 펼침·접힘)
+  const DEFAULT_SPRING = Object.freeze({ stiffness: 120, damping: 20, mass: 1.0 });
 
   // Unified Skeleton + Micro-interaction defaults
   const DEFAULT_GEN_TUNING = Object.freeze({
     genDurationMs: 920,
     skeletonColor: "#30322f", // 모든 스켈레톤(Pill·맥락칩·요약바·인라인칩) 동일 고정 색
-    summaryBarHeight: 7, // 요약문 스켈레톤 바 두께 (px) — 16px 본문에 맞춘 슬림 두께
+    summaryBarHeight: 12.6, // 요약문 스켈레톤 바 두께 (기존 7px × 1.8)
     chipGap: 6, // 맥락칩 간 고정 간격 (px)
     chipHold: 16, // 맥락칩 스켈레톤 유지 (%)
     chipOffset: 5, // 맥락칩 사이 등장 시차 (%)
@@ -160,6 +160,7 @@
     titleSegmentsSummary = [];
     summaryItems = []; // { type: 'glyph' | 'pill', el, labelEl?, targetW?, index }
     chipMetrics = { source1Feed: 114, source1Summary: 81, source2Summary: 49, intentFeed: 56, intentSummary: 39 };
+    summaryTitleHeight = 26;
 
     activePointers = new Map();
     gesture = null;
@@ -448,6 +449,15 @@
         intentSummary: measureChip(this.chipIntent, 13, 11)
       };
 
+      // 2.5 Measure expanded summary title rendered height (supports 1~2 lines without pushing media/widgets)
+      if (this.hlSummaryEl) {
+        const prevTf = this.hlSummaryEl.style.transform;
+        this.hlSummaryEl.style.transform = "none";
+        const th = this.hlSummaryEl.getBoundingClientRect().height / sc;
+        this.hlSummaryEl.style.transform = prevTf;
+        if (th > 10) this.summaryTitleHeight = clamp(th, 22, 54);
+      }
+
       // 3. Measure exact summary lines (horizontal minLeft..maxRight & vertical center) for 100% centered skeleton bars
       const box = this.summaryCopyEl.getBoundingClientRect();
       if (!box.width) return;
@@ -481,7 +491,7 @@
         }
       }
 
-      const thickness = clamp(this.genTuning.summaryBarHeight, 3, 18);
+      const thickness = clamp(this.genTuning.summaryBarHeight, 3, 24);
       const frag = document.createDocumentFragment();
       for (const [, info] of lines) {
         const bar = document.createElement("i");
@@ -829,13 +839,13 @@
       this.bgPanelSolidEl.style.height = panelH.toFixed(2) + "px";
       this.bgPanelSolidEl.style.background = panelGrad;
 
-      // 2. Title — Sequential smooth Blur Reveal (spell.sh/docs/blur-reveal)
+      // 2. Title — Sequential smooth Blur Reveal (펼친 카드 타이틀은 상단 y=24에 정렬, 2줄 자동줄바꿈 지원)
       const hlFeedAlpha = clamp(1 - ec * 2.1);
       const hlSumAlpha = clamp((ec - 0.18) * 1.9);
       this.hlFeedEl.style.opacity = hlFeedAlpha.toFixed(3);
       this.hlFeedEl.style.transform = `translate3d(0, ${(e * -4).toFixed(2)}px, 0) scale(${lerp(1, 0.94, ec).toFixed(3)})`;
       this.hlSummaryEl.style.opacity = hlSumAlpha.toFixed(3);
-      this.hlSummaryEl.style.transform = `translate3d(0, ${((1 - e) * 6).toFixed(2)}px, 0) scale(${lerp(0.95, 1, e).toFixed(3)})`;
+      this.hlSummaryEl.style.transform = `translate3d(0, ${lerp(-2, -10, e).toFixed(2)}px, 0) scale(${lerp(0.95, 1, e).toFixed(3)})`;
 
       const applyBlurRevealTitle = segs => {
         for (const seg of segs) {
@@ -870,7 +880,9 @@
       const chipWindow = Math.max(0.22, 0.78 - chipHoldFrac);
       const chipInitW = this.genTuning.chipInitialWidth;
 
-      this.chipsRowEl.style.transform = `translate3d(${lerp(18, 20, e).toFixed(2)}px, ${lerp(119, 78, e).toFixed(2)}px, 0)`;
+      // 타이틀이 1줄이든 2줄이든 맥락칩은 항상 타이틀 바로 아래에 위치하며, 아래 미디어/위젯(y=120/260)은 밀리지 않음
+      const summaryChipsY = clamp(24 + (this.summaryTitleHeight || 26) + 8, 56, 84);
+      this.chipsRowEl.style.transform = `translate3d(${lerp(18, 20, e).toFixed(2)}px, ${lerp(119, summaryChipsY, e).toFixed(2)}px, 0)`;
 
       const renderContextChip = (chipEl, idx, targetW, targetH, fontSize, padX, visibilityScale = 1, marginLeft = 0) => {
         const start = chipHoldFrac + idx * chipOffsetFrac;

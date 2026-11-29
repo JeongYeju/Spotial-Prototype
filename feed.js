@@ -111,6 +111,11 @@
   };
 
   // 3. Apply 3D Card & Handle Studio fine-tuning (card-studio.js와 100% 동일한 키: spacing, slots, handleConfig, spring, options)
+  const isLegacyFeedSpring = sp =>
+    sp && Math.abs(sp.stiffness - 260) < 1 && Math.abs(sp.damping - 18) < 1 && Math.abs(sp.mass - 1.05) < 0.05;
+  const isLegacyUnitSpring = sp =>
+    sp && Math.abs(sp.stiffness - 250) < 1 && Math.abs(sp.damping - 17.5) < 1 && Math.abs(sp.mass - 1) < 0.05;
+
   const applyFeedStudioSettings = cfg => {
     if (!cfg) return;
     if (cfg.spacing) Object.assign(flow.spacing, cfg.spacing);
@@ -118,7 +123,9 @@
     if (Array.isArray(cfg.slots) && cfg.slots.length === 4) {
       flow.slots = cfg.slots.map(s => ({ ...s }));
     }
-    if (cfg.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
+    if (cfg.spring && !isLegacyFeedSpring(cfg.spring) && typeof flow.setSpring === "function") {
+      flow.setSpring(cfg.spring);
+    }
     if (cfg.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
     if (cfg.options && typeof flow.setOptions === "function") flow.setOptions(cfg.options);
     if (Number.isInteger(cfg.selectedSlot)) flow.setSelectedSlot(cfg.selectedSlot);
@@ -132,8 +139,12 @@
   function applyUnit(config) {
     if (!config) return;
     for (const {unit,card} of flow.cardNodes) {
-      if (config.genTuning) unit.setGenTuning(config.genTuning);
-      if (config.spring) unit.setSpring(config.spring);
+      if (config.genTuning) {
+        const nextGen = { ...config.genTuning };
+        if (nextGen.summaryBarHeight === 7) nextGen.summaryBarHeight = 12.6;
+        unit.setGenTuning(nextGen);
+      }
+      if (config.spring && !isLegacyUnitSpring(config.spring)) unit.setSpring(config.spring);
       if (config.speed > 0) unit.speed = config.speed;
       for (const p of config.customPalettes || []) {
         if (!unit.palettes.some(existing => existing.id === p.id)) unit.palettes.push({...p});
@@ -165,16 +176,83 @@
 
   const form = document.querySelector(".ask");
   const input = form.querySelector("input");
-  const submit = form.querySelector("[type=submit]");
+  const placeholderEl = form.querySelector(".sf-placeholder");
   const voice = form.querySelector(".voice");
   const results = document.querySelector(".results");
   const matches = results.querySelector(".matches");
   const status = results.querySelector("p");
+  const FEED_PLACEHOLDER = "Ask Spotial anything...";
+  const FULL_PLACEHOLDER = "Ask or rearrange this grid";
+
+  // Full 스크린(typeMotion.ts + Rise.tsx SwapText)과 100% 동일한 안내 문구 교체 인터랙션
+  let swapCleanupTimer = 0;
+  function buildSwapWords(text, startAt, motionClass) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const last = words.pop();
+    if (!last) return { frag: document.createDocumentFragment(), endMs: 0 };
+    const frag = document.createDocumentFragment();
+    let maxEnd = 0;
+    const addSpan = (str, delay, duration) => {
+      const span = document.createElement("span");
+      span.className = motionClass;
+      span.style.setProperty("--delay", `${delay}ms`);
+      span.style.setProperty("--duration", `${duration}ms`);
+      span.textContent = str;
+      maxEnd = Math.max(maxEnd, delay + duration);
+      return span;
+    };
+    words.forEach((word, i) => {
+      if (i > 0) frag.append(" ");
+      const wrap = document.createElement("span");
+      wrap.className = "vt-nowrap";
+      const d = Math.round(startAt + i * 150 * 0.4);
+      const dur = Math.round(950 * 0.6);
+      wrap.append(addSpan(word, d, dur));
+      frag.append(wrap);
+    });
+    if (words.length) frag.append(" ");
+    const tailBase = words.length * 150 + (words.length ? 40 : 0);
+    const tailWrap = document.createElement("span");
+    tailWrap.className = "vt-nowrap";
+    const chars = Array.from(last);
+    chars.forEach((ch, idx) => {
+      const x = idx / Math.max(1, chars.length - 1);
+      const rawDelay = tailBase + 420 * (1 - Math.pow(1 - x, 1 / 1.5));
+      const d = Math.round(startAt + rawDelay * 0.4);
+      const dur = Math.round(750 * 0.6);
+      tailWrap.append(addSpan(ch, d, dur));
+    });
+    frag.append(tailWrap);
+    return { frag, endMs: maxEnd };
+  }
+
+  function swapPlaceholder(fromText, toText) {
+    if (!placeholderEl) return;
+    window.clearTimeout(swapCleanupTimer);
+    const swap = document.createElement("span");
+    swap.className = "vt-swap";
+    const outLayer = document.createElement("span");
+    outLayer.setAttribute("aria-hidden", "true");
+    const outRes = buildSwapWords(fromText, 0, "vt-lift");
+    outLayer.append(outRes.frag);
+    const inLayer = document.createElement("span");
+    const inRes = buildSwapWords(toText, 140, "vt-rise");
+    inLayer.append(inRes.frag);
+    swap.append(outLayer, inLayer);
+    placeholderEl.replaceChildren(swap);
+    swapCleanupTimer = window.setTimeout(() => {
+      outLayer.remove();
+    }, outRes.endMs + 40);
+  }
+
   function hideResults() { results.hidden = true; }
   function syncInput() {
-    voice.hidden = Boolean(input.value.trim());
-    submit.hidden = !voice.hidden;
+    const ready = Boolean(input.value.trim());
+    voice.toggleAttribute("data-send", ready);
+    voice.setAttribute("aria-label", ready ? "Send" : "Voice input");
+    if (placeholderEl) placeholderEl.hidden = Boolean(input.value);
   }
+  syncInput();
   function search() {
     const query = input.value.trim().toLowerCase();
     if (!query) return hideResults();
@@ -224,8 +302,8 @@
 
   const RECEDE_PARTS_VIBE = [
     RECEDE_PARTS_FULL,
-    ".phone .ask input",
-    ".phone .ask button"
+    ".phone .sf-input .sf-field",
+    ".phone .sf-input button"
   ].join(", ");
 
   const RECEDE_PATH = [
@@ -400,6 +478,9 @@
     const closeMs = kind === "full" ? 210 : 460;
     overlay.classList.remove("is-open");
     playFeedDepthTransition(false, kind);
+    if (kind === "full" && !input.value) {
+      swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
+    }
     window.setTimeout(() => {
       overlay.hidden = true;
       if (kind === "full" && fullFrameWarm && frame.contentWindow) {
@@ -461,7 +542,14 @@
     }
   });
 
+  voice.addEventListener("pointerdown", e => {
+    if (voice.hasAttribute("data-send")) e.preventDefault();
+  });
   voice.addEventListener("click", () => {
+    if (voice.hasAttribute("data-send")) {
+      search();
+      return;
+    }
     hideResults();
     openOverlay("vibe", "full-app/dist/index.html#/vibe");
   });
