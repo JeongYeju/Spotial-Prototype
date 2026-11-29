@@ -1835,13 +1835,15 @@
           const projH = Math.max(64, slatH * cosA + 28);
 
           // 2D 평면 Background Blur 시트를 바로 이 카드 앞(z = zIndex + 1)에 끼워넣어 좌·우 외곽선까지 바깥으로 번지게 함!
+          const cornerBlurEnabled = this.getAttribute("data-corner-blur") === "true";
+          const topPad = cornerBlurEnabled ? 18 : 0;
           bgBlurSheet.style.visibility = maxBlur > 0.2 ? "visible" : "hidden";
           bgBlurSheet.style.zIndex = String(zIndex + 1);
           bgBlurSheet.style.opacity = (opacity * waitBlend).toFixed(3);
-          bgBlurSheet.style.transform = `translate3d(0px, ${y.toFixed(2)}px, 0px)`;
-          bgBlurSheet.style.height = projH.toFixed(1) + "px";
+          bgBlurSheet.style.transform = `translate3d(0px, ${(y - topPad).toFixed(2)}px, 0px)`;
+          bgBlurSheet.style.height = (projH + topPad).toFixed(1) + "px";
 
-          const plbKey = `${slatH.toFixed(0)}_${ry}_${maxBlur.toFixed(1)}_${clearZone.toFixed(0)}_${fillTop.toFixed(0)}_${fillMid.toFixed(0)}_${fadeStart.toFixed(0)}_${fadeEnd.toFixed(0)}`;
+          const plbKey = `${slatH.toFixed(0)}_${ry}_${maxBlur.toFixed(1)}_${clearZone.toFixed(0)}_${fillTop.toFixed(0)}_${fillMid.toFixed(0)}_${fadeStart.toFixed(0)}_${fadeEnd.toFixed(0)}_${cornerBlurEnabled ? Math.round(d * 10) : 0}`;
           if (node.lastPlbKey !== plbKey) {
             node.lastPlbKey = plbKey;
             const topA = clamp(fillTop / 100, 0, 1);
@@ -1856,12 +1858,25 @@
             plbShape.style.borderRadius = radCss;
             plbRim.style.borderRadius = `${rx}px ${rx}px 0 0 / ${ry}px ${ry}px 0 0`;
 
-            // 6단 점진적 Background Blur (0px -> maxBlur, 예: 0 -> 20px) — 2D 평면이라 좌·우 바깥으로 완벽하게 번짐!
+            // 6단 점진적 Background Blur (0px -> maxBlur) + v2 옵션 시 2·3·4번 상단 모서리까지 점진 블러!
             const clearPct = clamp(clearZone, 0, 85);
             const spanPct = Math.max(12, 100 - clearPct);
             const mults = [0.06, 0.16, 0.32, 0.54, 0.78, 1.0];
+            // 슬롯 깊이(d=1 -> 2 -> 3)에 따라 상단 모서리 자체의 기본 블러를 점진 증가 (2번 ~1px, 3번 ~3.5px, 4번 ~7.5px)
+            const cornerBaseBlur = cornerBlurEnabled ? Math.max(0, (d - 0.6) * 3.1) : 0;
+
             for (let b = 0; b < bgBlurSteps.length; b++) {
               const stepEl = bgBlurSteps[b];
+              if (cornerBlurEnabled && b === 0) {
+                // Step 0: 상단 좌·우 모서리를 포함해 슬롯 깊이에 따라 점진적으로 블러
+                const topBlur = Math.max(0.8, cornerBaseBlur).toFixed(2);
+                const cornerMask = `linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 100%)`;
+                stepEl.style.backdropFilter = `blur(${topBlur}px)`;
+                stepEl.style.webkitBackdropFilter = `blur(${topBlur}px)`;
+                stepEl.style.maskImage = cornerMask;
+                stepEl.style.webkitMaskImage = cornerMask;
+                continue;
+              }
               const r = (maxBlur * mults[b]).toFixed(2);
               const s0 = (clearPct + spanPct * (b / 6) * 0.78).toFixed(1);
               const s1 = (clearPct + spanPct * ((b + 1) / 6)).toFixed(1);

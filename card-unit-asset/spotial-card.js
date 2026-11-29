@@ -968,27 +968,54 @@
         }
       }
 
-      // 6. Summary 2x3 Generative Bubble Widgets — 정헌 vibeTransition.ts 문법(순차 블러·명도·깊이 전환) 통일 적용!
+      // 6. Summary 2x3 Generative Bubble Widgets
+      //    - data-pill-enter="sf" (feed-v2): SpotlightFull(.sf-cell / @keyframes sf-enter, 450ms, 80ms stagger, cubic-bezier(0.2,0.7,0.2,1))과 100% 동일한 기술적 구현!
+      //    - 기본 모드 (기존 feed.html 보존): 기존 스크럽 연동 블러 전환 유지
       this.summaryWidgetsEl.style.pointerEvents = ec > 0.55 ? "auto" : "none";
-      const widgetDelays = [0.06, 0.16, 0.24, 0.12, 0.30];
-      this.widgetEls.forEach((wEl, idx) => {
-        const delay = widgetDelays[idx] ?? idx * 0.07;
-        const localT = smoothstep(delay, Math.min(0.98, delay + 0.58), ec);
-        const overshoot = Math.max(0, e - 1) * (1 - idx * 0.12);
-        const ty = lerp(18, 0, localT) - overshoot * 8;
-        const sc = lerp(0.82, 1, localT) + overshoot * 0.03;
-        const blurPx = (1 - localT) * 14;
-        const bright = lerp(0.32, 1, localT);
+      const useSfEnter = this.getAttribute("data-pill-enter") === "sf";
+      if (useSfEnter) {
+        const shouldShow = ec > 0.14;
+        if (shouldShow !== Boolean(this._sfWidgetsShown)) {
+          this._sfWidgetsShown = shouldShow;
+          // 위→아래, 좌→우 순서: 0(3 min), 1(Open in Maps), 2(Your note), 3(Jordan's photo), 4(Lease renewal)
+          this.widgetEls.forEach((wEl, idx) => {
+            wEl.style.setProperty("--sf-delay", `${idx * 80}ms`);
+            wEl.style.transform = "";
+            wEl.style.filter = "";
+            wEl.style.opacity = "";
+            wEl.classList.remove("is-sf-entered");
+            if (shouldShow) {
+              void wEl.offsetWidth;
+              wEl.classList.add("is-sf-entered");
+            }
+          });
+        }
+        this.widgetEls.forEach((wEl, idx) => {
+          const wStart = pillHoldFrac + 0.06 + idx * 0.05;
+          const wp = g >= 0.996 ? 1 : clamp((g - wStart) / 0.34);
+          wEl.style.setProperty("--skeleton", (1 - smoothstep(0, 1, wp)).toFixed(3));
+        });
+      } else {
+        const widgetDelays = [0.06, 0.16, 0.24, 0.12, 0.30];
+        this.widgetEls.forEach((wEl, idx) => {
+          const delay = widgetDelays[idx] ?? idx * 0.07;
+          const localT = smoothstep(delay, Math.min(0.98, delay + 0.58), ec);
+          const overshoot = Math.max(0, e - 1) * (1 - idx * 0.12);
+          const ty = lerp(18, 0, localT) - overshoot * 8;
+          const sc = lerp(0.82, 1, localT) + overshoot * 0.03;
+          const blurPx = (1 - localT) * 14;
+          const bright = lerp(0.32, 1, localT);
 
-        const wStart = pillHoldFrac + 0.06 + idx * 0.05;
-        const wp = g >= 0.996 ? 1 : clamp((g - wStart) / 0.34);
-        const wSkel = 1 - smoothstep(0, 1, wp);
+          const wStart = pillHoldFrac + 0.06 + idx * 0.05;
+          const wp = g >= 0.996 ? 1 : clamp((g - wStart) / 0.34);
+          const wSkel = 1 - smoothstep(0, 1, wp);
 
-        wEl.style.opacity = localT.toFixed(3);
-        wEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
-        wEl.style.filter = blurPx > 0.12 ? `blur(${blurPx.toFixed(1)}px) brightness(${bright.toFixed(2)})` : "";
-        wEl.style.setProperty("--skeleton", wSkel.toFixed(3));
-      });
+          wEl.style.opacity = localT.toFixed(3);
+          wEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
+          wEl.style.filter = blurPx > 0.12 ? `blur(${blurPx.toFixed(1)}px) brightness(${bright.toFixed(2)})` : "";
+          wEl.style.setProperty("--skeleton", wSkel.toFixed(3));
+        });
+      }
       const footAlpha = smoothstep(0.45, 0.95, ec) * smoothstep(0.55, 0.9, g);
       this.footerBarEl.style.opacity = footAlpha.toFixed(3);
       this.footerBarEl.style.transform = `translate3d(0, ${lerp(14, 0, footAlpha).toFixed(2)}px, 0)`;
