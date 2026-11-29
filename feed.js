@@ -1,0 +1,410 @@
+(() => {
+  const screen = document.querySelector(".phone");
+  const deck = document.querySelector("#deck");
+  function fitScreen() {
+    const width = Math.min(440,screen.clientWidth);
+    screen.style.setProperty("--art-scale", width / 440);
+    screen.style.setProperty("--art-left", (screen.clientWidth-width)/2 + "px");
+    // 모바일(<=540px)에서는 풀스크린 반응형, 데스크톱에서는 iPhone 17 Pro(402x874) 비율 프리뷰
+    if (document.documentElement.clientWidth <= 540) {
+      screen.style.setProperty("--fit", 1);
+      return;
+    }
+    const scale = Math.min(1, document.documentElement.clientWidth / 402, window.innerHeight / 874);
+    screen.style.setProperty("--fit", scale);
+  }
+  fitScreen();
+  window.addEventListener("resize", fitScreen);
+
+  const readSaved = key => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const savedFeed = readSaved("spotial.card-studio.settings.v6");
+  const savedUnit = readSaved("spotial.unit-card-studio.v3");
+  const savedContext = readSaved("spotial.context-studio.settings.v1");
+
+  // 1. Apply Context Studio fine-tuning if present
+  const ctxEl = document.querySelector("spotial-context");
+  function applyContext(config) {
+    if (!ctxEl || !config) return;
+    if (config.spring && typeof ctxEl.setSpring === "function") ctxEl.setSpring(config.spring, 0);
+    if (config.tuning && typeof ctxEl.setTuning === "function") ctxEl.setTuning(config.tuning, 0);
+    if (config.content && typeof ctxEl.setContent === "function") ctxEl.setContent(config.content, 0);
+    if (config.speed > 0) ctxEl.speed = config.speed;
+    if (config.mode && typeof ctxEl.setMode === "function") ctxEl.setMode(config.mode);
+    if (typeof ctxEl.replay === "function") ctxEl.replay();
+  }
+  applyContext(savedContext);
+
+  // 2. 카드는 컬러 A · 컬러 B · 컬러 C 딱 3장으로만 구성하고, 4개 슬롯이 빈칸 없이 무한 루프되도록 2회전 순환 배치
+  const flow = document.createElement("spotial-card-feed");
+  const baseThree = [
+    {
+      ...flow.cards[0],
+      id: "card-color-a",
+      paletteId: "color-a",
+      theme: flow.cards[0].theme
+    },
+    {
+      ...flow.cards[1],
+      id: "card-color-b",
+      paletteId: "color-b",
+      theme: flow.cards[1].theme
+    },
+    {
+      ...flow.cards[2],
+      id: "card-color-c",
+      paletteId: "color-c",
+      theme: flow.cards[2].theme
+    }
+  ];
+  flow.cards = [
+    ...baseThree,
+    ...baseThree.map((c, idx) => ({ ...c, id: c.id + "-loop-" + idx }))
+  ];
+
+  flow.createCardUnit = card => {
+    const unit = document.createElement("spotial-card");
+    unit.setAttribute("embedded", "");
+    if (savedUnit?.customPalettes) {
+      for (const p of savedUnit.customPalettes) {
+        if (p && p.hex && !unit.palettes.some(x => x.id === p.id)) {
+          unit.palettes.push({ ...p, custom: true, group: "커스텀" });
+        }
+      }
+    }
+    if (savedUnit?.genTuning) Object.assign(unit.genTuning, savedUnit.genTuning);
+    if (savedUnit?.spring) unit.setSpring(savedUnit.spring);
+    unit.activePaletteId = card.paletteId || "crimson";
+    unit.content = {
+      ...unit.content,
+      titleFeed: card.title,
+      titleSummary: card.title.replace(/\n/g, " "),
+      source1: card.sources?.[0] || "Messages",
+      source2: card.sources?.[1] || "Map",
+      intent: card.intent || "Eat",
+      media0: card.media?.[0] || "Storefront",
+      media1: card.media?.[1] || "Margherita",
+      media2: card.media?.[2] || "Menu Board",
+      media3Feed: card.media?.[3] || "Map",
+      media3Summary: card.media?.[3] || "Map",
+      distance: card.distance || "3 min",
+      placeName: card.placeName || "Nonna’s Slice",
+      address: card.address || "Crown St, Surry Hills",
+      hours: card.hours || "22:00",
+      noteLabel: card.noteLabel || "Your note",
+      noteQuote: card.noteQuote || "",
+      actionLabel: card.actionLabel || "Open in Maps ↗",
+      photoLabel: card.photoLabel || "Photo"
+    };
+    return unit;
+  };
+
+  // 3. Apply 3D Card & Handle Studio fine-tuning (card-studio.js와 100% 동일한 키: spacing, slots, handleConfig, spring, options)
+  const applyFeedStudioSettings = cfg => {
+    if (!cfg) return;
+    if (cfg.spacing) Object.assign(flow.spacing, cfg.spacing);
+    if (cfg.presetKey) flow.presetKey = cfg.presetKey;
+    if (Array.isArray(cfg.slots) && cfg.slots.length === 4) {
+      flow.slots = cfg.slots.map(s => ({ ...s }));
+    }
+    if (cfg.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
+    if (cfg.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
+    if (cfg.options && typeof flow.setOptions === "function") flow.setOptions(cfg.options);
+    if (Number.isInteger(cfg.selectedSlot)) flow.setSelectedSlot(cfg.selectedSlot);
+    if (cfg.speed > 0) flow.speed = cfg.speed;
+    if (cfg.guiMode && cfg.guiMode !== flow.guiMode) flow.setGuiMode(cfg.guiMode);
+    if (typeof flow.invalidateStyleCaches === "function") flow.invalidateStyleCaches();
+    if (typeof flow.render === "function") flow.render();
+  };
+
+  deck.append(flow);
+  function applyUnit(config) {
+    if (!config) return;
+    for (const {unit,card} of flow.cardNodes) {
+      if (config.genTuning) unit.setGenTuning(config.genTuning);
+      if (config.spring) unit.setSpring(config.spring);
+      if (config.speed > 0) unit.speed = config.speed;
+      for (const p of config.customPalettes || []) {
+        if (!unit.palettes.some(existing => existing.id === p.id)) unit.palettes.push({...p});
+      }
+      if (config.activePaletteId === card.paletteId || config.customPalettes?.some(p => p.id === config.activePaletteId)) {
+        unit.setColorVariation(config.activePaletteId);
+        if (config.content) unit.setContent(config.content);
+      }
+    }
+  }
+  applyUnit(savedUnit);
+  applyFeedStudioSettings(savedFeed);
+
+  window.addEventListener("storage", e => {
+    if (e.key === "spotial.card-studio.settings.v6") {
+      applyFeedStudioSettings(readSaved(e.key));
+    }
+    if (e.key === "spotial.unit-card-studio.v3") applyUnit(readSaved(e.key));
+    if (e.key === "spotial.context-studio.settings.v1") applyContext(readSaved(e.key));
+  });
+  deck.addEventListener("keydown", event => {
+    if (event.key === "Escape") flow.setExpanded(false);
+    else if (["ArrowUp","ArrowDown"].includes(event.key)) {
+      flow.scrollBySteps(event.key === "ArrowDown" ? 1 : -1);
+    } else if (event.target === deck && event.key === "Enter") flow.setExpanded(!flow.expanded);
+    else return;
+    event.preventDefault();
+  });
+
+  const form = document.querySelector(".ask");
+  const input = form.querySelector("input");
+  const submit = form.querySelector("[type=submit]");
+  const voice = form.querySelector(".voice");
+  const results = document.querySelector(".results");
+  const matches = results.querySelector(".matches");
+  const status = results.querySelector("p");
+  function hideResults() { results.hidden = true; }
+  function syncInput() {
+    voice.hidden = Boolean(input.value.trim());
+    submit.hidden = !voice.hidden;
+  }
+  function search() {
+    const query = input.value.trim().toLowerCase();
+    if (!query) return hideResults();
+    matches.replaceChildren();
+    const words = query.match(/[\p{L}\p{N}]+/gu) || [];
+    const seen = new Set();
+    const ranked = flow.cards.map((card,index) => {
+      const searchable = [card.title, card.placeName, card.address, card.intent, ...card.sources, card.hours, card.noteQuote].join(" ").toLowerCase();
+      return {card,index, score:words.filter(word => searchable.includes(word)).length};
+    }).filter(item => item.score).sort((a,b) => b.score-a.score);
+    for (const {card,index} of ranked) {
+      if (seen.has(card.title)) continue;
+      seen.add(card.title);
+      const button = document.createElement("button");
+      button.textContent = card.title.replace(/\n/g," ") + " · " + card.placeName;
+      button.addEventListener("click", () => {
+        flow.scrollToCard(index);
+        hideResults();
+        input.value = "";
+        syncInput();
+        deck.focus();
+      });
+      matches.append(button);
+    }
+    status.textContent = seen.size ? "Matching saved cards" : "No saved cards match this search.";
+    results.hidden = false;
+  }
+  input.addEventListener("input", () => { syncInput(); hideResults(); });
+  form.addEventListener("submit", event => { event.preventDefault(); search(); });
+  results.querySelector(".dismiss").addEventListener("click", hideResults);
+  input.addEventListener("keydown", event => { if (event.key === "Escape") hideResults(); });
+  // 4. Spotlight (Full) & VibeTalk (Voice) Overlays — Exact vibeTransition.ts staggered blur-recede choreography!
+  const fullOverlay = document.getElementById("full-overlay");
+  const fullFrame = document.getElementById("full-frame");
+  const vibeOverlay = document.getElementById("vibe-overlay");
+  const vibeFrame = document.getElementById("vibe-frame");
+
+  const RECEDE_PARTS = [
+    ".phone > h1",
+    ".phone > .edge",
+    ".phone > spotial-context",
+    ".phone .scf-card-wrap",
+    ".phone .scf-handle-layer",
+    ".phone > .floor",
+    ".phone .ask input",
+    ".phone .ask button"
+  ].join(", ");
+
+  const RECEDE_PATH = [
+    { offset: 0.4, depth: 0.4, opacity: 0.95, blur: 0.6, brightness: 0.85 },
+    { offset: 0.72, depth: 0.75, opacity: 0.74, blur: 0.9, brightness: 0.75 }
+  ];
+
+  let recedingAnims = [];
+
+  function playFeedDepthTransition(away) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+    const sRect = screen.getBoundingClientRect();
+    const parts = Array.from(document.querySelectorAll(RECEDE_PARTS)).filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > sRect.top && r.top < sRect.bottom;
+    });
+
+    if (!away) {
+      const seen = new Map();
+      for (const anim of recedingAnims) {
+        const el = anim.effect?.target;
+        if (el && el.isConnected) {
+          const st = getComputedStyle(el);
+          seen.set(el, { opacity: st.opacity, filter: st.filter, scale: st.scale, translate: st.translate });
+        }
+        anim.cancel();
+      }
+      recedingAnims = [];
+      return parts.map(el => {
+        const baseFilter = getComputedStyle(el).filter;
+        const from = seen.get(el) || {
+          opacity: "0",
+          filter: `${baseFilter === "none" ? "" : baseFilter + " "}blur(16px) brightness(0.2)`,
+          scale: "0.84"
+        };
+        return el.animate(
+          [from, { opacity: "1", filter: baseFilter, scale: "1", translate: "0px 0px" }],
+          {
+            delay: 90 + Math.random() * 260,
+            duration: 460 + Math.random() * 220,
+            easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+            fill: "backwards"
+          }
+        );
+      });
+    }
+
+    const totalMs = 1500;
+    const anims = parts.map(el => {
+      const box = el.getBoundingClientRect();
+      const baseFilter = getComputedStyle(el).filter;
+      const filterPrefix = baseFilter === "none" ? "" : `${baseFilter} `;
+      const delay = Math.random() * (totalMs * 0.24);
+      const duration = totalMs * (0.64 + Math.random() * 0.14);
+      const targetScale = 0.78 + Math.random() * 0.12;
+      const pose = (depth, opacity, blurFrac, brightness) => {
+        const size = 1 - (1 - targetScale) * depth;
+        const cx = (box.left + box.width / 2) - (sRect.left + sRect.width / 2);
+        const cy = (box.top + box.height / 2) - (sRect.top + sRect.height / 2);
+        return {
+          opacity,
+          filter: `${filterPrefix}blur(${(16.5 * blurFrac).toFixed(1)}px) brightness(${brightness})`,
+          scale: String(size),
+          translate: `${(-cx * (1 - size)).toFixed(1)}px ${(-cy * (1 - size)).toFixed(1)}px`
+        };
+      };
+      const frames = [
+        ...RECEDE_PATH.map(step => ({ ...pose(step.depth, step.opacity, step.blur, step.brightness), offset: step.offset })),
+        pose(1, 0, 1, 0.2)
+      ];
+      return el.animate(frames, {
+        delay,
+        duration,
+        easing: "cubic-bezier(0.35, 0, 0.65, 1)",
+        fill: "forwards"
+      });
+    });
+    recedingAnims = anims;
+    return anims;
+  }
+
+  const cardToSpotlightId = card => {
+    const title = (card?.title || "").toLowerCase();
+    if (title.includes("jordan")) return "sp_jordan";
+    if (title.includes("pizza") || title.includes("eat")) return "sp_eat";
+    if (title.includes("bondi")) return "sp_bondi";
+    if (title.includes("harbour") || title.includes("sunset")) return "sp_harbour";
+    if (title.includes("quay") || title.includes("dawn")) return "sp_quay";
+    if (title.includes("kit") || title.includes("beach")) return "sp_kit";
+    if (title.includes("checklist") || title.includes("trip")) return "sp_prep";
+    return "sp_harbour";
+  };
+
+  let activeOverlay = null;
+
+  function openOverlay(kind, src) {
+    if (activeOverlay) return;
+    activeOverlay = kind;
+    const overlay = kind === "full" ? fullOverlay : vibeOverlay;
+    const frame = kind === "full" ? fullFrame : vibeFrame;
+    const minLeadMs = kind === "vibe" ? 140 : 180;
+    const openedAt = performance.now();
+
+    // 1. 뒤쪽 Feed 에셋들이 하나둘씩 무작위로 흐려지며 뒤로 물러남
+    playFeedDepthTransition(true);
+
+    // 2. iframe 로드가 완료된 뒤에만 부드럽게 노출해 초기 깨짐(FOUC) 방지
+    overlay.hidden = false;
+    frame.onload = () => {
+      if (activeOverlay !== kind) return;
+      const remain = Math.max(0, minLeadMs - (performance.now() - openedAt));
+      window.setTimeout(() => {
+        if (activeOverlay === kind) {
+          requestAnimationFrame(() => {
+            if (activeOverlay === kind) overlay.classList.add("is-open");
+          });
+        }
+      }, remain);
+    };
+    frame.src = src;
+  }
+
+  function closeOverlay(kind) {
+    if (activeOverlay !== kind) return;
+    const overlay = kind === "full" ? fullOverlay : vibeOverlay;
+    const frame = kind === "full" ? fullFrame : vibeFrame;
+    overlay.classList.remove("is-open");
+    playFeedDepthTransition(false);
+    window.setTimeout(() => {
+      overlay.hidden = true;
+      frame.src = "about:blank";
+      activeOverlay = null;
+    }, 460);
+  }
+
+  flow.addEventListener("enter-full", e => {
+    const spotId = cardToSpotlightId(e.detail?.card);
+    openOverlay("full", `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`);
+  });
+
+  window.addEventListener("message", e => {
+    const msg = e.data;
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "spotial-exit-full") {
+      closeOverlay("full");
+      flow.setExpanded(true, true);
+    } else if (msg.type === "spotial-vibe-close") {
+      closeOverlay("vibe");
+    } else if (msg.type === "spotial-vibe-match") {
+      closeOverlay("vibe");
+      const targetId = String(msg.cardId || "").toLowerCase();
+      const vibeKeyword = {
+        gq_01: "pizza",
+        gq_02: "bondi",
+        gq_03: "harbour",
+        gq_04: "harbour",
+        gq_05: "jordan",
+        gq_06: "harbour",
+        gq_07: "bondi",
+        gq_08: "bondi"
+      }[targetId];
+      const idx = flow.cards.findIndex(c => {
+        const t = (c.title + " " + c.id).toLowerCase();
+        if (vibeKeyword) return t.includes(vibeKeyword);
+        if (targetId.includes("bondi")) return t.includes("bondi");
+        if (targetId.includes("harbour")) return t.includes("harbour");
+        if (targetId.includes("pizza") || targetId.includes("jordan") || targetId.includes("eat")) return t.includes("pizza") || t.includes("jordan");
+        return false;
+      });
+      if (idx >= 0) flow.scrollToCard(idx);
+    }
+  });
+
+  voice.addEventListener("click", () => {
+    hideResults();
+    openOverlay("vibe", "full-app/dist/index.html#/vibe");
+  });
+
+  // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복
+  const bootCurtain = document.getElementById("boot-curtain");
+  if (bootCurtain) {
+    Promise.allSettled([document.fonts.ready]).then(() => {
+      window.setTimeout(() => {
+        requestAnimationFrame(() => {
+          bootCurtain.classList.add("is-ready");
+          window.setTimeout(() => bootCurtain.remove(), 380);
+        });
+      }, 240);
+    });
+  }
+})();

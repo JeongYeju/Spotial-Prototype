@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Spotial">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Spotial Feed</title>
+  <link rel="stylesheet" href="context-asset/context.css">
+  <link rel="stylesheet" href="card-asset/card.css">
+  <link rel="stylesheet" href="card-unit-asset/spotial-card.css">
+  <link rel="stylesheet" href="feed.css">
+  <script defer src="context-asset/context.js"></script>
+  <script defer src="card-unit-asset/spotial-card.js"></script>
+  <script defer src="card-asset/card.js"></script>
+  <script defer src="feed.js"></script>
+</head>
+<body>
+  <main class="phone" aria-label="Spotial Feed">
+    <h1><strong>spotial</strong> suggest</h1>
+    <img class="edge" src="feed-assets/edge.svg" alt="">
+    <spotial-context></spotial-context>
+    <section id="deck" aria-label="Suggested cards" tabindex="0"></section>
+    <img class="floor" src="feed-assets/floor.svg" alt="">
+    <section class="results" hidden><button class="dismiss" aria-label="Close results">×</button><p role="status"></p><div class="matches"></div></section>
+    <form class="ask" role="search">
+      <input type="search" aria-label="Ask Spotial about your saved cards" placeholder="Ask Spotial anything…" autocomplete="off">
+      <button type="submit" aria-label="Search saved cards" hidden>↑</button>
+      <button type="button" class="voice" aria-label="Voice input"><img src="feed-assets/voice.svg" alt=""></button>
+    </form>
+    <div id="full-overlay" class="stage-overlay" hidden aria-label="Spotlight Full">
+      <iframe id="full-frame" title="Spotlight Full" allow="microphone"></iframe>
+    </div>
+    <div id="vibe-overlay" class="stage-overlay" hidden aria-label="VibeTalk Voice">
+      <iframe id="vibe-frame" title="VibeTalk Voice" allow="microphone"></iframe>
+    </div>
+    <div id="boot-curtain" class="boot-curtain" aria-hidden="true"></div>
+  </main>
+</body>
+</html>

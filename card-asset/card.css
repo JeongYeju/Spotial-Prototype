@@ -1,0 +1,841 @@
+@font-face {
+  font-family: SpotialFamiljen;
+  src: url("../Font/Familjen_Grotesk/FamiljenGrotesk-VariableFont_wght.ttf");
+  font-weight: 400 700;
+}
+@font-face {
+  font-family: SpotialSyncopate;
+  src: url("../Font/Syncopate/Syncopate-Bold.ttf");
+  font-weight: 700;
+}
+@font-face {
+  font-family: SpotialInter;
+  src: url("../Font/Inter/Inter-VariableFont_opsz,wght.ttf");
+  font-weight: 400 700;
+}
+
+spotial-card-feed {
+  display: block;
+  position: relative;
+  width: 440px;
+  max-width: 100%;
+  height: 820px;
+  margin: 0 auto;
+  color: #fff;
+  font-family: SpotialFamiljen, SpotialInter, "Malgun Gothic", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  isolation: isolate;
+  --sp-card-w: 384px;
+  --sp-card-h-feed: 406px;
+  --sp-card-h-summary: 610px;
+  --sp-card-r: 54px;
+  --sp-pad-x: 28px;
+}
+
+spotial-card-feed *,
+spotial-card-feed *::before,
+spotial-card-feed *::after {
+  box-sizing: border-box;
+}
+
+spotial-card-feed .scf-viewport {
+  position: relative;
+  width: 440px;
+  height: 820px;
+  overflow: hidden;
+  background: #000000;
+  cursor: grab;
+  touch-action: none;
+}
+
+spotial-card-feed .scf-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+/* 상단 블랙 페이드 마스크 (3d.html 참조) */
+spotial-card-feed .scf-top-fade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 30px;
+  pointer-events: none;
+  z-index: 42;
+  background: linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* 하단 순수 블랙 심리스 페이드 비네트 (4번 카드가 검정으로 완전히 녹아 사라지게 함) */
+spotial-card-feed .scf-bottom-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150px;
+  pointer-events: none;
+  z-index: 45;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.52) 48%,
+    rgba(0, 0, 0, 0.94) 84%,
+    #000000 100%
+  );
+  transition: opacity 0.25s ease;
+}
+
+spotial-card-feed .scf-stack {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+  각 카드의 개별 3D 원근 래퍼 (3d.html 핵심 구조):
+  perspective-origin: 50% 0% (상단 중앙)을 개별 부여해
+  모든 대기열 카드(2, 3, 4번)가 동일한 상단 너비의 평행 아코디언 루버로 정렬됨
+*/
+spotial-card-feed .scf-card-wrap {
+  position: absolute;
+  left: var(--sp-pad-x);
+  width: var(--sp-card-w);
+  top: 0;
+  height: var(--sp-card-h-feed);
+  perspective-origin: 50% 0%;
+  overflow: visible;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* =====================================================================
+   카드 사이 2D 평면 Progressive Background Blur (0px -> 20px+)
+   - 회전 없는 2D 평면이라 모든 브라우저에서 backdrop-filter 100% 동작
+   - 각 대기 카드 바로 앞(z = cardZ + 1)에 끼워져 좌·우 외곽선까지 바깥으로 번짐
+   ===================================================================== */
+spotial-card-feed .scf-plb-group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 0%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+spotial-card-feed .scf-plb-shape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 140px;
+  border-radius: 54px 54px 12px 12px;
+  pointer-events: none;
+  will-change: background, height, border-radius;
+}
+
+spotial-card-feed .scf-plb-rim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 60px;
+  border-radius: 54px 54px 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* 각 카드 사이에 끼워지는 2D 평면 Background Blur 시트 (z = cardZ + 1) */
+spotial-card-feed .scf-bgblur-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 440px;
+  height: 200px;
+  pointer-events: none;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+
+spotial-card-feed .scf-bgblur-step {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: backdrop-filter;
+}
+
+/* 실제 회전 및 역원근 클리핑이 적용되는 카드 본체 */
+spotial-card-feed .scf-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--sp-card-r);
+  overflow: hidden;
+  isolation: isolate;
+  transform-origin: 50% 0%;
+  will-change: transform, clip-path;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: auto;
+  background: #000;
+}
+
+/* 채도(filter: saturate)가 적용되는 내부 콘텐츠 레이어 — pblur-stack의 형제 요소! */
+spotial-card-feed .scf-card-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: filter;
+}
+
+/* Asset-based GUI layers (PNG / SVG) */
+spotial-card-feed .scf-asset-layer {
+  position: absolute;
+  inset: 0;
+  width: 384px;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+spotial-card-feed .scf-asset-layer img {
+  display: block;
+  width: 384px;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+spotial-card-feed .scf-asset-collapsed {
+  height: 406px;
+}
+
+spotial-card-feed .scf-asset-expanded {
+  height: 610px;
+}
+
+/* Dynamic / live-themed Spotial Card GUI */
+spotial-card-feed .scf-live-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+spotial-card-feed .scf-live-bg-radial {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    151% 77% at 51.5% 81.5%,
+    color-mix(in srgb, var(--card-theme, #e3361c) 60%, transparent) 0%,
+    #baff71 100%
+  );
+}
+
+spotial-card-feed .scf-live-inner-panel {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: calc(67px + var(--expand, 0) * 45px);
+  bottom: 18px;
+  border-radius: 48px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    color-mix(in srgb, var(--card-theme, #e3361c) 85%, transparent) 100%
+  );
+  filter: blur(22px);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+spotial-card-feed .scf-live-inner-solid {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: calc(67px + var(--expand, 0) * 45px);
+  bottom: 18px;
+  border-radius: 48px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.25) 0%,
+    color-mix(in srgb, var(--card-theme, #e3361c) 90%, transparent) 100%
+  );
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.45) 45%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.45) 45%, #000 100%);
+  pointer-events: none;
+}
+
+spotial-card-feed .scf-live-header {
+  position: relative;
+  z-index: 2;
+  padding: 36px 24px 0;
+}
+
+spotial-card-feed .scf-live-title {
+  margin: 0;
+  color: #222;
+  font-family: SpotialFamiljen, sans-serif;
+  font-weight: 700;
+  font-size: calc(36px - var(--expand, 0) * 2px);
+  line-height: 0.96;
+  letter-spacing: -0.036em;
+  mix-blend-mode: multiply;
+  white-space: pre-line;
+}
+
+spotial-card-feed .scf-live-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: calc(16px - var(--expand, 0) * 4px);
+}
+
+spotial-card-feed .scf-chip-source {
+  display: inline-flex;
+  align-items: center;
+  height: calc(35px - var(--expand, 0) * 10px);
+  padding: 0 calc(15px - var(--expand, 0) * 4px);
+  border-radius: 999px;
+  border: 1.4px solid #555;
+  color: #555;
+  font-weight: 600;
+  font-size: calc(18px - var(--expand, 0) * 4px);
+  letter-spacing: -0.03em;
+  mix-blend-mode: multiply;
+}
+
+spotial-card-feed .scf-chip-intent {
+  display: inline-flex;
+  align-items: center;
+  height: calc(36px - var(--expand, 0) * 10px);
+  padding: 0 calc(14px - var(--expand, 0) * 4px);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.1);
+  color: #ceff5b;
+  font-weight: 700;
+  font-size: calc(18px - var(--expand, 0) * 4px);
+  letter-spacing: -0.03em;
+}
+
+spotial-card-feed .scf-live-media {
+  position: relative;
+  z-index: 2;
+  height: 140px;
+  margin: calc(16px - var(--expand, 0) * 2px) 18px 0;
+}
+
+spotial-card-feed .scf-media-item {
+  position: absolute;
+  top: 0;
+  height: 140px;
+  border-radius: 70px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 70%), #2b2d30;
+  border: 3px solid #fff;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.65);
+  font: 500 13px/1.2 SpotialInter, sans-serif;
+  text-align: center;
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+spotial-card-feed .scf-media-item[data-idx="0"] {
+  left: 0;
+  width: 140px;
+}
+
+spotial-card-feed .scf-media-item[data-idx="1"] {
+  left: 67px;
+  width: 140px;
+}
+
+spotial-card-feed .scf-media-item[data-idx="2"] {
+  left: 133px;
+  width: calc(215px - var(--expand, 0) * 75px);
+}
+
+spotial-card-feed .scf-media-item[data-idx="3"] {
+  left: 208px;
+  width: 140px;
+  opacity: var(--expand, 0);
+  transform: scale(calc(0.84 + var(--expand, 0) * 0.16));
+}
+
+spotial-card-feed .scf-media-plus {
+  position: absolute;
+  right: -2px;
+  bottom: -6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(206, 255, 91, 0.35), #ceff5b);
+  color: #000;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: var(--expand, 0);
+  transform: scale(calc(0.6 + var(--expand, 0) * 0.4));
+}
+
+/* Feed summary text (visible when collapsed) */
+spotial-card-feed .scf-live-summary {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 326px;
+  z-index: 2;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  opacity: calc(1 - clamp(0, var(--expand, 0) * 2.4, 1));
+  transform: translateY(calc(var(--expand, 0) * 14px));
+  pointer-events: none;
+}
+
+spotial-card-feed .scf-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 11px 3px;
+  margin: 0 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  vertical-align: baseline;
+}
+
+spotial-card-feed .scf-inline-pill.sync {
+  font-family: SpotialSyncopate, sans-serif;
+  font-size: 12px;
+  letter-spacing: -0.03em;
+}
+
+/* Summary 2x3 widgets (visible when expanded) */
+spotial-card-feed .scf-live-widgets {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 260px;
+  bottom: 18px;
+  z-index: 2;
+  opacity: clamp(0, calc((var(--expand, 0) - 0.18) * 1.35), 1);
+  transform: translateY(calc((1 - var(--expand, 0)) * 22px));
+  pointer-events: none;
+}
+
+spotial-card-feed .scf-widget-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 92px 92px 88px;
+  gap: 0;
+}
+
+spotial-card-feed .scf-bubble {
+  border-radius: 46px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.36));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+}
+
+spotial-card-feed .scf-bubble.distance {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  background: rgba(238, 255, 221, 0.36);
+  border: 3px solid #ceff5b;
+  font-family: SpotialSyncopate, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+spotial-card-feed .scf-bubble.action {
+  border: 2px solid #ceff5b;
+  align-items: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+spotial-card-feed .scf-bubble-title {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+spotial-card-feed .scf-bubble-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+spotial-card-feed .scf-bubble-time {
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+spotial-card-feed .scf-bubble-time strong {
+  font-family: SpotialSyncopate, sans-serif;
+  font-size: 13px;
+  color: #fff;
+  margin-left: 4px;
+}
+
+spotial-card-feed .scf-bubble.photo {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  border-radius: 46px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)), #2b2d30;
+  align-items: center;
+  justify-content: center;
+  font: 500 13px/1.2 SpotialInter, sans-serif;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+spotial-card-feed .scf-summary-footer {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+}
+
+spotial-card-feed .scf-footer-btn {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.25s ease, background 0.2s ease;
+}
+
+spotial-card-feed .scf-footer-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+spotial-card-feed .scf-footer-btn.spinning svg {
+  animation: scf-spin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes scf-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Interactive hotspots for PNG/SVG expanded bottom icons */
+spotial-card-feed .scf-asset-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 74px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px 12px;
+  pointer-events: none;
+}
+
+spotial-card-feed .scf-asset-actions button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+spotial-card-feed .scf-asset-actions button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: scale(1.06);
+}
+
+/* =====================================================================
+   6단 스텝 Progressive Blur + 하단 순수 블랙 페이드아웃 + Dim + Rim
+   (카드 에셋 레퍼런스/3d.html 정확한 구현)
+   ===================================================================== */
+spotial-card-feed .scf-pblur-stack {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 18;
+  overflow: hidden;
+  will-change: opacity;
+}
+
+spotial-card-feed .scf-pblur-layer {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  will-change: backdrop-filter;
+}
+
+spotial-card-feed .scf-bottom-fade {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 22;
+  will-change: opacity;
+}
+
+/* 그라디언트 분해(Grain / Stipple Dispersion) 레이어 — VIBE / Vitrium Opus 레퍼런스 */
+spotial-card-feed .scf-grain-disperse {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 23;
+  opacity: 0;
+  will-change: opacity, mask-image;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.15'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.95'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.1' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 3.2 -1.2'/%3E%3C/filter%3E%3Crect width='110' height='110' filter='url(%23d)' opacity='0.92'/%3E%3C/svg%3E");
+  background-size: 160px 160px, 110px 110px;
+  background-repeat: repeat;
+  mix-blend-mode: overlay;
+}
+
+spotial-card-feed .scf-grain-stipple {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 23;
+  opacity: 0;
+  will-change: opacity, mask-image;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.85' numOctaves='3' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.03  0 0 0 0 0.03  0 0 0 0 0.04  0 0 0 3.6 -1.35'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23s)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+}
+
+/* 대기 카드(2·3·4번) 전용 심리스 모노크롬 블러 슬랫 — 헤더 없이 원근감에 따라 부드럽게 어두워지며 사라짐 */
+spotial-card-feed .scf-wait-slat {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  background:
+    radial-gradient(125% 42% at 50% 0%, rgba(255, 255, 255, 0.56) 0%, rgba(195, 198, 202, 0.34) 24%, rgba(72, 74, 78, 0.14) 52%, rgba(0, 0, 0, 0) 82%),
+    linear-gradient(to bottom, rgba(168, 170, 174, 0.58) 0%, rgba(86, 88, 92, 0.38) 26%, rgba(22, 23, 25, 0.82) 58%, #000000 88%, #000000 100%);
+  will-change: opacity, filter;
+}
+
+spotial-card-feed .scf-depth-dim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000000;
+  pointer-events: none;
+  z-index: 24;
+  opacity: 0;
+  will-change: opacity;
+}
+
+spotial-card-feed .scf-slat-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 26;
+  opacity: 0;
+  will-change: opacity;
+  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.32);
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 10%,
+    rgba(255, 255, 255, 0) 24%
+  );
+}
+
+/* 편집 중인 슬롯 하이라이트 인디케이터 (3d.html 참조) */
+spotial-card-feed .scf-slot-indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  box-shadow: inset 0 0 0 2px rgba(190, 242, 100, 0.85);
+}
+
+spotial-card-feed .scf-slot-pill {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgba(9, 9, 11, 0.84);
+  border: 1px solid rgba(190, 242, 100, 0.65);
+  color: #d9f99d;
+  font: 700 10.5px/1.2 SpotialInter, monospace;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Concentric Perimeter Handle SVG Layer */
+spotial-card-feed .scf-handle-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 440px;
+  height: 820px;
+  pointer-events: none;
+  z-index: 48;
+  overflow: visible;
+}
+
+spotial-card-feed .scf-handle-track {
+  fill: none;
+  stroke: rgba(206, 255, 91, 0.28);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+spotial-card-feed[data-slot-highlight="true"] .scf-handle-track {
+  opacity: 1;
+}
+
+spotial-card-feed .scf-handle-glow {
+  fill: none;
+  stroke: rgba(206, 255, 91, 0.45);
+  stroke-linecap: round;
+  filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+spotial-card-feed[data-dragging-handle="true"] .scf-handle-glow {
+  opacity: 0.85;
+}
+
+spotial-card-feed .scf-handle-path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.18s ease;
+}
+
+spotial-card-feed[data-dragging-handle="true"] .scf-handle-path {
+  stroke: #f3ffdb;
+}
+
+/* Interactive grab targets tracking each handle's exact midpoint */
+spotial-card-feed .scf-handle-hit {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: grab;
+  z-index: 52;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+spotial-card-feed .scf-handle-hit::after {
+  content: "";
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(206, 255, 91, 0.22), transparent 72%);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+spotial-card-feed .scf-handle-hit:hover::after,
+spotial-card-feed .scf-handle-hit:focus-visible::after,
+spotial-card-feed[data-dragging-handle="true"] .scf-handle-hit::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+spotial-card-feed .scf-handle-hit:active {
+  cursor: grabbing;
+}
+
+spotial-card-feed .scf-handle-hit:focus-visible {
+  outline: 2px solid #ceff5b;
+  outline-offset: 2px;
+}
+
+/* Gesture feedback indicator */
+spotial-card-feed .scf-gesture-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(8px);
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(20, 22, 19, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.92);
+  font: 500 12px/1.2 SpotialFamiljen, "Malgun Gothic", sans-serif;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  z-index: 56;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+spotial-card-feed .scf-gesture-pill[data-visible="true"] {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+spotial-card-feed .scf-live-region {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,1885 @@
+/* 좌표와 크기는 440폭 피그마 단위(--u). 색은 theme.ts의 변수만 쓴다. */
+.sf {
+  --u: calc(min(100vw, var(--app-max)) / 440);
+  /* fixed로 두지 않는다. iOS 26은 불투명한 fixed 층을 키보드 윗선에서 잘라, 키보드 뒤가 검게 끊긴다. */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(440 * var(--u));
+  translate: -50% 0;
+  overflow: hidden;
+  background: var(--sf-background);
+  color: var(--sf-text);
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  letter-spacing: -0.02em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sf p,
+.sf h1,
+.sf ul,
+.sf dl,
+.sf dd {
+  margin: 0;
+  padding: 0;
+}
+
+.sf button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-num {
+  font-family: 'Syncopate', 'Familjen Grotesk', sans-serif;
+}
+
+.sf-nowrap {
+  white-space: nowrap;
+}
+
+/* Figma의 "vertical trim: cap height". 글자 상자를 대문자 높이에 맞춘다. */
+.sf-cap {
+  line-height: normal;
+  text-box: trim-both cap alphabetic;
+}
+
+.sf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sf-content {
+  position: relative;
+}
+
+/* --- 이미지 --- */
+
+.sf-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Figma의 이미지 자리표시 */
+.sf-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgb(255 255 255 / 10%), transparent), var(--sf-placeholder);
+}
+
+.sf-photo-empty em {
+  padding: 0 calc(10 * var(--u));
+  color: var(--sf-text);
+  font-family: 'Pretendard Variable', 'Familjen Grotesk', sans-serif;
+  font-size: calc(14 * var(--u));
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-align: center;
+  opacity: 0.6;
+}
+
+/* --- 대표 이미지와 제목 --- */
+
+.sf-hero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(275.3 * var(--u));
+  overflow: hidden;
+  will-change: filter;
+  animation: sf-hero 500ms ease-out both;
+}
+
+.sf-hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--sf-background) 7.4%, transparent);
+}
+
+/* Source View(11:1424)는 짙어지는 지점이 조금 높다. */
+.sf-source .sf-hero-shade {
+  background: linear-gradient(to top, var(--sf-background) 7.787%, transparent);
+}
+
+/* 가장자리에 사진이 실선처럼 비치지 않게 1px 줄인다. */
+.sf-hero .sf-photo {
+  height: calc(100% - 1px);
+}
+
+@keyframes sf-hero {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+
+/* 1:2593: x24, 아래 끝 y198, Bold 32 / 행간 100% / 자간 -2% */
+.sf h1.sf-heading {
+  position: absolute;
+  left: calc(24 * var(--u));
+  right: calc(16 * var(--u));
+  top: calc(102 * var(--u));
+  height: calc(96 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 calc(32 * var(--u)) rgb(0 0 0 / 16%);
+}
+
+/* 상단 이미지 탭 영역(그리드 시작 전까지) */
+.sf .sf-hero-hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(210 * var(--u));
+}
+
+/* --- 타일 --- */
+
+.sf-cell {
+  position: absolute;
+  animation: sf-enter 450ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both;
+  transition: scale 120ms ease-out;
+}
+
+.sf-cell:not(.sf-cell-summary):active {
+  scale: 0.97;
+}
+
+@keyframes sf-enter {
+  from {
+    opacity: 0;
+    translate: 0 calc(16 * var(--u));
+  }
+}
+
+.sf-clip,
+.sf-widget {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sf .sf-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: calc(54 * var(--u));
+}
+
+/* 공통 테마 필드(field.ts)를 타일 좌표만큼 밀어 보여 준다.
+   글 위젯(노트, 지도, 글)의 바탕은 이것뿐이다. 저장 이미지는 영상, 이미지 위젯과 상단 이미지에만 넣는다. */
+.sf-gradient {
+  background-color: var(--sf-background);
+  background-image: var(--sf-field-image);
+  background-repeat: no-repeat;
+  /* --grow-x, --grow-y: 타일이 모핑으로 커진 배율(sourceMorph.ts). 잘라 낸 조각이 상자를 따라 늘어난다. */
+  background-size: calc(412 * var(--u) * var(--grow-x, 1)) calc(1100 * var(--u) * var(--grow-y, 1)); /* field.ts의 CANVAS */
+  background-position: calc(var(--x) * var(--grow-x, 1)) calc(var(--y) * var(--grow-y, 1));
+}
+
+/* 지도 그림은 그라디언트 위에 옅게 얹는다. */
+.sf-map-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+/* 위 흰색 40% → 32.4% 지점에서 사라짐 */
+.sf-article-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 255 255 / 40%), rgb(255 255 255 / 0%) 32.4%);
+}
+
+/* --- 칩: x18, 높이 40, 안쪽 13·16·15, Medium 18 / 자간 -4% --- */
+
+.sf-chip {
+  position: absolute;
+  z-index: 1;
+  left: calc(18 * var(--u));
+  top: calc(30 * var(--u));
+  height: calc(40 * var(--u));
+  display: flex;
+  align-items: center;
+  padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(15 * var(--u));
+  border-radius: calc(20 * var(--u));
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.sf-chip-dark,
+.sf-chip-glass {
+  color: var(--sf-text);
+  -webkit-backdrop-filter: blur(calc(2.25 * var(--u)));
+  backdrop-filter: blur(calc(2.25 * var(--u)));
+}
+
+.sf-chip-dark {
+  background: var(--sf-chip);
+}
+
+.sf-chip-glass {
+  background: var(--sf-glass);
+}
+
+.sf-note .sf-chip {
+  top: calc(25.89 * var(--u));
+}
+
+/* 선(1.4)의 가운데가 130×40의 가장자리에 오도록 0.7씩 넓힌다. */
+.sf-shadowing .sf-chip {
+  left: calc(17.3 * var(--u));
+  top: calc(139.19 * var(--u));
+  height: calc(41.4 * var(--u));
+  padding-left: calc(13.3 * var(--u));
+  padding-right: calc(13.3 * var(--u));
+  border: calc(1.4 * var(--u)) solid var(--sf-ink);
+  border-radius: calc(20.7 * var(--u));
+  color: var(--sf-ink);
+  font-weight: 700;
+}
+
+/* --- 묶음 점: 5×5, 간격 2, 오른쪽 끝 x182 --- */
+
+.sf-dots {
+  position: absolute;
+  z-index: 1;
+  right: calc(18 * var(--u));
+  top: calc(47.5 * var(--u));
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+
+.sf-dots i {
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: var(--sf-text);
+  opacity: 0.4;
+}
+
+.sf-dots i[data-on] {
+  opacity: 1;
+}
+
+.sf-gallery-dots i {
+  transition: opacity 180ms ease-out;
+}
+
+.sf-dots-dark i {
+  background: rgb(0 0 0 / 30%);
+}
+
+.sf-dots-dark i[data-on] {
+  background: var(--sf-dot);
+}
+
+.sf-cell[data-type='note'] .sf-dots {
+  top: calc(43.4 * var(--u));
+}
+
+.sf-cell[data-type='shadowing'] .sf-dots {
+  right: calc(17.6 * var(--u));
+  top: calc(156.89 * var(--u));
+}
+
+.sf-cell[data-type='image'] .sf-dots {
+  top: calc(227.5 * var(--u));
+}
+
+/* --- 글: Bold 18 / 행간 100% / 자간 -4%, y78에서 시작 --- */
+
+.sf-copy {
+  position: absolute;
+  z-index: 1;
+  left: calc(22 * var(--u));
+  width: calc(160 * var(--u));
+  top: calc(78 * var(--u));
+}
+
+.sf-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: calc(18 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+/* 설명: Medium 14 / 행간 120% / 자간 -4% / 60% */
+.sf-meta {
+  font-size: calc(14 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  opacity: 0.6;
+}
+
+/* 설명은 y142. 제목이 세 줄이어도 겹치지 않게 최소 높이로 자리를 잡는다. */
+.sf-article-copy {
+  width: calc(163 * var(--u));
+}
+
+.sf-article-copy .sf-title {
+  width: calc(160 * var(--u));
+  min-height: calc(54 * var(--u));
+  margin-bottom: calc(10 * var(--u)) !important;
+}
+
+.sf-article-copy .sf-meta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* 맨 윗줄은 필드가 라임이라 어두운 글씨를 쓴다(Figma에는 없는 배치). */
+.sf-cell[data-top] .sf-map,
+.sf-cell[data-top] .sf-article {
+  color: var(--sf-chip);
+}
+
+/* 노트: 인용 y78 (Medium 18 / 125% / -3%), 출처 y132 (13 / 자간 0) */
+.sf-note-body {
+  position: absolute;
+  left: calc(20 * var(--u));
+  width: calc(160 * var(--u));
+  top: calc(78 * var(--u));
+}
+
+.sf-note-quote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* 두 줄을 넘으면 …으로 끝낸다 */
+  min-height: calc(45 * var(--u));
+  margin-bottom: calc(9 * var(--u)) !important;
+  color: var(--sf-quote);
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.sf-note-from {
+  color: var(--sf-quote-soft);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  line-height: normal;
+  letter-spacing: 0;
+}
+
+/* --- 영상 카드 72:1166 --- */
+
+.sf-video {
+  background: linear-gradient(var(--sf-media-top), var(--sf-media-bottom));
+}
+
+/* 영상 카드의 그림과 그늘은 카드(200×252)에 대한 비율로 둔다. 모핑으로 카드가 커져도 함께 늘어나 경계가 생기지 않는다. */
+.sf-video-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% * 219 / 252);
+}
+
+/* 63%까지 선명, 93%에서 흐림 48(표준편차 24). 흐린 사본은 자르지 않아 아래 가장자리가 바탕에 풀린다. */
+.sf-photo.sf-video-sharp {
+  -webkit-mask-image: linear-gradient(#000 63%, transparent 93%);
+  mask-image: linear-gradient(#000 63%, transparent 93%);
+}
+
+/* 흐리면 가장자리가 비치므로, 옆으로 넉넉히 키워 카드 안에는 가장자리가 보이지 않게 한다. */
+.sf-photo.sf-video-soft {
+  left: calc(-48 * var(--u));
+  width: calc(100% + 96 * var(--u));
+  max-width: none;
+  filter: blur(calc(24 * var(--u)));
+}
+
+.sf-video-shade {
+  position: absolute;
+  left: calc(-0.2 * var(--u));
+  right: calc(0.2 * var(--u));
+  top: calc(100% * 111 / 252);
+  bottom: 0;
+  /* 200×141에서 너비 270·높이 108의 타원, 중심 (97, 8.6) */
+  background: radial-gradient(135% 76.6% at 48.5% 6.1%, var(--sf-media-tint), var(--sf-media-top));
+  /* 위는 크게 풀고, 아래도 바닥까지 길게 풀어 띠의 경계 없이 카드의 바탕색이 비치게 한다. */
+  -webkit-mask-image: linear-gradient(transparent, #000 36%, #000 56%, rgb(0 0 0 / 55%) 78%, transparent);
+  mask-image: linear-gradient(transparent, #000 36%, #000 56%, rgb(0 0 0 / 55%) 78%, transparent);
+}
+
+/* 제목 y132, 출처 y154. 제목이 두 줄이면 위로 자란다. */
+.sf-video-copy {
+  position: absolute;
+  z-index: 1;
+  left: calc(22 * var(--u));
+  width: calc(150 * var(--u));
+  bottom: calc(81 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+}
+
+.sf-video-copy .sf-title {
+  -webkit-line-clamp: 2;
+}
+
+.sf-play {
+  position: absolute;
+  z-index: 1;
+  left: calc(18 * var(--u));
+  top: calc(183 * var(--u));
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+/* --- 시간 목록 11:1482: x22·y30, 줄 높이 20, 간격 2, 폭 157.65 --- */
+
+.sf-shadowing {
+  background: var(--sf-accent);
+}
+
+.sf-shadowing dl {
+  position: absolute;
+  left: calc(22 * var(--u));
+  width: calc(157.65 * var(--u));
+  top: calc(30 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+
+.sf-row {
+  height: calc(20 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+}
+
+.sf-row-stacked {
+  height: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.sf-row-stacked + .sf-row-stacked {
+  margin-top: calc(6 * var(--u));
+}
+
+.sf-row dt {
+  min-width: 0; /* 긴 항목은 …으로 끝낸다 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sf-accent-ink);
+  font-size: calc(18 * var(--u));
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.sf-row dd {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--sf-accent-ink-soft);
+  font-size: calc(14 * var(--u));
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sf-row-stacked dd {
+  font-weight: 500;
+}
+
+.sf-row:not(.sf-row-stacked) dd {
+  flex: none;
+}
+
+/* 체크리스트: 값 대신 동그라미. 끝낸 일은 채우고 표시한다. 긴 항목이 보이게 글을 조금 줄인다. */
+.sf-row[data-done] {
+  align-items: center;
+}
+
+.sf-row[data-done] dt {
+  font-size: calc(16 * var(--u));
+  line-height: 1.25;
+}
+
+.sf-row dd.sf-check {
+  position: relative;
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--sf-accent-ink);
+  border-radius: 50%;
+}
+
+.sf-row[data-done='true'] dd.sf-check {
+  background: var(--sf-accent-ink);
+}
+
+.sf-row[data-done='true'] dd.sf-check::after {
+  content: '';
+  position: absolute;
+  left: 32%;
+  top: 14%;
+  width: 24%;
+  height: 50%;
+  border: solid var(--sf-accent);
+  border-width: 0 calc(1.5 * var(--u)) calc(1.5 * var(--u)) 0;
+  rotate: 45deg;
+}
+
+/* 문장 카드(30:361): 인용 18, 출처 13. 아래의 칩 위에서 끝난다. */
+.sf-quote,
+.sf-fact {
+  position: absolute;
+  left: calc(21 * var(--u));
+  top: calc(28 * var(--u));
+  width: calc(160 * var(--u));
+}
+
+.sf-shadowing p {
+  margin: 0;
+}
+
+.sf-quote-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin-bottom: calc(8 * var(--u)) !important;
+  color: var(--sf-chip);
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.sf-quote-by {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--sf-accent-ink-soft);
+  font-size: calc(13 * var(--u));
+  line-height: 1.25;
+}
+
+/* 값 하나: 이름, 크게 적은 값, 어디의 값인지 */
+.sf-fact-label {
+  color: var(--sf-accent-ink);
+  font-size: calc(18 * var(--u));
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.sf-fact-label span {
+  color: var(--sf-accent-ink-soft);
+  font-weight: 500;
+}
+
+.sf-fact-value {
+  margin: calc(14 * var(--u)) 0 calc(10 * var(--u)) !important;
+  color: var(--sf-accent-ink);
+  font-size: calc(34 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sf-fact-place {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--sf-accent-ink-soft);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* --- 이미지 청크 1:2880 --- */
+
+.sf-image {
+  background:
+    radial-gradient(
+      calc(303 * var(--u)) calc(217 * var(--u)) at calc(103 * var(--u)) calc(230 * var(--u)),
+      color-mix(in srgb, var(--sf-theme) 9%, transparent),
+      color-mix(in srgb, var(--sf-lime) 22%, transparent)
+    ),
+    linear-gradient(rgb(255 255 255 / 70%), color-mix(in srgb, var(--sf-theme) 70%, transparent)),
+    var(--sf-background);
+}
+
+/* 타일(200×282) 안의 188×269. 가장자리에서 잰 자리로 두어 모핑 중에도 타일을 채운다. */
+.sf-image-card {
+  position: absolute;
+  left: calc(6 * var(--u));
+  top: calc(7 * var(--u));
+  right: calc(6 * var(--u));
+  bottom: calc(6 * var(--u));
+}
+
+/* 54% 지점부터 바닥까지 흐림 0 → 100 */
+.sf-image-card .sf-photo.sf-image-sharp:not(.sf-photo-empty) {
+  -webkit-mask-image: linear-gradient(#000 54%, transparent);
+  mask-image: linear-gradient(#000 54%, transparent);
+}
+
+.sf-photo.sf-image-soft {
+  filter: blur(calc(25 * var(--u)));
+  -webkit-mask-image: linear-gradient(transparent 54%, #000);
+  mask-image: linear-gradient(transparent 54%, #000);
+}
+
+/* --- 구성 설명 11:1452: 188×54, 간격 5, 안쪽 8·16·9 --- */
+
+.sf-summary {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--u));
+  list-style: none;
+}
+
+.sf-summary li {
+  position: relative;
+  height: calc(54 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(9 * var(--u));
+  border-radius: calc(54 * var(--u));
+  background: var(--sf-ink);
+  font-size: calc(16 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.sf-summary .sf-num {
+  color: var(--sf-accent);
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+}
+
+/* --- 하단: 블러, 핸들, 입력 행 --- */
+
+/* 바닥의 빛(1:2503, BottomGlow.tsx). 스크롤 영역보다 먼저 그려 항상 위젯 뒤에 있다.
+   좌우와 아래가 화면 밖으로 넉넉히 나가 있어, 움직여도 가장자리가 보이지 않는다. */
+.sf-glow {
+  position: absolute;
+  left: calc(-100.41 * var(--u));
+  bottom: calc(-65 * var(--u));
+  width: calc(640.82 * var(--u));
+  height: calc(249.33 * var(--u));
+  background-size: 100% 100%;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: sf-drift 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 좌우로 흐르며 높이가 조금 달라진다. */
+@keyframes sf-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  30% {
+    transform: translate(calc(44 * var(--u)), calc(-6 * var(--u))) scale(1.02, 1.12);
+  }
+  65% {
+    transform: translate(calc(-38 * var(--u)), calc(4 * var(--u))) scale(1.05, 0.92);
+  }
+}
+
+/* 스크롤하면 위쪽이 서서히 어둠에 녹는다(Spotlight (Full)_Scroll 103:189).
+   검정 → 투명, y-7부터 195. 진하기(--fade)는 스크롤에 따라 0에서 1. */
+.sf-top-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-7 * var(--u));
+  height: calc(195 * var(--u));
+  background: linear-gradient(var(--sf-background), transparent);
+  opacity: var(--fade, 0);
+  pointer-events: none;
+}
+
+/* 바닥의 진행형 흐림(BottomBlur.tsx). 위젯 위, 입력 행 아래. 겹칠수록 흐림이 쌓여 아래로 갈수록 강해진다. */
+.sf-blur {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(130 * var(--u));
+  pointer-events: none;
+}
+
+.sf-blur i {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(calc(var(--blur) * var(--u)));
+  backdrop-filter: blur(calc(var(--blur) * var(--u)));
+  -webkit-mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+}
+
+/* y840 안팎까지는 글이 읽히고, 입력 행 둘레(y875~)에서 강하게 흐려진다.
+   시작과 끝은 위 끝에서 잰 길이라, 키보드 뒤까지 늘여도(아래) 흐려지는 자리는 입력창 둘레다. */
+.sf-blur i:nth-child(1) {
+  --blur: 1.5;
+  --from: calc(6.5 * var(--u));
+  --to: calc(28.6 * var(--u));
+}
+
+.sf-blur i:nth-child(2) {
+  --blur: 3;
+  --from: calc(23.4 * var(--u));
+  --to: calc(46.8 * var(--u));
+}
+
+.sf-blur i:nth-child(3) {
+  --blur: 6;
+  --from: calc(41.6 * var(--u));
+  --to: calc(67.6 * var(--u));
+}
+
+.sf-blur i:nth-child(4) {
+  --blur: 10;
+  --from: calc(62.4 * var(--u));
+  --to: calc(98.8 * var(--u));
+}
+
+/* 72:1068: 행 x30·y875, 379×46, 간격 8. Full은 입력창이 317이라 오른쪽 맞춤. */
+/* 화면들이 함께 쓰는 층 */
+.sf-bar {
+  --u: calc(min(100vw, var(--app-max)) / 440);
+  position: fixed;
+  z-index: 6;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(440 * var(--u));
+  translate: -50% 0;
+  color: var(--sf-text);
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sf-input {
+  position: absolute;
+  left: calc(30 * var(--u));
+  bottom: max(calc(35 * var(--u)), calc(env(safe-area-inset-bottom, 0px) + 4px));
+  transition:
+    bottom var(--kb-ms) var(--kb-ease) var(--kb-delay),
+    left var(--kb-ms) var(--kb-ease) var(--kb-delay),
+    width var(--kb-ms) var(--kb-ease) var(--kb-delay);
+  width: calc(379 * var(--u));
+  /* 높이는 입력창을 따른다. 바닥에 붙어 있어 위로 자란다. */
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: calc(8 * var(--u));
+  margin: 0;
+  pointer-events: auto;
+}
+
+.sf-field {
+  position: relative;
+  flex: none;
+  width: calc(317 * var(--u));
+  height: calc(var(--field-height, 46) * var(--u));
+  transition:
+    width var(--morph) cubic-bezier(0.25, 0.75, 0.15, 1),
+    height 250ms cubic-bezier(0.25, 0.75, 0.15, 1);
+  border-radius: calc(22.81 * var(--u));
+  background: var(--sf-field);
+  -webkit-backdrop-filter: blur(calc(6.4 * var(--u)));
+  backdrop-filter: blur(calc(6.4 * var(--u)));
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+/* 여러 줄(135:1286): 왼쪽 17, 오른쪽 14, 행간 140%, 양끝 맞춤 */
+.sf-field textarea,
+.sf-measure {
+  position: absolute;
+  left: calc(16.59 * var(--u));
+  right: calc(14 * var(--u));
+  top: calc(12.5 * var(--u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  line-height: calc(21 * var(--u));
+  letter-spacing: inherit;
+  text-align: justify;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.sf-field textarea {
+  width: calc(100% - 30.59 * var(--u));
+  height: calc(var(--shown, 1) * 21 * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  resize: none;
+  outline: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sf-chip);
+  /* 높이는 바로 바꾼다. 천천히 바꾸면 그동안 윗줄이 밀려 올라간다. */
+  transition: top 250ms cubic-bezier(0.25, 0.75, 0.15, 1);
+}
+
+.sf-field textarea::-webkit-scrollbar {
+  display: none;
+}
+
+/* 두 줄부터는 첫 줄의 대문자 위 끝이 22에 온다(136:1551). */
+.sf-input[data-extended] .sf-field textarea {
+  top: calc(16.75 * var(--u));
+}
+
+.sf-measure {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 두 줄부터는 버튼 위까지 넓어진다(Union 136:1545, 136:1477). 모양은 InputRow.tsx가 clip-path로 자른다. */
+.sf-field-shape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  background: var(--sf-field);
+  -webkit-backdrop-filter: blur(calc(6.4 * var(--u)));
+  backdrop-filter: blur(calc(6.4 * var(--u)));
+  transition: right 250ms cubic-bezier(0.25, 0.75, 0.15, 1);
+}
+
+.sf-input[data-extended] .sf-field-shape {
+  right: calc(-54 * var(--u));
+}
+
+.sf-field[data-shaped] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.sf-field[data-shaped] .sf-field-shape {
+  visibility: visible;
+}
+
+/* 입력창의 스크롤 표시(136:1540). 글이 꺾이는 끝(오른쪽 14)과 입력창의 테두리 사이 가운데에 둔다. */
+.sf-thumb {
+  position: absolute;
+  left: calc(100% - 8 * var(--u));
+  width: calc(2 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: rgb(255 255 255 / 40%);
+  pointer-events: none;
+}
+
+.sf-placeholder {
+  position: absolute;
+  left: calc(16.59 * var(--u));
+  top: calc(17.48 * var(--u));
+  color: var(--sf-field-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sf-input[data-wide] .sf-field {
+  width: calc(325 * var(--u));
+}
+
+/* 입력하는 동안(135:1210)에는 x35~406, 4.5 아래로 옮겨 앉고 그 모서리를 핸들이 감싼다. */
+.sf-input[data-typing] {
+  left: calc(35 * var(--u));
+  width: calc(371 * var(--u));
+  bottom: calc(max(calc(35 * var(--u)), calc(env(safe-area-inset-bottom, 0px) + 4px)) - 4.5 * var(--u));
+}
+
+.sf-input[data-typing] .sf-field {
+  width: calc(317 * var(--u));
+}
+
+/* 키보드 위에서는 아이폰의 입력 보조 막대와 같은 너비(좌우 20pt, keyboard.ts의 KEYBOARD_SIDE)로 넓어지고,
+   막대 바로 위에 앉는다. */
+html[data-keyboard] .sf-input {
+  bottom: calc(var(--keyboard) + 4px);
+}
+
+html[data-keyboard] .sf-input[data-typing] {
+  left: 20px;
+  width: calc(440 * var(--u) - 40px);
+}
+
+html[data-keyboard] .sf-input[data-typing] .sf-field {
+  width: calc(440 * var(--u) - 40px - 54 * var(--u));
+}
+
+/* 키보드가 가린 만큼 스크롤할 자리를 더해, 뒤에 갇힌 타일을 끌어올릴 수 있게 한다.
+   내려갈 때에는 천천히 줄어 스크롤이 튀지 않는다. 자리는 keyboardScroll.ts가 정한다. */
+.sf-scroll {
+  overflow-anchor: none;
+}
+
+.sf-scroll::after {
+  content: '';
+  display: block;
+  height: 0;
+  transition: height var(--kb-ms) var(--kb-ease) var(--kb-delay);
+}
+
+html[data-keyboard] .sf-scroll::after {
+  height: var(--keyboard);
+}
+
+/* 바닥의 흐림과 빛은 입력창과 함께 올라오고, 아래는 키보드 뒤까지 이어진다. */
+.sf-blur {
+  transition: height var(--kb-ms) var(--kb-ease) var(--kb-delay);
+}
+
+.sf-blur i:not(:last-child) {
+  transition: bottom var(--kb-ms) var(--kb-ease) var(--kb-delay);
+}
+
+.sf-glow {
+  transition: bottom var(--kb-ms) var(--kb-ease) var(--kb-delay);
+}
+
+.sf-glow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 1px);
+  height: 0;
+  background: var(--glow-tail) 0 0 / 100% 100%;
+  transition: height var(--kb-ms) var(--kb-ease) var(--kb-delay);
+}
+
+html[data-keyboard] .sf-blur {
+  height: calc(var(--keyboard) + 130 * var(--u));
+}
+
+/* 배경 흐림은 넓을수록 무겁다. 키보드 뒤까지는 마지막 한 겹만 잇고, 나머지는 입력창 둘레에만 둔다. */
+html[data-keyboard] .sf-blur i:not(:last-child) {
+  bottom: var(--keyboard);
+}
+
+html[data-keyboard] .sf-glow {
+  bottom: calc(var(--keyboard) - 65 * var(--u));
+}
+
+/* 빛이 함께 올라가면 그 아래 끝이 키보드 뒤에서 선으로 보인다. 맨 아랫줄을 화면 아래까지 이어 붙인다. */
+html[data-keyboard] .sf-glow::after {
+  height: var(--keyboard);
+}
+
+.sf-input button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  flex: none;
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+  border-radius: 50%;
+  background: var(--sf-button);
+  -webkit-backdrop-filter: blur(calc(6.4 * var(--u)));
+  backdrop-filter: blur(calc(6.4 * var(--u)));
+}
+
+.sf-input img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 아래의 .sf-source보다 우선해야 한다. */
+.sf-source.sf-source-closing {
+  animation: sf-close 280ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes sf-close {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* 카드가 타일로 모핑하는 동안에는 크기를 줄이지 않고 옅어지기만 해, 카드가 타일과 겹쳐 움직인다.
+   너무 천천히 걷히면 아래의 타일들이 어둠에서 켜지는 것처럼 보인다. */
+.sf-source.sf-source-closing.sf-source-morphing {
+  animation: sf-melt 330ms ease-out forwards;
+}
+
+@keyframes sf-melt {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 모핑하는 타일은 다른 타일 위에 놓고, 모서리는 모핑이 자른다(타일 자신의 자르기는 끈다). */
+.sf-cell[data-morphing] {
+  z-index: 2;
+}
+
+.sf-cell[data-morphing] .sf-clip,
+.sf-capture[data-morphing] {
+  clip-path: none !important;
+}
+
+/* --- 원본 소스: Source View의 캡처 카드(x28·y212, 384×610, R54)가 화면 가득 펼쳐진다 --- */
+
+.sf-original {
+  --card: inset(
+    calc(212 * var(--u)) calc(28 * var(--u)) calc(100% - 822 * var(--u)) calc(28 * var(--u)) round calc(54 * var(--u))
+  );
+  z-index: 4;
+  animation: sf-original-open 420ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+.sf-original.sf-original-closing {
+  animation: sf-original-close 420ms cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes sf-original-open {
+  from {
+    clip-path: var(--card);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+
+/* 카드 크기까지 접힌 뒤에 옅어져, 아래의 Source View로 넘어간다. */
+@keyframes sf-original-close {
+  from {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    clip-path: var(--card);
+    opacity: 0;
+  }
+}
+
+.sf-original .sf-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sf .sf-original-none {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  font-size: calc(15 * var(--u));
+  text-align: center;
+  opacity: 0.6;
+}
+
+/* --- 핸들: Full과 Source View 위에 한 쌍(SharedHandles.tsx) --- */
+
+.sf-handles {
+  --u: calc(min(100vw, var(--app-max)) / 440);
+  position: absolute; /* 키보드 윗선에 걸쳐도 잘리지 않게(.sf와 같은 이유) */
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(440 * var(--u));
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.sf-handles stop {
+  stop-color: var(--sf-text);
+}
+
+.sf-handles svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--sf-text);
+  stroke-linecap: round;
+}
+
+.sf-back {
+  position: absolute;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sf-back-top {
+  top: calc(196.5 * var(--u));
+  left: calc(366.5 * var(--u));
+}
+
+.sf-back-bottom {
+  top: calc(775.5 * var(--u));
+  left: calc(13.5 * var(--u));
+}
+
+/* 원본 화면에서는 핸들이 기기 모서리에 있다. */
+.sf-back-top[data-at='original'] {
+  top: 0;
+  right: 0;
+  left: auto;
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
+}
+
+.sf-back-bottom[data-at='original'] {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
+}
+
+/* Full 화면 좌하단 핸들: 입력창(x38, bottom35)과 겹치지 않는 L자 영역으로 Summary 복귀를 받는다. */
+.sf-back-bottom-full {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  width: calc(82 * var(--u));
+  height: calc(82 * var(--u));
+  clip-path: polygon(0 0, 44% 0, 44% 58%, 100% 58%, 100% 100%, 0 100%);
+  z-index: 9;
+  touch-action: none;
+}
+
+.sf-bar {
+  transition: opacity 280ms ease-out;
+}
+
+.sf-bar[data-hidden] {
+  opacity: 0;
+}
+
+.sf-bar[data-hidden] * {
+  pointer-events: none;
+}
+
+/* 바이브토크는 모양을 바꾸지 않고 위에 올리기만 한다. */
+.sf-vibe {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+/* 열릴 때: 테두리의 이너섀도가 바깥에서 먼저 들어오고, 가운데는 비쳐 있다가 마지막에 닫힌다.
+   그사이 아래의 모듈들이 흐려지며 물러난다(vibeTransition.ts). */
+@property --vibe-hole {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -45%;
+}
+
+.sf-vibe .vt {
+  animation: sf-vibe-dim var(--vibe-enter) linear both;
+}
+
+.sf-vibe .vt-glow {
+  -webkit-mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 40%));
+  mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 40%));
+  animation:
+    sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-light var(--vibe-enter) cubic-bezier(0.25, 0.25, 0.6, 1) both;
+}
+
+.sf-vibe .vt-header,
+.sf-vibe .vt-blur {
+  animation: sf-vibe-chrome calc(var(--vibe-enter) * 0.27) ease-out calc(var(--vibe-enter) * 0.115) both;
+}
+
+/* 누르자마자 화면 전체가 가볍게 어두워져(이즈아웃) 시선이 흩어지지 않고, 끝으로 갈수록 바탕색이 된다. */
+@keyframes sf-vibe-dim {
+  0% {
+    background-color: transparent;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
+  }
+  40% {
+    background-color: rgb(17 17 17 / 30%);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  100% {
+    background-color: #111;
+  }
+}
+
+/* 테두리 빛이 어느 순간에도 확 켜지지 않게, 세기는 전체 시간에 걸쳐 고르게 오르고
+   마스크는 빛이 있는 바깥쪽을 천천히 지난다. 빠르게 닫히는 것은 빛이 없는 가운데뿐이다. */
+@keyframes sf-vibe-frame {
+  0% {
+    --vibe-hole: 58%;
+    scale: 1.2;
+  }
+  40% {
+    --vibe-hole: 40%;
+    scale: 1.06;
+  }
+  75% {
+    --vibe-hole: 28%;
+    scale: 1.012;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    --vibe-hole: -45%;
+    scale: 1;
+  }
+}
+
+@keyframes sf-vibe-light {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-vibe-chrome {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 닫힐 때: 가운데부터 열리며 빛이 테두리 밖으로 물러난다. 열리던 도중에도 지금 모습에서 이어지도록,
+   열 때의 모션은 그대로 두고 그 위에 얹는다. */
+.sf-vibe[data-leaving] {
+  pointer-events: none;
+  animation: sf-vibe-gone var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.sf-vibe[data-leaving] .vt {
+  pointer-events: none;
+  animation:
+    sf-vibe-dim var(--vibe-enter) linear both,
+    sf-vibe-clear var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.sf-vibe[data-leaving] .vt-glow {
+  animation:
+    sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-light var(--vibe-enter) cubic-bezier(0.25, 0.25, 0.6, 1) both,
+    sf-vibe-frame-out var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+@keyframes sf-vibe-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-vibe-clear {
+  40% {
+    background-color: transparent;
+  }
+  to {
+    background-color: transparent;
+    filter: blur(calc(10 * var(--u)));
+  }
+}
+
+@keyframes sf-vibe-frame-out {
+  to {
+    --vibe-hole: 66%;
+    scale: 1.18;
+  }
+}
+
+/* --- Source View (11:1423) --- */
+
+.sf-source {
+  z-index: 2;
+  touch-action: pan-y;
+  animation: sf-open 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sf-open {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* 유형 칩 (18, 60) */
+.sf .sf-source-type {
+  top: max(calc(60 * var(--u)), var(--safe-top));
+  -webkit-backdrop-filter: blur(calc(10 * var(--u)));
+  backdrop-filter: blur(calc(10 * var(--u)));
+}
+
+/* 버튼 41×40, (338, 60), 간격 2 */
+.sf-source-actions {
+  position: absolute;
+  top: max(calc(60 * var(--u)), var(--safe-top)); /* 버튼은 노치 자리 아래에 둔다 */
+  right: calc(18 * var(--u));
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+
+.sf-source-actions > * {
+  width: calc(41 * var(--u));
+  height: calc(40 * var(--u));
+  display: grid !important;
+  place-items: center;
+  border-radius: calc(20.31 * var(--u));
+  background: var(--sf-glass) !important;
+  -webkit-backdrop-filter: blur(calc(10 * var(--u)));
+  backdrop-filter: blur(calc(10 * var(--u)));
+}
+
+.sf-source-actions img {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
+/* 저장 날짜 (오른쪽 끝 x420, y119), 출처 앱 (y150): 12 / 100% / -2% / 70% */
+.sf p.sf-source-saved,
+.sf p.sf-source-app {
+  position: absolute;
+  right: calc(20 * var(--u));
+  color: rgb(255 255 255 / 70%);
+  font-size: calc(12 * var(--u));
+  line-height: 1;
+  text-align: right;
+}
+
+.sf p.sf-source-saved {
+  top: calc(119 * var(--u));
+}
+
+.sf p.sf-source-app {
+  top: calc(150 * var(--u));
+  font-weight: 700;
+}
+
+/* 제목 x24, 아래 끝 y198, Bold 28 / 100% / -2% */
+.sf h1.sf-source-title {
+  position: absolute;
+  left: calc(24 * var(--u));
+  top: calc(114 * var(--u));
+  width: calc(250 * var(--u));
+  height: calc(84 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  font-size: calc(28 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 calc(32 * var(--u)) rgb(0 0 0 / 16%);
+}
+
+.sf-source-title span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* 앱 화면 카드 (28, 212) 384×610. 화면이 낮으면 입력 행 위까지만 보인다. */
+.sf-capture {
+  position: absolute;
+  left: calc(28 * var(--u));
+  top: calc(212 * var(--u));
+  width: calc(384 * var(--u));
+  height: calc(610 * var(--u));
+}
+
+.sf-capture > div {
+  position: absolute;
+  inset: 0;
+}
+
+/* 안의 캡처는 404×637, 카드보다 위·옆으로 크게 */
+.sf-capture-shot:not(.sf-photo-empty) {
+  inset: calc(-19 * var(--u)) auto auto calc(-10 * var(--u));
+  width: calc(404 * var(--u));
+  height: calc(637 * var(--u));
+}
+
+/* 37.5% 지점부터 흐림이 12까지 커진다. */
+.sf-capture-soft {
+  filter: blur(calc(6 * var(--u)));
+  -webkit-mask-image: linear-gradient(transparent 37.5%, #000 92%);
+  mask-image: linear-gradient(transparent 37.5%, #000 92%);
+}
+
+/* --- 상세 갤러리 (103:192 상단 이미지, 103:224 Screenshots) --- */
+
+.sf-gallery {
+  touch-action: pan-x;
+}
+
+/* 이미지 자리 (0, 88) 440×704. 원래 비율 그대로 가운데에 놓는다. */
+.sf-gallery-track {
+  position: absolute;
+  top: calc(88 * var(--u));
+  left: 0;
+  width: 100%;
+  height: calc(704 * var(--u));
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.sf-gallery-track {
+  cursor: grab;
+  user-select: none;
+}
+
+.sf-gallery-track:active {
+  cursor: grabbing;
+}
+
+.sf-gallery-track figure {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.sf-gallery-track .sf-photo {
+  object-fit: contain;
+}
+
+/* 유형 칩 (18, 64), 흰색 20% */
+.sf button.sf-gallery-type {
+  top: max(calc(64 * var(--u)), var(--safe-top));
+  padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(15 * var(--u));
+  background: var(--sf-glass-light);
+  color: var(--sf-text);
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  -webkit-backdrop-filter: blur(calc(10 * var(--u)));
+  backdrop-filter: blur(calc(10 * var(--u)));
+}
+
+.sf-gallery-actions {
+  top: max(calc(64 * var(--u)), var(--safe-top));
+}
+
+.sf-gallery-actions > * {
+  background: var(--sf-glass-light) !important;
+}
+
+/* 점 (203, 709) */
+.sf .sf-gallery-dots {
+  /* 밝은 이미지 위에서도 보이게 */
+  filter: drop-shadow(0 0 calc(3 * var(--u)) rgb(0 0 0 / 55%));
+  right: auto;
+  left: 50%;
+  top: calc(709 * var(--u));
+  translate: -50% 0;
+}
+
+/* 출처 앱 (18, 765), 저장 날짜 (오른쪽 끝 424, 753): 12 / 100% / -2%, 흰색 70%의 절반 */
+.sf p.sf-gallery-app,
+.sf p.sf-gallery-saved {
+  position: absolute;
+  color: rgb(255 255 255 / 70%);
+  font-size: calc(12 * var(--u));
+  line-height: 1;
+  opacity: 0.5;
+}
+
+.sf p.sf-gallery-app {
+  left: calc(18 * var(--u));
+  top: calc(765 * var(--u));
+  font-weight: 700;
+}
+
+.sf p.sf-gallery-saved {
+  right: calc(16 * var(--u));
+  top: calc(753 * var(--u));
+  text-align: right;
+}
+
+/* 상단 이미지 상세는 흐려지며 열리는 대신, 실제 Full이 아래로 미끄러진다(heroTransition.ts).
+   바탕이 비쳐야 하므로 투명하다. */
+.sf.sf-source.sf-gallery-hero,
+.sf.sf-source.sf-gallery-hero.sf-source-closing {
+  background: transparent;
+  animation: none;
+}
+
+/* 내려간 위젯의 그늘: 50% 위에 검정 40% → 85% */
+.sf-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 85%) calc(91 * var(--u)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 손잡이의 누르는 영역. 흰 막대는 핸들(SharedHandles)이 옮겨 와 그린다. */
+.sf button.sf-grabber {
+  position: absolute;
+  left: 50%;
+  top: calc(792 * var(--u));
+  width: calc(120 * var(--u));
+  height: calc(44 * var(--u));
+  translate: -50% 0;
+}
+
+/* 상세 갤러리에서는 핸들이 사라진다. */
+.sf-handles {
+  transition: opacity 280ms ease-out;
+}
+
+.sf-handles[data-hidden] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-vibe .vt,
+  .sf-vibe .vt *,
+  .sf-bar *,
+  .sf,
+  .sf *,
+  .sf *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --- 화면 대화(ScreenTalk.tsx, 피그마 134:812). 수치는 입력창 위 끝에서 잰다. --- */
+
+.sf-talk {
+  --u: calc(min(100vw, var(--app-max)) / 440);
+  /* 화면 아래에서 입력창 위 끝까지 */
+  --floor: calc(max(35 * var(--u), env(safe-area-inset-bottom, 0px) + 4px) + var(--field, 46) * var(--u));
+  position: absolute;
+  z-index: 3; /* Source View 위, 원본 화면·핸들·입력 행 아래 */
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(440 * var(--u));
+  translate: -50% 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 320ms ease-out,
+    visibility 0s 320ms;
+}
+
+/* Source View의 아래 핸들(y776~836)과 겹치지 않게 그 위에 놓는다. */
+.sf-talk[data-source] {
+  --lift: calc(46 * var(--u));
+}
+
+html[data-keyboard] .sf-talk[data-source] {
+  --lift: 0px;
+}
+
+.sf-talk[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 320ms ease-out;
+}
+
+html[data-keyboard] .sf-talk {
+  --floor: calc(var(--keyboard) + 4px + var(--field, 46) * var(--u));
+}
+
+/* 타일을 뒤로 물리는 그늘(150:1618): 입력창 위 200에서 시작해 120부터 가장 짙고, 아래의 흰 빛은 남긴다. */
+.sf-talk-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* --extra: 글이 길어 위로 더 필요한 만큼(ScreenTalk.tsx) */
+  height: calc(var(--floor) + var(--lift, 0px) + 200 * var(--u) + var(--extra, 0px));
+  background: linear-gradient(
+    rgb(0 0 0 / 0%),
+    rgb(0 0 0 / 55%) calc(45 * var(--u)),
+    rgb(0 0 0 / 90%) calc(90 * var(--u)),
+    rgb(0 0 0 / 82%) calc(175 * var(--u) + var(--extra, 0px)),
+    rgb(0 0 0 / 0%) calc(285 * var(--u) + var(--extra, 0px))
+  );
+}
+
+/* 아래로 갈수록 강해지는 흐림. 아이폰에서 무겁지 않게 세 겹만 쓴다. */
+.sf-talk-shade i {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(calc(var(--blur) * var(--u)));
+  backdrop-filter: blur(calc(var(--blur) * var(--u)));
+  -webkit-mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+}
+
+.sf-talk-shade i:nth-child(1) {
+  --blur: 3;
+  --from: calc(10 * var(--u));
+  --to: calc(60 * var(--u));
+}
+
+.sf-talk-shade i:nth-child(2) {
+  --blur: 8;
+  --from: calc(50 * var(--u));
+  --to: calc(110 * var(--u));
+}
+
+.sf-talk-shade i:nth-child(3) {
+  --blur: 16;
+  --from: calc(90 * var(--u));
+  --to: calc(170 * var(--u));
+}
+
+/* 두 줄. 마지막 줄의 글이 입력창 위 63에서 끝난다. */
+.sf .sf-talk-lines,
+.sf-talk-lines {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--floor) + var(--lift, 0px) + 63 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+}
+
+.sf-talk p {
+  margin: 0;
+}
+
+/* 띄어쓰기 없이 긴 글도 폭 안에서 꺾는다. 짧은 단어는 그대로 한 덩어리다. */
+.sf-talk .vt-nowrap,
+.sf-talk .vt-rise,
+.sf-talk .vt-lift {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 내 말: 오른쪽, 작고 옅게, 로고 없이. 입력창 자리에서 올라와 앉는다.
+   길면 아래를 맞춰 위로 쌓이고, 다섯 줄을 넘는 윗부분은 옅어지며 사라진다. */
+.sf-talk-mine {
+  align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-width: calc(300 * var(--u));
+  /* 올라오는 글자가 잘리지 않게 위아래에 한 글자만큼 여유를 두고, 자리는 그대로 둔다. */
+  max-height: 6.75em; /* 다섯 줄 */
+  margin: -1em 0 !important;
+  padding: 1em calc(24 * var(--u)) 1em 0;
+  color: rgb(255 255 255 / 62%);
+  font-size: calc(15 * var(--u));
+  line-height: 1.35;
+  text-align: right;
+  -webkit-mask-image: linear-gradient(to top, #000 6em, transparent 7.75em);
+  mask-image: linear-gradient(to top, #000 6em, transparent 7.75em);
+  animation: sf-talk-send 520ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+.sf-talk-mine > span {
+  flex: none;
+}
+
+@keyframes sf-talk-send {
+  from {
+    translate: calc(-40 * var(--u)) calc(110 * var(--u));
+  }
+}
+
+/* Spot의 말(150:1620·1621): 로고 가운데 x36, 글 x54.6부터 20 Medium 흰색 */
+.sf-talk-spot {
+  position: relative;
+  margin-left: calc(54.6 * var(--u)) !important;
+  max-width: calc(362 * var(--u));
+  font-size: calc(20 * var(--u));
+  line-height: 1.3;
+}
+
+.sf-talk-spot img {
+  position: absolute;
+  left: calc(-45.7 * var(--u));
+  top: calc(-13.9 * var(--u));
+  width: calc(53.78 * var(--u));
+  height: calc(53.78 * var(--u));
+  animation: vt-focus 450ms ease-out both;
+}
+
+/* 사라지는 직전의 말은 새 말과 같은 자리에서 위로 흩어진다. */
+.sf-talk-lines[aria-hidden] .sf-talk-mine {
+  animation: none;
+}
+
+/* --- 타일 안에서 옆으로 넘기기(Tile.tsx, tileStack.ts) --- */
+
+/* 두 손가락과 위아래 스크롤은 그대로 두고, 옆으로 미는 것만 타일이 받는다. */
+.sf-cell[data-pages] {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sf-cell[data-paging]:active {
+  scale: 1;
+}
+
+.sf-stack {
+  position: absolute;
+  inset: 0;
+}
+
+/* 카드가 줄어든 동안 드러나는 타일의 유리 바탕 */
+.sf-stack::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 18%);
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+}
+
+.sf-cell[data-paging] .sf-stack::before {
+  opacity: 1;
+  transition-duration: 160ms;
+}
+
+.sf-page {
+  position: absolute;
+  inset: 0;
+  translate: calc(var(--at, 0) * (100% + 4 * var(--u)) + var(--drag, 0px)) 0;
+  transition:
+    translate 340ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    visibility 0s 340ms;
+}
+
+.sf-page:not([data-on]) {
+  visibility: hidden;
+}
+
+.sf-cell[data-paging] .sf-page {
+  visibility: visible;
+  transition: translate 340ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.sf-stack[data-dragging] .sf-page {
+  transition: none !important; /* 손가락을 따른다 */
+}
+
+.sf-page-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: scale 260ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.sf-cell[data-paging] .sf-page-card {
+  scale: 0.9;
+  transition-duration: 180ms;
+}
+
+/* 모핑하는 동안에는 타일의 자르기만 쓴다. */
+.sf-cell[data-morphing] .sf-page-card {
+  clip-path: none !important;
+}
+
+/* 대화에 해당하지 않는 타일은 뒤로 물러난다. */
+.sf-cell .sf-clip,
+.sf-cell .sf-summary {
+  transition:
+    opacity 420ms ease-out,
+    filter 420ms ease-out;
+}
+
+.sf-cell[data-dim] .sf-clip,
+.sf-cell[data-dim] .sf-summary {
+  opacity: 0.38;
+  filter: blur(calc(3 * var(--u)));
+}
+
+/* 배치를 바꾸면 타일이 새 자리로 옮겨 간다. */
+.sf-cell {
+  transition:
+    left 600ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    top 600ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    width 600ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    height 600ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    scale 120ms ease-out;
+}
+
+.sf-cell[data-morphing] {
+  transition: none; /* 모핑은 매 프레임 자리를 직접 정한다. */
+}

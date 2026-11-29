@@ -1,0 +1,59 @@
+Card Interactioin.JS
+
+{
+  "spacing": {
+    "gap12Px": 27,
+    "pitch23Px": 114,
+    "pitch34Px": 90,
+    "clipGapPx": 0,
+    "perspectivePx": 1480
+  },
+  "slots": [
+    {
+      "slot": 1,
+      "label": "1번 (활성)",
+      "angleDeg": 0,
+      "maxBlurPx": 0,
+      "clearZonePercent": 100,
+      "fadeStartPercent": 100,
+      "fadeDimPercent": 0,
+      "saturationPercent": 100
+    },
+    {
+      "slot": 2,
+      "label": "2번 (대기1)",
+      "angleDeg": 32,
+      "maxBlurPx": 16,
+      "clearZonePercent": 41,
+      "fadeStartPercent": 18,
+      "fadeDimPercent": 22,
+      "saturationPercent": 117
+    },
+    {
+      "slot": 3,
+      "label": "3번 (대기2)",
+      "angleDeg": 52,
+      "maxBlurPx": 22,
+      "clearZonePercent": 35,
+      "fadeStartPercent": 20,
+      "fadeDimPercent": 40,
+      "saturationPercent": 21
+    },
+    {
+      "slot": 4,
+      "label": "4번 (대기3)",
+      "angleDeg": 56,
+      "maxBlurPx": 40,
+      "clearZonePercent": 0,
+      "fadeStartPercent": 0,
+      "fadeDimPercent": 58,
+      "saturationPercent": 0
+    }
+  ],
+  "options": {
+    "autoClip": true,
+    "infiniteLoop": true,
+    "bottomGlow": true,
+    "showSlotHighlight": false
+  }
+}

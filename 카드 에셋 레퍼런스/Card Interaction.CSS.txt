@@ -1,0 +1,38 @@
+Card Interaction.CSS
+
+/* 3D Vertical Accordion Coverflow · Per-Slot Tokens */
+:root {
+  --gap-1-2: 27px;
+  --pitch-2-3: 114px;
+  --pitch-3-4: 90px;
+  --clip-gap: 0px;
+  --perspective: 1480px;
+  /* Slot 1 */
+  --slot-1-angle: -0deg;
+  --slot-1-blur: 0px;
+  --slot-1-clear-zone: 100%;
+  --slot-1-fade-start: 100%;
+  --slot-1-fade-dim: 0%;
+  --slot-1-saturation: 100%;
+  /* Slot 2 */
+  --slot-2-angle: -32deg;
+  --slot-2-blur: 16px;
+  --slot-2-clear-zone: 41%;
+  --slot-2-fade-start: 18%;
+  --slot-2-fade-dim: 22%;
+  --slot-2-saturation: 117%;
+  /* Slot 3 */
+  --slot-3-angle: -52deg;
+  --slot-3-blur: 22px;
+  --slot-3-clear-zone: 35%;
+  --slot-3-fade-start: 20%;
+  --slot-3-fade-dim: 40%;
+  --slot-3-saturation: 21%;
+  /* Slot 4 */
+  --slot-4-angle: -56deg;
+  --slot-4-blur: 40px;
+  --slot-4-clear-zone: 0%;
+  --slot-4-fade-start: 0%;
+  --slot-4-fade-dim: 58%;
+  --slot-4-saturation: 0%;
+}

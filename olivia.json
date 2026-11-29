@@ -1,0 +1,2348 @@
+{
+  "meta": {
+    "name": "Olivia saved-info DB",
+    "version": "0.1-draft",
+    "updated": "2026-11-28",
+    "notice": "Fictional scenario data for the Spotial exhibition prototype. Businesses marked fictional:true do not exist.",
+    "timezones": {
+      "home": "America/Los_Angeles",
+      "trip": "Australia/Sydney"
+    }
+  },
+  "now": {
+    "datetime": "2026-12-05T21:40:00+11:00",
+    "placeId": "pl_hotel",
+    "dayOfTrip": 1,
+    "situation": "End of Day 1 in Sydney. Olivia is in her hotel room, flicking through her phone and thinking about tomorrow.",
+    "today": [
+      "Landed 06:40",
+      "Checked in at Crown Lane Hotel",
+      "Lunch at Nonna's Slice 13:20",
+      "Royal Botanic Garden to Mrs Macquarie's Chair 16:30–17:30"
+    ],
+    "tomorrow": "Bondi Beach and the coastal walk"
+  },
+  "persona": {
+    "id": "olivia",
+    "name": "Olivia",
+    "devices": [
+      "iPhone 17 Pro",
+      "MacBook Pro 14",
+      "Apple Watch"
+    ]
+  },
+  "places": [
+    {
+      "id": "pl_home",
+      "name": "Olivia's apartment",
+      "area": "Near campus",
+      "lat": null,
+      "lng": null,
+      "kind": "home",
+      "fictional": true
+    },
+    {
+      "id": "pl_campus_lawn",
+      "name": "Campus lawn",
+      "area": "Campus",
+      "lat": null,
+      "lng": null,
+      "kind": "campus",
+      "fictional": true
+    },
+    {
+      "id": "pl_campus_cafe",
+      "name": "Café near campus",
+      "area": "Campus",
+      "lat": null,
+      "lng": null,
+      "kind": "cafe",
+      "fictional": true
+    },
+    {
+      "id": "pl_library",
+      "name": "Campus library",
+      "area": "Campus",
+      "lat": null,
+      "lng": null,
+      "kind": "campus",
+      "fictional": true
+    },
+    {
+      "id": "pl_bus",
+      "name": "Campus shuttle",
+      "area": "On the move",
+      "lat": null,
+      "lng": null,
+      "kind": "transit",
+      "fictional": true
+    },
+    {
+      "id": "pl_campus_ramen",
+      "name": "Menya Hoshi",
+      "area": "Near campus",
+      "lat": null,
+      "lng": null,
+      "kind": "restaurant",
+      "fictional": true
+    },
+    {
+      "id": "pl_syd_airport",
+      "name": "Sydney Airport",
+      "area": "Mascot",
+      "lat": -33.9399,
+      "lng": 151.1753,
+      "kind": "airport",
+      "fictional": false
+    },
+    {
+      "id": "pl_rbg",
+      "name": "Royal Botanic Garden",
+      "area": "Sydney",
+      "lat": -33.8642,
+      "lng": 151.2166,
+      "kind": "park",
+      "fictional": false
+    },
+    {
+      "id": "pl_mrs_macq",
+      "name": "Mrs Macquarie's Chair",
+      "area": "Sydney Harbour",
+      "lat": -33.8597,
+      "lng": 151.2226,
+      "kind": "viewpoint",
+      "fictional": false
+    },
+    {
+      "id": "pl_opera",
+      "name": "Sydney Opera House",
+      "area": "Sydney Harbour",
+      "lat": -33.8568,
+      "lng": 151.2153,
+      "kind": "landmark",
+      "fictional": false
+    },
+    {
+      "id": "pl_circular_quay",
+      "name": "Circular Quay",
+      "area": "Sydney Harbour",
+      "lat": -33.861,
+      "lng": 151.2111,
+      "kind": "landmark",
+      "fictional": false
+    },
+    {
+      "id": "pl_the_rocks",
+      "name": "The Rocks",
+      "area": "Sydney Harbour",
+      "lat": -33.8599,
+      "lng": 151.209,
+      "kind": "neighbourhood",
+      "fictional": false
+    },
+    {
+      "id": "pl_barangaroo",
+      "name": "Barangaroo Reserve",
+      "area": "Barangaroo",
+      "lat": -33.8569,
+      "lng": 151.2017,
+      "kind": "park",
+      "fictional": false
+    },
+    {
+      "id": "pl_bondi",
+      "name": "Bondi Beach",
+      "area": "Bondi",
+      "lat": -33.8908,
+      "lng": 151.2743,
+      "kind": "beach",
+      "fictional": false
+    },
+    {
+      "id": "pl_icebergs",
+      "name": "Bondi Icebergs ocean pool",
+      "area": "Bondi",
+      "lat": -33.8949,
+      "lng": 151.2745,
+      "kind": "pool",
+      "fictional": false
+    },
+    {
+      "id": "pl_coastal_walk",
+      "name": "Bondi to Coogee Coastal Walk",
+      "area": "Bondi",
+      "lat": -33.8949,
+      "lng": 151.2745,
+      "kind": "trail",
+      "fictional": false
+    },
+    {
+      "id": "pl_manly",
+      "name": "Manly Beach",
+      "area": "Manly",
+      "lat": -33.7969,
+      "lng": 151.2878,
+      "kind": "beach",
+      "fictional": false
+    },
+    {
+      "id": "pl_hotel",
+      "name": "Crown Lane Hotel",
+      "area": "Surry Hills",
+      "lat": -33.885,
+      "lng": 151.2125,
+      "kind": "hotel",
+      "fictional": true
+    },
+    {
+      "id": "pl_nonnas",
+      "name": "Nonna's Slice",
+      "area": "Crown St, Surry Hills",
+      "lat": -33.883,
+      "lng": 151.214,
+      "kind": "restaurant",
+      "fictional": true
+    },
+    {
+      "id": "pl_little_crown",
+      "name": "Little Crown Coffee",
+      "area": "Crown St, Surry Hills",
+      "lat": -33.8838,
+      "lng": 151.2137,
+      "kind": "cafe",
+      "fictional": true
+    },
+    {
+      "id": "pl_lantern",
+      "name": "Lantern Lane Dumplings",
+      "area": "Haymarket",
+      "lat": -33.879,
+      "lng": 151.204,
+      "kind": "restaurant",
+      "fictional": true
+    },
+    {
+      "id": "pl_saltbush",
+      "name": "Saltbush Café",
+      "area": "Bondi",
+      "lat": -33.8915,
+      "lng": 151.276,
+      "kind": "cafe",
+      "fictional": true
+    },
+    {
+      "id": "pl_quay_gelato",
+      "name": "Quay Gelato",
+      "area": "The Rocks",
+      "lat": -33.859,
+      "lng": 151.2085,
+      "kind": "dessert",
+      "fictional": true
+    }
+  ],
+  "people": [
+    {
+      "id": "pe_jordan",
+      "name": "Jordan",
+      "relation": "Friend from school. Recommended Nonna's Slice."
+    },
+    {
+      "id": "pe_mia",
+      "name": "Mia",
+      "relation": "Campus friend. Showed the coastal walk on her laptop."
+    },
+    {
+      "id": "pe_mom",
+      "name": "Mom",
+      "relation": "Family."
+    }
+  ],
+  "saves": [
+    {
+      "id": "sv_001",
+      "savedAt": "2026-10-20T15:10:00-07:00",
+      "savedAtPlaceId": "pl_campus_cafe",
+      "sourceApp": "Messages",
+      "saveMethod": "spot",
+      "kind": "message",
+      "title": "Jordan's pizza pick",
+      "body": "Jordan: There's this pizza place on Crown Street. Nonna's Slice. Get the burrata one, trust me.",
+      "quote": "Get the burrata one, trust me.",
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_nonnas"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "recommendedBy": "pe_jordan",
+        "cuisine": "Pizza",
+        "mustTry": "Burrata pizza"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.883,151.214"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": {
+        "visited": true,
+        "visitedAt": "2026-12-05T13:20:00+11:00"
+      },
+      "relatedIds": [
+        "sv_002",
+        "sv_006"
+      ],
+      "image": "images/saves/sv_001.jpg"
+    },
+    {
+      "id": "sv_002",
+      "savedAt": "2026-10-20T15:14:00-07:00",
+      "savedAtPlaceId": "pl_campus_cafe",
+      "sourceApp": "Maps",
+      "saveMethod": "spot",
+      "kind": "place",
+      "title": "Nonna's Slice",
+      "body": "Saved pin on Crown St, Surry Hills.",
+      "quote": null,
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_nonnas"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "cuisine": "Pizza"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.883,151.214"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": {
+        "visited": true,
+        "visitedAt": "2026-12-05T13:20:00+11:00"
+      },
+      "relatedIds": [
+        "sv_001",
+        "sv_003"
+      ],
+      "image": "images/saves/sv_002.jpg"
+    },
+    {
+      "id": "sv_003",
+      "savedAt": "2026-10-21T23:05:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Safari",
+      "saveMethod": "spot",
+      "kind": "link",
+      "title": "A slice worth the flight",
+      "body": "Food blog post about Nonna's Slice: thin crust, burrata, small room, short queue before noon.",
+      "quote": "The crust is the whole point.",
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_nonnas"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "cuisine": "Pizza",
+        "tip": "Go before noon"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.883,151.214"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_001"
+      ],
+      "image": "images/saves/sv_003.jpg"
+    },
+    {
+      "id": "sv_004",
+      "savedAt": "2026-12-05T13:35:00+11:00",
+      "savedAtPlaceId": "pl_nonnas",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "photo",
+      "title": "Burrata pizza at Nonna's",
+      "body": "Photo taken today at Nonna's Slice.",
+      "quote": null,
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_nonnas"
+      ],
+      "bundle": "eat",
+      "entities": {},
+      "actions": [
+        {
+          "type": "share",
+          "label": "Send to Jordan"
+        },
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.883,151.214"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_001"
+      ],
+      "image": "images/saves/sv_004.jpg"
+    },
+    {
+      "id": "sv_005",
+      "savedAt": "2026-11-03T08:12:00-08:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Instagram",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "Dumplings in a Haymarket laneway",
+      "body": "Reel: soup dumplings at Lantern Lane Dumplings, Haymarket. Late-night spot.",
+      "quote": "Open late, cash is faster.",
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_lantern"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "cuisine": "Dumplings",
+        "goodFor": "Late night"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.879,151.204"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_005.jpg"
+    },
+    {
+      "id": "sv_006",
+      "savedAt": "2026-10-20T15:12:00-07:00",
+      "savedAtPlaceId": "pl_campus_cafe",
+      "sourceApp": "Messages",
+      "saveMethod": "spot",
+      "kind": "message",
+      "title": "Coffee around the corner",
+      "body": "Jordan: Also Little Crown Coffee, right around the corner from Nonna's. Best flat white I had there.",
+      "quote": "Best flat white I had there.",
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_little_crown"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "recommendedBy": "pe_jordan",
+        "cuisine": "Coffee",
+        "mustTry": "Flat white"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8838,151.2137"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_001"
+      ],
+      "image": "images/saves/sv_006.jpg"
+    },
+    {
+      "id": "sv_007",
+      "savedAt": "2026-11-12T07:40:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "YouTube",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "Breakfast after a Bondi swim",
+      "body": "Video watched while brushing teeth: Saltbush Café, a breakfast spot one street back from Bondi Beach.",
+      "quote": "Swim first, eggs after.",
+      "intents": [
+        "Eat",
+        "Plan"
+      ],
+      "targetPlaceIds": [
+        "pl_saltbush"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "cuisine": "Breakfast",
+        "goodFor": "After a swim"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8915,151.276"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_021"
+      ],
+      "image": "images/saves/sv_007.jpg"
+    },
+    {
+      "id": "sv_008",
+      "savedAt": "2026-11-18T22:30:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Instagram",
+      "saveMethod": "spot",
+      "kind": "screenshot",
+      "title": "Gelato menu, The Rocks",
+      "body": "Screenshot of the flavour board at Quay Gelato in The Rocks.",
+      "quote": null,
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_quay_gelato"
+      ],
+      "bundle": "eat",
+      "entities": {
+        "cuisine": "Gelato"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.859,151.2085"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_008.jpg"
+    },
+    {
+      "id": "sv_009",
+      "savedAt": "2026-11-20T21:00:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Notes",
+      "saveMethod": "import",
+      "kind": "memo",
+      "title": "Sydney food list",
+      "body": "Pizza (Jordan!)\nDumplings late night\nFlat white\nGelato at the Rocks\nTry a meat pie??",
+      "quote": null,
+      "intents": [
+        "Eat",
+        "Plan"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "eat",
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_001",
+        "sv_005",
+        "sv_006",
+        "sv_008"
+      ],
+      "image": null
+    },
+    {
+      "id": "sv_010",
+      "savedAt": "2026-10-08T00:40:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Instagram",
+      "saveMethod": "shadowing",
+      "kind": "post",
+      "title": "Circular Quay — Sydney at dawn",
+      "body": "Post liked in bed. Saved automatically through Shadowing.",
+      "quote": "Get there before 6. The ferries are still asleep.",
+      "intents": [
+        "See Refs",
+        "Visit"
+      ],
+      "targetPlaceIds": [
+        "pl_circular_quay"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.861,151.2111"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_010.jpg"
+    },
+    {
+      "id": "sv_011",
+      "savedAt": "2026-09-24T08:20:00-07:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Instagram",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "Sydney in 30 seconds",
+      "body": "Reel seen on the bus. Harbour, ferries, the Opera House from the water.",
+      "quote": null,
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_opera",
+        "pl_circular_quay"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8568,151.2153"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_011.jpg"
+    },
+    {
+      "id": "sv_012",
+      "savedAt": "2026-11-28T07:35:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "YouTube",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "A slow walk to the harbour",
+      "body": "Video of people walking through the Royal Botanic Garden along the water to Mrs Macquarie's Chair.",
+      "quote": "Follow the sea wall until the Opera House lines up with the Bridge.",
+      "intents": [
+        "Visit"
+      ],
+      "targetPlaceIds": [
+        "pl_rbg",
+        "pl_mrs_macq"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8642,151.2166"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": {
+        "visited": true,
+        "visitedAt": "2026-12-05T16:30:00+11:00"
+      },
+      "relatedIds": [
+        "sv_013"
+      ],
+      "image": "images/saves/sv_012.jpg"
+    },
+    {
+      "id": "sv_013",
+      "savedAt": "2026-11-14T23:50:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Instagram",
+      "saveMethod": "spot",
+      "kind": "screenshot",
+      "title": "How to frame the harbour",
+      "body": "Screenshot of a photographer's tip: stand to the left of the chair, keep the Opera House in front of the Bridge, crouch low, shoot at golden hour.",
+      "quote": "Opera House in front, Bridge behind. Go low.",
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_mrs_macq"
+      ],
+      "bundle": "harbour",
+      "entities": {
+        "bestTime": "Golden hour",
+        "tip": "Stand left of the chair, shoot low"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8597,151.2226"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_012",
+        "sv_016",
+        "sv_017"
+      ],
+      "image": "images/saves/sv_013.jpg"
+    },
+    {
+      "id": "sv_014",
+      "savedAt": "2026-10-30T22:10:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Safari",
+      "saveMethod": "spot",
+      "kind": "link",
+      "title": "Photo spots around the harbour",
+      "body": "Blog list of harbour photo spots: Mrs Macquarie's Chair, Barangaroo Reserve, The Rocks, the Manly ferry deck.",
+      "quote": null,
+      "intents": [
+        "See Refs",
+        "Visit"
+      ],
+      "targetPlaceIds": [
+        "pl_mrs_macq",
+        "pl_barangaroo",
+        "pl_the_rocks"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8597,151.2226"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_014.jpg"
+    },
+    {
+      "id": "sv_015",
+      "savedAt": "2026-11-05T19:00:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Maps",
+      "saveMethod": "spot",
+      "kind": "place",
+      "title": "Barangaroo Reserve",
+      "body": "Pinned for sunset over the water.",
+      "quote": null,
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_barangaroo"
+      ],
+      "bundle": "harbour",
+      "entities": {
+        "bestTime": "Sunset"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8569,151.2017"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_015.jpg"
+    },
+    {
+      "id": "sv_016",
+      "savedAt": "2026-12-05T16:55:00+11:00",
+      "savedAtPlaceId": "pl_mrs_macq",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "photo",
+      "title": "Harbour shot, first try",
+      "body": "Taken today. Bridge hidden behind the Opera House.",
+      "quote": null,
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_mrs_macq"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8597,151.2226"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_013",
+        "sv_017"
+      ],
+      "image": "images/saves/sv_016.jpg"
+    },
+    {
+      "id": "sv_017",
+      "savedAt": "2026-12-05T17:20:00+11:00",
+      "savedAtPlaceId": "pl_mrs_macq",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "photo",
+      "title": "Harbour shot, framed",
+      "body": "Taken today after checking the saved framing tip.",
+      "quote": null,
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_mrs_macq"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8597,151.2226"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_013",
+        "sv_016",
+        "sv_018"
+      ],
+      "image": "images/saves/sv_017.jpg"
+    },
+    {
+      "id": "sv_018",
+      "savedAt": "2026-12-05T17:24:00+11:00",
+      "savedAtPlaceId": "pl_mrs_macq",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "photo",
+      "title": "Me and the harbour",
+      "body": "Selfie taken today at Mrs Macquarie's Chair.",
+      "quote": null,
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_mrs_macq"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8597,151.2226"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_017"
+      ],
+      "image": "images/saves/sv_018.jpg"
+    },
+    {
+      "id": "sv_019",
+      "savedAt": "2026-11-09T08:15:00-08:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Instagram",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "Ferry to Manly",
+      "body": "Reel of the ferry ride from Circular Quay to Manly, shot from the outside deck.",
+      "quote": "Sit outside. Always outside.",
+      "intents": [
+        "Visit"
+      ],
+      "targetPlaceIds": [
+        "pl_circular_quay",
+        "pl_manly"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.861,151.2111"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_019.jpg"
+    },
+    {
+      "id": "sv_020",
+      "savedAt": "2026-11-22T23:30:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Instagram",
+      "saveMethod": "shadowing",
+      "kind": "post",
+      "title": "Laneways of The Rocks",
+      "body": "Post liked at night. Old sandstone laneways near the harbour.",
+      "quote": null,
+      "intents": [
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_the_rocks"
+      ],
+      "bundle": "harbour",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8599,151.209"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_020.jpg"
+    },
+    {
+      "id": "sv_021",
+      "savedAt": "2026-10-15T13:30:00-07:00",
+      "savedAtPlaceId": "pl_campus_lawn",
+      "sourceApp": "Safari",
+      "saveMethod": "shadowing",
+      "kind": "link",
+      "title": "Bondi to Coogee Coastal Walk",
+      "body": "Seen on Mia's laptop on the campus lawn. Cliff-top walk from Bondi to Coogee, about 6 km.",
+      "quote": "Start at Bondi, end at Coogee, swim at the end.",
+      "intents": [
+        "Visit",
+        "Plan"
+      ],
+      "targetPlaceIds": [
+        "pl_coastal_walk"
+      ],
+      "bundle": "bondi",
+      "entities": {
+        "recommendedBy": "pe_mia",
+        "distance": "About 6 km"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8949,151.2745"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_024"
+      ],
+      "image": "images/saves/sv_021.jpg"
+    },
+    {
+      "id": "sv_022",
+      "savedAt": "2026-09-30T08:25:00-07:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Instagram",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "The ocean pool at Bondi",
+      "body": "Reel of waves breaking over the ocean pool at the south end of Bondi Beach.",
+      "quote": null,
+      "intents": [
+        "Visit",
+        "See Refs"
+      ],
+      "targetPlaceIds": [
+        "pl_icebergs"
+      ],
+      "bundle": "bondi",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8949,151.2745"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_022.jpg"
+    },
+    {
+      "id": "sv_023",
+      "savedAt": "2026-11-25T22:00:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Notes",
+      "saveMethod": "spot",
+      "kind": "memo",
+      "title": "Sun tip",
+      "body": "From a travel tips video: the Australian sun is no joke. SPF 50+, reapply after swimming, bring a hat.",
+      "quote": "SPF 50+, reapply after swimming.",
+      "intents": [
+        "Plan",
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "bondi",
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_033",
+        "sv_035"
+      ],
+      "image": null
+    },
+    {
+      "id": "sv_024",
+      "savedAt": "2026-11-30T18:20:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Messages",
+      "saveMethod": "spot",
+      "kind": "message",
+      "title": "Mia's walk advice",
+      "body": "Mia: Do the coastal walk early, it gets crowded after 10. Bring water.",
+      "quote": "Do it early, it gets crowded after 10.",
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [
+        "pl_coastal_walk"
+      ],
+      "bundle": "bondi",
+      "entities": {
+        "recommendedBy": "pe_mia"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8949,151.2745"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_021"
+      ],
+      "image": "images/saves/sv_024.jpg"
+    },
+    {
+      "id": "sv_025",
+      "savedAt": "2026-11-26T21:40:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Maps",
+      "saveMethod": "spot",
+      "kind": "place",
+      "title": "Bondi Beach",
+      "body": "Pinned for Day 2.",
+      "quote": null,
+      "intents": [
+        "Visit"
+      ],
+      "targetPlaceIds": [
+        "pl_bondi"
+      ],
+      "bundle": "bondi",
+      "entities": {},
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.8908,151.2743"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_025.jpg"
+    },
+    {
+      "id": "sv_026",
+      "savedAt": "2026-10-02T19:00:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Mail",
+      "saveMethod": "import",
+      "kind": "ticket",
+      "title": "Flight to Sydney",
+      "body": "E-ticket. LAX → SYD, departs Thu 3 Dec 22:30, arrives Sat 5 Dec 06:40. Return Thu 10 Dec.",
+      "quote": null,
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [
+        "pl_syd_airport"
+      ],
+      "bundle": "prep",
+      "entities": {
+        "depart": "2026-12-03T22:30:00-08:00",
+        "arrive": "2026-12-05T06:40:00+11:00",
+        "return": "2026-12-10T11:00:00+11:00"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.9399,151.1753"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_026.jpg"
+    },
+    {
+      "id": "sv_027",
+      "savedAt": "2026-10-03T20:15:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Mail",
+      "saveMethod": "import",
+      "kind": "ticket",
+      "title": "Crown Lane Hotel booking",
+      "body": "Hotel booking, Surry Hills. Check-in 5 Dec, check-out 10 Dec. 5 nights.",
+      "quote": null,
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [
+        "pl_hotel"
+      ],
+      "bundle": "prep",
+      "entities": {
+        "checkIn": "2026-12-05",
+        "checkOut": "2026-12-10"
+      },
+      "actions": [
+        {
+          "type": "directions",
+          "label": "Directions in Maps",
+          "url": "https://maps.apple.com/?daddr=-33.885,151.2125"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_027.jpg"
+    },
+    {
+      "id": "sv_028",
+      "savedAt": "2026-11-29T21:30:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Reminders",
+      "saveMethod": "import",
+      "kind": "todo",
+      "title": "Sydney trip checklist",
+      "body": "To-do list Olivia sorted out before the trip.",
+      "quote": null,
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "prep",
+      "entities": {
+        "items": [
+          {
+            "text": "Passport",
+            "done": true
+          },
+          {
+            "text": "Apply for Australian ETA",
+            "done": true
+          },
+          {
+            "text": "Plug adapter (Type I)",
+            "done": true
+          },
+          {
+            "text": "Download offline map",
+            "done": true
+          },
+          {
+            "text": "Sunscreen SPF 50+",
+            "done": false
+          },
+          {
+            "text": "Beach towel",
+            "done": false
+          },
+          {
+            "text": "Souvenir for Jordan",
+            "done": false
+          }
+        ]
+      },
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_023",
+        "sv_030",
+        "sv_033",
+        "sv_034",
+        "sv_037"
+      ],
+      "image": null
+    },
+    {
+      "id": "sv_029",
+      "savedAt": "2026-11-16T07:30:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "YouTube",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "Sydney first-timer tips",
+      "body": "Video watched while brushing teeth. Transport, sun, tipping, what to skip.",
+      "quote": "Tap your card on and off. Every time.",
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "prep",
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_029.jpg"
+    },
+    {
+      "id": "sv_030",
+      "savedAt": "2026-11-21T13:05:00-08:00",
+      "savedAtPlaceId": "pl_library",
+      "sourceApp": "Shopping",
+      "saveMethod": "spot",
+      "kind": "product",
+      "title": "Travel adapter, Type I",
+      "body": "Saved from a product page. Ordered.",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "prep",
+      "entities": {
+        "price": "$14",
+        "purchased": true
+      },
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_030.jpg"
+    },
+    {
+      "id": "sv_031",
+      "savedAt": "2026-11-19T23:10:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Safari",
+      "saveMethod": "spot",
+      "kind": "link",
+      "title": "What to pack for Sydney in December",
+      "body": "Article: it's summer there. Light layers, swimwear, a hat, one warmer top for evenings by the water.",
+      "quote": null,
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "prep",
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_031.jpg"
+    },
+    {
+      "id": "sv_032",
+      "savedAt": "2026-11-27T09:10:00-08:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Voice Memos",
+      "saveMethod": "spot",
+      "kind": "voice",
+      "title": "Note to self",
+      "body": "Voice memo: tell the bank I'm travelling, check my phone plan works abroad.",
+      "quote": null,
+      "intents": [
+        "Plan"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "prep",
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": null
+    },
+    {
+      "id": "sv_033",
+      "savedAt": "2026-11-25T22:05:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Shopping",
+      "saveMethod": "spot",
+      "kind": "product",
+      "title": "Sunday Shore Sunscreen SPF 50",
+      "body": "Water-resistant sunscreen, 100 ml. In cart, not ordered.",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "kit",
+      "entities": {
+        "price": "$18",
+        "purchased": false
+      },
+      "actions": [
+        {
+          "type": "open_product",
+          "label": "Open in Shopping"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_023",
+        "sv_028"
+      ],
+      "image": "images/saves/sv_033.jpg"
+    },
+    {
+      "id": "sv_034",
+      "savedAt": "2026-11-26T22:20:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Shopping",
+      "saveMethod": "spot",
+      "kind": "product",
+      "title": "Dune Stripe Beach Towel",
+      "body": "Quick-dry towel. Saved, not ordered.",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "kit",
+      "entities": {
+        "price": "$34",
+        "purchased": false
+      },
+      "actions": [
+        {
+          "type": "open_product",
+          "label": "Open in Shopping"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_028"
+      ],
+      "image": "images/saves/sv_034.jpg"
+    },
+    {
+      "id": "sv_035",
+      "savedAt": "2026-11-25T22:12:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Shopping",
+      "saveMethod": "spot",
+      "kind": "product",
+      "title": "Wide-brim Straw Hat",
+      "body": "Saved after the sun tip video.",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "kit",
+      "entities": {
+        "price": "$28",
+        "purchased": false
+      },
+      "actions": [
+        {
+          "type": "open_product",
+          "label": "Open in Shopping"
+        },
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_023"
+      ],
+      "image": "images/saves/sv_035.jpg"
+    },
+    {
+      "id": "sv_036",
+      "savedAt": "2026-10-28T00:15:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Instagram",
+      "saveMethod": "shadowing",
+      "kind": "post",
+      "title": "Swimsuit from a beach shop",
+      "body": "Post liked at night with a shop link.",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "kit",
+      "entities": {
+        "price": "$62",
+        "purchased": false
+      },
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_036.jpg"
+    },
+    {
+      "id": "sv_037",
+      "savedAt": "2026-11-28T20:40:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Notes",
+      "saveMethod": "spot",
+      "kind": "memo",
+      "title": "Souvenirs",
+      "body": "Something for Mom\nJordan wants Aussie chocolate biscuits\nPostcards",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": "kit",
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [
+        "sv_028"
+      ],
+      "image": null
+    },
+    {
+      "id": "sv_038",
+      "savedAt": "2026-11-10T16:40:00-08:00",
+      "savedAtPlaceId": "pl_library",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "screenshot",
+      "title": "Studio final crit",
+      "body": "Screenshot of the course page: final crit on Mon 14 Dec.",
+      "quote": null,
+      "intents": [
+        "Do"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_038.jpg"
+    },
+    {
+      "id": "sv_039",
+      "savedAt": "2026-09-18T08:30:00-07:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Instagram",
+      "saveMethod": "shadowing",
+      "kind": "video",
+      "title": "One-pan lemon pasta",
+      "body": "Recipe reel. Lemon, butter, parmesan, one pan.",
+      "quote": null,
+      "intents": [
+        "Cook"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_039.jpg"
+    },
+    {
+      "id": "sv_040",
+      "savedAt": "2026-10-11T23:45:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Safari",
+      "saveMethod": "spot",
+      "kind": "link",
+      "title": "How to stop scrolling at night",
+      "body": "Article on bedtime phone habits.",
+      "quote": null,
+      "intents": [
+        "Read"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_040.jpg"
+    },
+    {
+      "id": "sv_041",
+      "savedAt": "2026-10-25T14:00:00-07:00",
+      "savedAtPlaceId": "pl_library",
+      "sourceApp": "YouTube",
+      "saveMethod": "spot",
+      "kind": "video",
+      "title": "Colour theory in 12 minutes",
+      "body": "Lecture video for the design studio class.",
+      "quote": null,
+      "intents": [
+        "Learn"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_041.jpg"
+    },
+    {
+      "id": "sv_042",
+      "savedAt": "2026-11-15T19:30:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Messages",
+      "saveMethod": "spot",
+      "kind": "message",
+      "title": "Grandma's birthday",
+      "body": "Mom: Grandma's birthday is Dec 20. Call her!",
+      "quote": null,
+      "intents": [
+        "Do"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {
+        "from": "pe_mom",
+        "date": "2026-12-20"
+      },
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": null
+    },
+    {
+      "id": "sv_043",
+      "savedAt": "2026-11-17T21:15:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Shopping",
+      "saveMethod": "spot",
+      "kind": "product",
+      "title": "Cashmere scarf, sage",
+      "body": "Gift idea for Grandma.",
+      "quote": null,
+      "intents": [
+        "Buy"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {
+        "price": "$48",
+        "purchased": false
+      },
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_043.jpg"
+    },
+    {
+      "id": "sv_044",
+      "savedAt": "2026-10-05T12:20:00-07:00",
+      "savedAtPlaceId": "pl_campus_cafe",
+      "sourceApp": "Maps",
+      "saveMethod": "spot",
+      "kind": "place",
+      "title": "Menya Hoshi",
+      "body": "New ramen place near campus.",
+      "quote": null,
+      "intents": [
+        "Eat"
+      ],
+      "targetPlaceIds": [
+        "pl_campus_ramen"
+      ],
+      "bundle": null,
+      "entities": {
+        "cuisine": "Ramen"
+      },
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_044.jpg"
+    },
+    {
+      "id": "sv_045",
+      "savedAt": "2026-11-08T10:00:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Notes",
+      "saveMethod": "import",
+      "kind": "memo",
+      "title": "Lease renewal",
+      "body": "Lease renewal due Jan 15. Ask about the heater.",
+      "quote": null,
+      "intents": [
+        "Do"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": null
+    },
+    {
+      "id": "sv_046",
+      "savedAt": "2026-09-20T18:10:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "screenshot",
+      "title": "Gym class schedule",
+      "body": "Screenshot of the fall class timetable.",
+      "quote": null,
+      "intents": [
+        "Do"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_046.jpg"
+    },
+    {
+      "id": "sv_047",
+      "savedAt": "2026-10-18T22:00:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Instagram",
+      "saveMethod": "shadowing",
+      "kind": "video",
+      "title": "Beginner pottery class",
+      "body": "Reel of a wheel-throwing class for beginners.",
+      "quote": null,
+      "intents": [
+        "Learn"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_047.jpg"
+    },
+    {
+      "id": "sv_048",
+      "savedAt": "2026-11-01T17:30:00-08:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Music",
+      "saveMethod": "spot",
+      "kind": "link",
+      "title": "Long flight playlist",
+      "body": "Playlist link saved for the flight.",
+      "quote": null,
+      "intents": [
+        "Listen"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_048.jpg"
+    },
+    {
+      "id": "sv_049",
+      "savedAt": "2026-09-27T23:20:00-07:00",
+      "savedAtPlaceId": "pl_home",
+      "sourceApp": "Photos",
+      "saveMethod": "import",
+      "kind": "screenshot",
+      "title": "Book rec",
+      "body": "Screenshot of a friend's story recommending a novel.",
+      "quote": null,
+      "intents": [
+        "Read"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_049.jpg"
+    },
+    {
+      "id": "sv_050",
+      "savedAt": "2026-10-22T08:35:00-07:00",
+      "savedAtPlaceId": "pl_bus",
+      "sourceApp": "Instagram",
+      "saveMethod": "shadowing",
+      "kind": "video",
+      "title": "Laneway café in Melbourne",
+      "body": "Reel of a café in a Melbourne laneway. Australia, but not this trip.",
+      "quote": null,
+      "intents": [
+        "Visit"
+      ],
+      "targetPlaceIds": [],
+      "bundle": null,
+      "entities": {},
+      "actions": [
+        {
+          "type": "source_view",
+          "label": "Source View"
+        }
+      ],
+      "status": null,
+      "relatedIds": [],
+      "image": "images/saves/sv_050.jpg"
+    }
+  ],
+  "spotlights": [
+    {
+      "id": "sp_eat",
+      "title": "Sydney Eats",
+      "intents": [
+        "Eat"
+      ],
+      "theme": "#E3361C",
+      "heroSaveId": "sv_004",
+      "saveIds": [
+        "sv_001",
+        "sv_002",
+        "sv_003",
+        "sv_004",
+        "sv_005",
+        "sv_006",
+        "sv_007",
+        "sv_008",
+        "sv_009"
+      ]
+    },
+    {
+      "id": "sp_jordan",
+      "title": "Jordan's Picks",
+      "intents": [
+        "Eat"
+      ],
+      "theme": "#E3361C",
+      "heroSaveId": "sv_004",
+      "saveIds": [
+        "sv_001",
+        "sv_002",
+        "sv_003",
+        "sv_004",
+        "sv_006"
+      ]
+    },
+    {
+      "id": "sp_bondi",
+      "title": "Your Bondi Day",
+      "intents": [
+        "Plan",
+        "Visit"
+      ],
+      "theme": "#3CA4CA",
+      "heroSaveId": "sv_022",
+      "saveIds": [
+        "sv_021",
+        "sv_024",
+        "sv_022",
+        "sv_007",
+        "sv_025",
+        "sv_023"
+      ]
+    },
+    {
+      "id": "sp_harbour",
+      "title": "Harbour Sunset View",
+      "intents": [
+        "See Refs",
+        "Visit"
+      ],
+      "theme": "#0011FF",
+      "heroSaveId": "sv_017",
+      "saveIds": [
+        "sv_013",
+        "sv_012",
+        "sv_016",
+        "sv_017",
+        "sv_018",
+        "sv_014",
+        "sv_015"
+      ]
+    },
+    {
+      "id": "sp_quay",
+      "title": "Circular Quay at Dawn",
+      "intents": [
+        "See Refs",
+        "Visit"
+      ],
+      "theme": "#F08FA8",
+      "heroSaveId": "sv_010",
+      "saveIds": [
+        "sv_010",
+        "sv_019",
+        "sv_011",
+        "sv_020",
+        "sv_008"
+      ]
+    },
+    {
+      "id": "sp_kit",
+      "title": "Beach Kit for Tomorrow",
+      "intents": [
+        "Buy",
+        "Plan"
+      ],
+      "theme": "#F2A93B",
+      "heroSaveId": "sv_033",
+      "saveIds": [
+        "sv_033",
+        "sv_034",
+        "sv_035",
+        "sv_023",
+        "sv_028"
+      ]
+    },
+    {
+      "id": "sp_prep",
+      "title": "Trip Checklist",
+      "intents": [
+        "Plan"
+      ],
+      "theme": "#8A7CFF",
+      "heroSaveId": "sv_026",
+      "saveIds": [
+        "sv_026",
+        "sv_027",
+        "sv_028",
+        "sv_029",
+        "sv_030",
+        "sv_031",
+        "sv_032"
+      ]
+    }
+  ],
+  "entryContexts": {
+    "maps": {
+      "screen": "Maps open on Bondi Beach with a route from the hotel. Olivia is checking how to get there tomorrow.",
+      "context": {
+        "at": "Surry Hills",
+        "time": "21:40",
+        "from": "Maps",
+        "for": [
+          "Plan",
+          "Visit"
+        ]
+      },
+      "spotlightId": "sp_bondi",
+      "cardHeadline": "Your Bondi day, tomorrow",
+      "cardSummary": "Mia's coastal walk starts here. Go before 10, then breakfast at Saltbush."
+    },
+    "instagram": {
+      "screen": "Instagram feed. A post of ferries at Circular Quay at sunrise is on screen.",
+      "context": {
+        "at": "Surry Hills",
+        "time": "21:40",
+        "from": "Instagram",
+        "for": [
+          "See Refs",
+          "Visit"
+        ]
+      },
+      "spotlightId": "sp_quay",
+      "cardHeadline": "You liked this spot in October",
+      "cardSummary": "Circular Quay before 6, then the ferry to Manly. Both still unvisited."
+    },
+    "shopping": {
+      "screen": "Product page for Sunday Shore Sunscreen SPF 50, sitting in the cart.",
+      "context": {
+        "at": "Surry Hills",
+        "time": "21:40",
+        "from": "Shopping",
+        "for": [
+          "Buy",
+          "Plan"
+        ]
+      },
+      "spotlightId": "sp_kit",
+      "cardHeadline": "Still on your list for the beach",
+      "cardSummary": "Sunscreen and a towel are unchecked. Your sun tip says SPF 50+."
+    },
+    "messages": {
+      "screen": "Thread with Jordan. New message 20:55: 'Did you make it to Nonna's??'",
+      "context": {
+        "at": "Surry Hills",
+        "time": "21:40",
+        "from": "Messages",
+        "for": [
+          "Eat"
+        ]
+      },
+      "spotlightId": "sp_jordan",
+      "cardHeadline": "Jordan's picks, one left",
+      "cardSummary": "Nonna's done today. Little Crown Coffee is two minutes from your hotel.",
+      "incomingMessage": {
+        "from": "pe_jordan",
+        "at": "2026-12-05T20:55:00+11:00",
+        "text": "Did you make it to Nonna's??"
+      }
+    }
+  },
+  "guideQueries": [
+    {
+      "id": "gq_01",
+      "ko": "전에 찾아뒀던 시드니 식당 정보 전부 리스트업 해줄래?",
+      "en": "List every Sydney restaurant I've saved.",
+      "intent": "Eat",
+      "keywords": [
+        "식당",
+        "맛집",
+        "먹을",
+        "레스토랑",
+        "시드니"
+      ],
+      "modules": [
+        {
+          "type": "place_list",
+          "saveIds": [
+            "sv_002",
+            "sv_006",
+            "sv_005",
+            "sv_007",
+            "sv_008"
+          ]
+        },
+        {
+          "type": "map",
+          "saveIds": [
+            "sv_002",
+            "sv_006",
+            "sv_005",
+            "sv_007",
+            "sv_008"
+          ]
+        }
+      ],
+      "note": "sv_044 (campus ramen) must NOT appear: it is not in Sydney."
+    },
+    {
+      "id": "gq_02",
+      "ko": "내일 본다이 가는데 저장해둔 거 뭐 있어?",
+      "en": "What did I save for Bondi tomorrow?",
+      "intent": "Plan",
+      "keywords": [
+        "본다이",
+        "내일",
+        "해변",
+        "바다"
+      ],
+      "modules": [
+        {
+          "type": "schedule",
+          "saveIds": [
+            "sv_021",
+            "sv_024",
+            "sv_007"
+          ]
+        },
+        {
+          "type": "place_card",
+          "saveIds": [
+            "sv_022"
+          ]
+        },
+        {
+          "type": "quote",
+          "saveIds": [
+            "sv_024"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gq_03",
+      "ko": "지난주에 저장한 영상 있잖아. 사람들이 바닷가 근처 공원에서 걷던 데 어디였지?",
+      "en": "Where was that seaside park in the video I saved last week?",
+      "intent": "Visit",
+      "keywords": [
+        "지난주",
+        "영상",
+        "공원",
+        "바닷가",
+        "걷던"
+      ],
+      "modules": [
+        {
+          "type": "place_card",
+          "saveIds": [
+            "sv_012"
+          ]
+        },
+        {
+          "type": "link_preview",
+          "saveIds": [
+            "sv_012"
+          ]
+        }
+      ],
+      "note": "UX Book p.69 scene."
+    },
+    {
+      "id": "gq_04",
+      "ko": "오늘 찍은 사진이랑 저장해둔 구도 비교해줘",
+      "en": "Compare today's photos with the framing I saved.",
+      "intent": "See Refs",
+      "keywords": [
+        "사진",
+        "구도",
+        "오늘",
+        "비교"
+      ],
+      "modules": [
+        {
+          "type": "comparison",
+          "saveIds": [
+            "sv_013",
+            "sv_017"
+          ]
+        },
+        {
+          "type": "image_grid",
+          "saveIds": [
+            "sv_016",
+            "sv_017",
+            "sv_018"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gq_05",
+      "ko": "조던이 추천해준 곳 다 보여줘",
+      "en": "Show me everything Jordan recommended.",
+      "intent": "Eat",
+      "keywords": [
+        "조던",
+        "추천",
+        "친구"
+      ],
+      "modules": [
+        {
+          "type": "place_list",
+          "saveIds": [
+            "sv_002",
+            "sv_006"
+          ]
+        },
+        {
+          "type": "quote",
+          "saveIds": [
+            "sv_001",
+            "sv_006"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gq_06",
+      "ko": "남은 일정 동안 갈 만한 포토 스팟 정리해줘",
+      "en": "Line up the photo spots for the rest of my trip.",
+      "intent": "See Refs",
+      "keywords": [
+        "포토",
+        "사진",
+        "스팟",
+        "남은",
+        "일정"
+      ],
+      "modules": [
+        {
+          "type": "map",
+          "saveIds": [
+            "sv_010",
+            "sv_015",
+            "sv_019",
+            "sv_020",
+            "sv_022"
+          ]
+        }
+      ],
+      "note": "Exclude places already visited today (Mrs Macquarie's Chair)."
+    },
+    {
+      "id": "gq_07",
+      "ko": "내일 해변 가기 전에 사야 할 거 있어?",
+      "en": "Anything I need to buy before the beach tomorrow?",
+      "intent": "Buy",
+      "keywords": [
+        "사야",
+        "살",
+        "쇼핑",
+        "해변",
+        "준비물"
+      ],
+      "modules": [
+        {
+          "type": "checklist",
+          "saveIds": [
+            "sv_028"
+          ]
+        },
+        {
+          "type": "product_card",
+          "saveIds": [
+            "sv_033",
+            "sv_034",
+            "sv_035"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gq_08",
+      "ko": "여행 체크리스트 중에 아직 안 한 거 뭐야?",
+      "en": "What's still unchecked on my trip list?",
+      "intent": "Plan",
+      "keywords": [
+        "체크리스트",
+        "할 일",
+        "안 한",
+        "준비"
+      ],
+      "modules": [
+        {
+          "type": "checklist",
+          "saveIds": [
+            "sv_028"
+          ]
+        }
+      ]
+    }
+  ]
+}

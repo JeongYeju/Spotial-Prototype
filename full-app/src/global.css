@@ -1,0 +1,79 @@
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-max: 402px; /* 화면의 가장 넓은 폭. PC에서는 기준 기기(아이폰 17 Pro) */
+  /* 키보드를 따라 움직이는 시간(keyboard.ts의 KEYBOARD_MOTION) */
+  --kb-ms: 400ms;
+  --kb-delay: 0ms;
+  --kb-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+/* 올라올 때에만 키보드처럼 한 박 늦게 출발한다. 내려갈 때에는 바로. */
+html[data-keyboard] {
+  --kb-delay: 90ms;
+}
+
+/* 손가락으로 쓰는 기기는 폭이 달라도(16 Plus 430, Pro Max 440) 화면을 가득 채운다. */
+@media (pointer: coarse) {
+  :root {
+    --app-max: 440px;
+  }
+}
+
+/* PC에서 미리 볼 때는 환경 값이 0이라, 아이폰 17 Pro의 위쪽 노치 자리 62를 직접 비운다.
+   아이폰(-webkit-touch-callout이 있는 브라우저)은 기기가 알려 주는 값만 쓴다.
+   Safari는 화면이 노치 아래에서 시작해 0이고, 홈 화면 앱은 시계 뒤까지 쓰므로 노치 높이가 온다. */
+@supports not (-webkit-touch-callout: none) {
+  @media (pointer: fine), (min-height: 800px) {
+    :root {
+      --safe-top: max(env(safe-area-inset-top, 0px), 62px);
+    }
+  }
+}
+
+/* iOS 26의 홈 화면 앱(WebKit 301108): 문서가 화면보다 짧으면 화면 높이가 상태 막대만큼 짧게 잡혀 아래가 잘린다.
+   문서를 화면 높이까지 늘리면 아래 끝까지 그려진다. standalone 클래스는 main.tsx가 붙인다. */
+html.standalone {
+  min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  overscroll-behavior: none;
+}
+
+/* 화면 바탕은 문서의 내용이라(fixed가 아니다), 홈 화면 앱에서는 위의 문서 높이만큼 늘인다. */
+html.standalone .sf,
+html.standalone .sf-vibe,
+html.standalone .sf-handles,
+html.standalone .sf-talk {
+  bottom: auto;
+  height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+}
+
+/* 키보드가 올라오는 동안 화면 위쪽에 잠시 옮겨 둔 입력칸(keyboard.ts의 park) */
+[data-parked] {
+  opacity: 0 !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 두 손가락은 화면 전환(src/detail/pinch.ts)에 쓴다. 브라우저의 확대는 막고 스크롤만 둔다. */
+html {
+  touch-action: pan-x pan-y;
+  /* 아이폰이 긴 글의 크기를 줄마다 멋대로 키우지 않게 한다. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: #baff71;
+}
