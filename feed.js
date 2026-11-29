@@ -407,4 +407,17 @@
       }, 240);
     });
   }
+
+  // Shift+Esc 또는 Esc 2회 연속 입력으로 에셋 스튜디오(studio.html) 진입
+  let lastEscAt = 0;
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || activeOverlay) return;
+    const now = performance.now();
+    if (e.shiftKey || now - lastEscAt < 450) {
+      e.preventDefault();
+      window.location.href = "studio.html";
+      return;
+    }
+    lastEscAt = now;
+  });
 })();
