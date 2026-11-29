@@ -828,6 +828,38 @@ main[data-exiting] .sf-cell {
   --to: calc(98.8 * var(--u));
 }
 
+/* 키보드 활성화 시 배경을 부드럽게 블러·페이드아웃해 정돈된 입력 집중감 제공 */
+.sf-kb-scrim {
+  --u: calc(min(100vw, var(--app-max)) / 440);
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 28%) 0%,
+    rgb(0 0 0 / 50%) 56%,
+    rgb(0 0 0 / 76%) 100%
+  );
+  -webkit-backdrop-filter: blur(calc(11 * var(--u)));
+  backdrop-filter: blur(calc(11 * var(--u)));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+main[data-typing] .sf-kb-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sf-scroll {
+  transition: opacity 320ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+main[data-typing] .sf-scroll {
+  opacity: 0.7;
+}
+
 /* 72:1068: 행 x30·y875, 379×46, 간격 8. Full은 입력창이 317이라 오른쪽 맞춤. */
 /* 화면들이 함께 쓰는 층 */
 .sf-bar {

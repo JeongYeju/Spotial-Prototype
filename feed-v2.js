@@ -240,10 +240,24 @@
     status.textContent = seen.size ? "Matching saved cards" : "No saved cards match this search.";
     results.hidden = false;
   }
+  const kbScrim = document.querySelector(".kb-scrim");
+  input.addEventListener("focus", () => {
+    screen.classList.add("is-typing");
+  });
+  input.addEventListener("blur", () => {
+    screen.classList.remove("is-typing");
+  });
+  if (kbScrim) {
+    kbScrim.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      input.blur();
+      hideResults();
+    });
+  }
   input.addEventListener("input", () => { syncInput(); hideResults(); });
   form.addEventListener("submit", event => { event.preventDefault(); search(); });
   results.querySelector(".dismiss").addEventListener("click", hideResults);
-  input.addEventListener("keydown", event => { if (event.key === "Escape") hideResults(); });
+  input.addEventListener("keydown", event => { if (event.key === "Escape") { hideResults(); input.blur(); } });
 
   // Spotlight (Full) & VibeTalk (Voice) Overlays — vibeTransition.ts staggered blur-recede choreography
   const fullOverlay = document.getElementById("full-overlay");

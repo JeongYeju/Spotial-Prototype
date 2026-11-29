@@ -4,15 +4,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-b
 body{display:grid;place-items:center}
 .phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px)}
 .edge,.edge-wrap,.floor{position:absolute;pointer-events:none}
-/* 좌상단 정적 엣지 그래픽: Figma 원형(stroke3_11_794) 기준, 봉우리 끝(y=167.72)이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬, z-index 3(맥락칩 5 아래, 카드 2 위) */
+/* 좌상단 정적 엣지 그래픽: 봉우리(y=167.72)는 넓고 블러리하게 확산, 끝 라인·좌측 엣지는 샤프하게 유지. 봉우리 끝이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬 */
 .edge-wrap{
-  left:calc(-28 * var(--u));
-  top:calc(var(--safe-top) - 100.07 * var(--u));
-  width:calc(96 * var(--u));
-  height:calc(396 * var(--u));
+  left:calc(-56 * var(--u));
+  top:calc(var(--safe-top) - 116.07 * var(--u));
+  width:calc(176 * var(--u));
+  height:calc(424 * var(--u));
   z-index:3;
   overflow:visible;
   mix-blend-mode:screen;
+  transition:opacity 320ms cubic-bezier(.22,.8,.24,1);
 }
 .edge-svg{
   display:block;
@@ -20,22 +21,43 @@ body{display:grid;place-items:center}
   height:100%;
   overflow:visible;
 }
-.phone spotial-context{position:absolute;left:22px;top:18px;z-index:5;pointer-events:auto;transform-origin:top left;transform:scale(.9136)}
+.phone spotial-context{position:absolute;left:22px;top:18px;z-index:5;pointer-events:auto;transform-origin:top left;transform:scale(.9136);transition:opacity 320ms cubic-bezier(.22,.8,.24,1)}
 .phone > spotial-context{width:393px;left:calc(var(--art-left) + 24px * var(--art-scale));top:calc(var(--safe-top) + 18px * var(--art-scale));transform:scale(var(--art-scale))}
-#deck{position:absolute;top:116px;width:100%;z-index:2;outline-offset:-3px}
+#deck{position:absolute;top:116px;width:100%;z-index:2;outline-offset:-3px;transition:opacity 320ms cubic-bezier(.22,.8,.24,1)}
 .phone #deck{top:calc(var(--safe-top) + 118px * var(--art-scale))}
 .floor{display:none}
 .phone .scf-gesture-pill{display:none}
+
+/* 키보드 활성화 시 배경에 부드러운 블러·페이드아웃 스크림을 깔아 입력 포커스를 정돈 */
+.kb-scrim{
+  position:absolute;
+  inset:0;
+  z-index:6;
+  background:linear-gradient(to bottom,rgb(0 0 0 / 28%) 0%,rgb(0 0 0 / 50%) 56%,rgb(0 0 0 / 76%) 100%);
+  -webkit-backdrop-filter:blur(11px);
+  backdrop-filter:blur(11px);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 320ms cubic-bezier(.22,.8,.24,1);
+}
+.phone.is-typing .kb-scrim,
+html[data-keyboard] .phone .kb-scrim{opacity:1;pointer-events:auto}
+.phone.is-typing > spotial-context,
+.phone.is-typing > .edge-wrap,
+.phone.is-typing #deck,
+html[data-keyboard] .phone > spotial-context,
+html[data-keyboard] .phone > .edge-wrap,
+html[data-keyboard] .phone #deck{opacity:.64}
 
 /* Summary ⇄ Full 핸들 Smart Animate 전용 최상단 SVG 레이어 */
 .transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
 .transition-handles path{fill:none;stroke:#ffffff;stroke-linecap:round;stroke-linejoin:round}
 
 /* Full 스크린(SpotlightFull.css .sf-bar/.sf-input + SendMark.css + VibeTalk.css SwapText)과 100% 동일한 하단 입력·음성 에셋 */
-.phone .sf-bar{position:absolute;inset:0;z-index:6;pointer-events:none;color:#fff;font-family:SpotialFamiljen,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.phone .sf-bar{position:absolute;inset:0;z-index:8;pointer-events:none;color:#fff;font-family:SpotialFamiljen,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .phone.is-full-morphing .sf-bar{z-index:32}
 .phone.is-full-open .sf-bar{opacity:0;pointer-events:none}
-.phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto}
+.phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto;transition:bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms}
 .phone .sf-field{position:relative;flex:none;width:calc(317 * var(--u));height:calc(46 * var(--u));border-radius:calc(22.81 * var(--u));background:rgb(255 255 255 / 70%);-webkit-backdrop-filter:blur(calc(6.4 * var(--u)));backdrop-filter:blur(calc(6.4 * var(--u)));font-size:calc(15 * var(--u));font-weight:500;letter-spacing:-.03em;transition:width 600ms cubic-bezier(.25,.75,.15,1)}
 .phone .sf-field input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 calc(14 * var(--u)) 0 calc(16.59 * var(--u));border:0;outline:0;border-radius:inherit;background:transparent;color:#212224;font:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
 .phone .sf-field input::-webkit-search-cancel-button{display:none}
@@ -63,7 +85,7 @@ body{display:grid;place-items:center}
   to{opacity:0;transform:translateY(-.85em);filter:blur(10px);color:#6a9fd4}
 }
 
-.results{position:absolute;z-index:5;bottom:94px;left:31px;right:31px;max-height:245px;overflow:auto;background:#242625;color:white;border:1px solid #fff3;border-radius:24px;padding:16px 18px}
+.results{position:absolute;z-index:7;bottom:94px;left:31px;right:31px;max-height:245px;overflow:auto;background:#242625;color:white;border:1px solid #fff3;border-radius:24px;padding:16px 18px}
 .results p{margin:0 22px 4px 0;font-size:14px}
 .results button{cursor:pointer;border:0;background:transparent;color:inherit;font:inherit}
 .dismiss{position:absolute;right:10px;top:6px;font-size:24px!important}
@@ -90,9 +112,6 @@ body{display:grid;place-items:center}
   .phone{position:fixed;inset:0;width:100%;height:100%;min-height:100lvh;left:0;top:0;transform:none;border-radius:0}
 }
 
-.edge-glow{position:absolute;left:calc(43.66 * var(--u));top:calc(195.25 * var(--u));width:calc(379.641 * var(--u));height:calc(76.4546 * var(--u));transform:translate(-50%,-50%) rotate(-90deg) scaleY(-1)}
-/* The unfiltered contour fades out toward the crest, exposing the Figma glow. */
-.edge-svg{-webkit-mask-image:linear-gradient(to right,#000 29%,#000c 36%,transparent 56%);mask-image:linear-gradient(to right,#000 29%,#000c 36%,transparent 56%)}
 @media (max-width:540px),(pointer:coarse){
   .phone .sf-field input{font-size:max(16px,calc(15 * var(--u)))}
   html[data-keyboard] .phone .sf-input{bottom:calc(var(--keyboard) + 8 * var(--u))}
