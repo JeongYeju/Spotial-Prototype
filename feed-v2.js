@@ -372,72 +372,299 @@
     fullFrame.src = "full-app/dist/index.html#/full?id=sp_jordan";
   }
 
-  function computeActiveCardClip() {
-    const sRect = screen.getBoundingClientRect();
-    const activeNode = flow.cardNodes?.[flow.activeIndex];
-    const cardEl = activeNode?.el || flow.querySelector(".scf-card-wrap");
-    if (!cardEl || !sRect.width || !sRect.height) {
-      return "inset(14% 6% 14% 6% round 56px)";
+  const transHandlesSvg = document.getElementById("transition-handles");
+  const FULL_HANDLE_SIZE = 69.8207;
+  const FULL_HANDLE_PTS = [
+    [4, 65.8206], [12.7365, 65.5285], [17.1047, 65.3825], [20.8127, 64.736], [43.2522, 60.824],
+    [60.824, 43.2522], [64.736, 20.8127], [65.3825, 17.1047], [65.5285, 12.7365], [65.8206, 4]
+  ];
+
+  function arcToTenPoints(cx, cy, r, a0, a1) {
+    const segs = 3;
+    const step = (a1 - a0) / segs;
+    const k = (4 / 3) * Math.tan(step / 4);
+    const pts = [];
+    for (let i = 0; i < segs; i++) {
+      const t0 = a0 + i * step;
+      const t1 = t0 + step;
+      const c0 = Math.cos(t0), s0 = Math.sin(t0);
+      const c1 = Math.cos(t1), s1 = Math.sin(t1);
+      if (i === 0) pts.push([cx + r * c0, cy + r * s0]);
+      pts.push([cx + r * (c0 - k * s0), cy + r * (s0 + k * c0)]);
+      pts.push([cx + r * (c1 + k * s1), cy + r * (s1 - k * c1)]);
+      pts.push([cx + r * c1, cy + r * s1]);
     }
-    const cRect = cardEl.getBoundingClientRect();
-    const scaleX = sRect.width / (screen.clientWidth || sRect.width);
-    const scaleY = sRect.height / (screen.clientHeight || sRect.height);
-    const top = Math.max(0, (cRect.top - sRect.top) / scaleY);
-    const left = Math.max(0, (cRect.left - sRect.left) / scaleX);
-    const right = Math.max(0, (sRect.right - cRect.right) / scaleX);
-    const bottom = Math.max(0, (sRect.bottom - cRect.bottom) / scaleY);
-    const r = (56 * (flow.viewportScale || 1)).toFixed(1);
-    return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${r}px)`;
+    return pts;
   }
 
-  let fullMorphTimer = 0;
+  function pointsToPath(pts) {
+    const xy = p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
+    return `M${xy(pts[0])}C${pts.slice(1).map(xy).join(" ")}`;
+  }
+
+  function getHandleEndpoints() {
+    const sRect = screen.getBoundingClientRect();
+    const W = screen.clientWidth || 402;
+    const H = screen.clientHeight || 874;
+    const artW = Math.min(W, 440);
+    const artL = (W - artW) / 2;
+    const u = artW / 440;
+    const h440 = H / u;
+
+    const fullTop = FULL_HANDLE_PTS.map(([x, y]) => [artL + (360 + x) * u, (11 + FULL_HANDLE_SIZE - y) * u]);
+    const fullBottom = FULL_HANDLE_PTS.map(([x, y]) => [artL + (10 + FULL_HANDLE_SIZE - x) * u, (h440 - 9 - FULL_HANDLE_SIZE + y) * u]);
+    const fullStroke = 8 * u;
+
+    const activeNode = flow.cardNodes?.[flow.activeIndex];
+    const cardEl = activeNode?.el || flow.querySelector(".scf-card-wrap");
+    let cLeft = artL + 28 * u;
+    let cTop = 150 * u;
+    let cW = 384 * u;
+    let cH = 610 * u;
+    if (cardEl && sRect.width && sRect.height) {
+      const cRect = cardEl.getBoundingClientRect();
+      const sx = sRect.width / W;
+      const sy = sRect.height / H;
+      cLeft = (cRect.left - sRect.left) / sx;
+      cTop = (cRect.top - sRect.top) / sy;
+      cW = cRect.width / sx;
+      cH = cRect.height / sy;
+    }
+    const sc = cW / 384;
+    const R = 56 * sc;
+    const d = (flow.handleConfig?.handleOffset ?? 11) * sc;
+    const L = (flow.handleConfig?.handleLength ?? 84) * sc;
+    const Rt = R + d;
+    const halfAngle = Math.min(Math.PI / 3, (L / 2) / Math.max(1, Rt));
+
+    const sumTop = arcToTenPoints(cLeft + cW - R, cTop + R, Rt, -Math.PI / 4 - halfAngle, -Math.PI / 4 + halfAngle);
+    const sumBottom = arcToTenPoints(cLeft + R, cTop + cH - R, Rt, (3 * Math.PI) / 4 - halfAngle, (3 * Math.PI) / 4 + halfAngle);
+    const sumStroke = (flow.handleConfig?.handleThickness ?? 7) * sc;
+
+    return { W, H, sumTop, sumBottom, sumStroke, fullTop, fullBottom, fullStroke };
+  }
+
+  let handleMorphRaf = 0;
+  function animateTransitionHandles(direction, durationMs, onDone) {
+    cancelAnimationFrame(handleMorphRaf);
+    if (!transHandlesSvg) {
+      onDone?.();
+      return;
+    }
+    const ep = getHandleEndpoints();
+    const toFull = direction === "to-full";
+    const fromTop = toFull ? ep.sumTop : ep.fullTop;
+    const toTop = toFull ? ep.fullTop : ep.sumTop;
+    const fromBot = toFull ? ep.sumBottom : ep.fullBottom;
+    const toBot = toFull ? ep.fullBottom : ep.sumBottom;
+    const fromW = toFull ? ep.sumStroke : ep.fullStroke;
+    const toW = toFull ? ep.fullStroke : ep.sumStroke;
+
+    transHandlesSvg.setAttribute("viewBox", `0 0 ${ep.W} ${ep.H}`);
+    transHandlesSvg.innerHTML = `<path id="th-top"></path><path id="th-bot"></path>`;
+    const pTop = transHandlesSvg.querySelector("#th-top");
+    const pBot = transHandlesSvg.querySelector("#th-bot");
+    screen.classList.add("is-handles-morphing");
+
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const startAt = performance.now();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const step = now => {
+      const raw = reduced ? 1 : Math.min(1, (now - startAt) / durationMs);
+      const t = ease(raw);
+      const curTop = fromTop.map((pt, i) => [pt[0] + (toTop[i][0] - pt[0]) * t, pt[1] + (toTop[i][1] - pt[1]) * t]);
+      const curBot = fromBot.map((pt, i) => [pt[0] + (toBot[i][0] - pt[0]) * t, pt[1] + (toBot[i][1] - pt[1]) * t]);
+      const sw = (fromW + (toW - fromW) * t).toFixed(2);
+      pTop.setAttribute("d", pointsToPath(curTop));
+      pTop.setAttribute("stroke-width", sw);
+      pBot.setAttribute("d", pointsToPath(curBot));
+      pBot.setAttribute("stroke-width", sw);
+      if (raw < 1) {
+        handleMorphRaf = requestAnimationFrame(step);
+      } else {
+        handleMorphRaf = 0;
+        onDone?.();
+      }
+    };
+    handleMorphRaf = requestAnimationFrame(step);
+  }
+
+  function clearTransitionHandles() {
+    cancelAnimationFrame(handleMorphRaf);
+    handleMorphRaf = 0;
+    if (transHandlesSvg) transHandlesSvg.replaceChildren();
+    screen.classList.remove("is-handles-morphing");
+  }
+
+  let summaryTransAnims = [];
+  function playSummaryFullChoreography(away) {
+    for (const a of summaryTransAnims) a.cancel();
+    summaryTransAnims = [];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctxEls = [
+      document.querySelector(".phone > spotial-context"),
+      document.querySelector(".phone > .edge-wrap")
+    ].filter(Boolean);
+    const activeWrap = flow.cardNodes?.[flow.activeIndex]?.wrap;
+    const cardParts = activeWrap
+      ? [
+          activeWrap.querySelector(".sc-headline-wrap"),
+          activeWrap.querySelector(".sc-chips-row"),
+          ...activeWrap.querySelectorAll(".sc-media-item"),
+          activeWrap.querySelector(".sc-media-plus"),
+          ...activeWrap.querySelectorAll(".sc-widget"),
+          activeWrap.querySelector(".sc-footer-bar")
+        ].filter(Boolean)
+      : [];
+    const shellBg = activeWrap?.querySelector(".sc-shell");
+
+    if (away) {
+      ctxEls.forEach((el, idx) => {
+        summaryTransAnims.push(
+          el.animate(
+            [
+              { opacity: 1, filter: "blur(0px)", translate: "0px 0px" },
+              { opacity: 0, filter: "blur(14px)", translate: "0px -16px" }
+            ],
+            { delay: idx * 50, duration: 540, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
+          )
+        );
+      });
+      cardParts.forEach((el, idx) => {
+        summaryTransAnims.push(
+          el.animate(
+            [
+              { opacity: 1, filter: "blur(0px)" },
+              { opacity: 0, filter: "blur(12px)" }
+            ],
+            { delay: 40 + idx * 32, duration: 480, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
+          )
+        );
+      });
+      if (shellBg) {
+        summaryTransAnims.push(
+          shellBg.animate(
+            [
+              { opacity: 1, filter: "blur(0px)" },
+              { opacity: 0, filter: "blur(18px)" }
+            ],
+            { delay: 160, duration: 600, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
+          )
+        );
+      }
+    } else {
+      ctxEls.forEach((el, idx) => {
+        summaryTransAnims.push(
+          el.animate(
+            [
+              { opacity: 0, filter: "blur(14px)", translate: "0px -16px" },
+              { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
+            ],
+            { delay: 420 + idx * 60, duration: 640, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
+          )
+        );
+      });
+      if (shellBg) {
+        summaryTransAnims.push(
+          shellBg.animate(
+            [
+              { opacity: 0, filter: "blur(18px)" },
+              { opacity: 1, filter: "blur(0px)" }
+            ],
+            { delay: 320, duration: 640, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
+          )
+        );
+      }
+      cardParts.forEach((el, idx) => {
+        summaryTransAnims.push(
+          el.animate(
+            [
+              { opacity: 0, filter: "blur(12px)" },
+              { opacity: 1, filter: "blur(0px)" }
+            ],
+            { delay: 460 + idx * 34, duration: 560, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
+          )
+        );
+      });
+    }
+  }
+
+  let fullMorphTimers = [];
+  function clearFullMorphTimers() {
+    for (const id of fullMorphTimers) window.clearTimeout(id);
+    fullMorphTimers = [];
+  }
 
   function revealFullOverlay() {
     if (activeOverlay !== "full") return;
-    if (fullOverlay.classList.contains("is-opening") || fullOverlay.classList.contains("is-open")) return;
-    window.clearTimeout(fullMorphTimer);
-    if (!input.value) {
-      swapPlaceholder(FEED_PLACEHOLDER, FULL_PLACEHOLDER);
-    }
-    fullOverlay.classList.remove("is-closing", "is-open", "is-opening");
-    void fullOverlay.offsetWidth;
-    fullOverlay.classList.add("is-opening");
-    fullMorphTimer = window.setTimeout(() => {
-      if (activeOverlay === "full") {
-        fullOverlay.classList.remove("is-opening");
-        fullOverlay.classList.add("is-open");
-        screen.classList.remove("is-full-morphing");
-        screen.classList.add("is-full-open");
-      }
-    }, 440);
+    if (fullOverlay.classList.contains("is-open")) return;
+    requestAnimationFrame(() => {
+      if (activeOverlay === "full") fullOverlay.classList.add("is-open");
+    });
   }
 
   function openFullOverlay(spotId) {
     if (activeOverlay) return;
     activeOverlay = "full";
+    clearFullMorphTimers();
     if (typeof flow.setPaused === "function") flow.setPaused(true);
 
-    const cardClip = computeActiveCardClip();
-    fullOverlay.style.setProperty("--card-clip", cardClip);
     screen.classList.add("is-full-morphing");
     screen.classList.remove("is-full-open");
-    fullOverlay.hidden = false;
-
-    if (fullFrameWarm && fullFrame.contentWindow) {
-      pendingFullSpotId = null;
-      fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId }, "*");
-      revealFullOverlay();
-      return;
+    if (!input.value) {
+      swapPlaceholder(FEED_PLACEHOLDER, FULL_PLACEHOLDER);
     }
 
-    pendingFullSpotId = spotId;
-    if (!fullPreloadStarted) {
-      fullPreloadStarted = true;
-      fullFrame.onload = () => {
-        if (activeOverlay === "full") revealFullOverlay();
-      };
-      fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`;
-    }
+    playSummaryFullChoreography(true);
+    animateTransitionHandles("to-full", 1200, () => {
+      if (activeOverlay !== "full") return;
+      if (fullFrameWarm && fullFrame.contentWindow) {
+        fullFrame.contentWindow.postMessage({ type: "spotial-handles-landed" }, "*");
+      }
+      fullMorphTimers.push(
+        window.setTimeout(() => {
+          if (activeOverlay !== "full") return;
+          clearTransitionHandles();
+          if (fullFrameWarm) {
+            screen.classList.remove("is-full-morphing");
+            screen.classList.add("is-full-open");
+          }
+        }, 40)
+      );
+    });
+
+    fullMorphTimers.push(
+      window.setTimeout(() => {
+        if (activeOverlay !== "full") return;
+        fullOverlay.hidden = false;
+        if (fullFrameWarm && fullFrame.contentWindow) {
+          pendingFullSpotId = null;
+          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId }, "*");
+          revealFullOverlay();
+        } else {
+          pendingFullSpotId = spotId;
+          if (!fullPreloadStarted) {
+            fullPreloadStarted = true;
+            fullFrame.onload = () => {
+              if (activeOverlay === "full") revealFullOverlay();
+            };
+            fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`;
+          }
+        }
+      }, 440)
+    );
+
+    fullMorphTimers.push(
+      window.setTimeout(() => {
+        if (activeOverlay === "full") {
+          clearTransitionHandles();
+          screen.classList.remove("is-full-morphing");
+          screen.classList.add("is-full-open");
+        }
+      }, 1600)
+    );
   }
 
   function openOverlay(kind, src) {
@@ -471,30 +698,40 @@
     const frame = kind === "full" ? fullFrame : vibeFrame;
 
     if (kind === "full") {
-      window.clearTimeout(fullMorphTimer);
+      clearFullMorphTimers();
       flow.setExpanded(true, true);
-      const cardClip = computeActiveCardClip();
-      fullOverlay.style.setProperty("--card-clip", cardClip);
       screen.classList.remove("is-full-open");
       screen.classList.add("is-full-morphing");
       if (!input.value) {
         swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
       }
-      fullOverlay.classList.remove("is-opening", "is-open");
-      void fullOverlay.offsetWidth;
-      fullOverlay.classList.add("is-closing");
-      fullMorphTimer = window.setTimeout(() => {
-        fullOverlay.classList.remove("is-closing");
-        fullOverlay.hidden = true;
-        screen.classList.remove("is-full-morphing");
-        if (fullFrameWarm && frame.contentWindow) {
-          frame.contentWindow.postMessage({ type: "spotial-hide-full" }, "*");
-        } else {
-          frame.src = "about:blank";
-        }
-        activeOverlay = null;
-        if (typeof flow.setPaused === "function") flow.setPaused(false);
-      }, 430);
+
+      animateTransitionHandles("to-summary", 1080, () => {
+        clearTransitionHandles();
+      });
+
+      fullMorphTimers.push(
+        window.setTimeout(() => {
+          fullOverlay.classList.remove("is-open");
+          playSummaryFullChoreography(false);
+        }, 320)
+      );
+
+      fullMorphTimers.push(
+        window.setTimeout(() => {
+          fullOverlay.hidden = true;
+          screen.classList.remove("is-full-morphing");
+          for (const a of summaryTransAnims) a.cancel();
+          summaryTransAnims = [];
+          if (fullFrameWarm && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: "spotial-hide-full" }, "*");
+          } else {
+            frame.src = "about:blank";
+          }
+          activeOverlay = null;
+          if (typeof flow.setPaused === "function") flow.setPaused(false);
+        }, 1520)
+      );
       return;
     }
 
@@ -522,6 +759,11 @@
         const id = pendingFullSpotId;
         pendingFullSpotId = null;
         fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id }, "*");
+        if (!handleMorphRaf) {
+          fullFrame.contentWindow.postMessage({ type: "spotial-handles-landed" }, "*");
+          screen.classList.remove("is-full-morphing");
+          screen.classList.add("is-full-open");
+        }
         revealFullOverlay();
       }
     } else if (msg.type === "spotial-full-ready") {

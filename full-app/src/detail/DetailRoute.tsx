@@ -54,6 +54,8 @@ export function DetailRoute() {
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
+  const [handlesHiddenForMorph, setHandlesHiddenForMorph] = useState(false);
+  const isEmbedded = window.parent !== window;
   const base =
     (asked && rearrange(asked.cardId)) ||
     (externalCard && data.spotlights.find((item) => item.id === externalCard.id)) ||
@@ -204,6 +206,11 @@ export function DetailRoute() {
 
   useEffect(() => {
     if (window.parent === window) return;
+    // 상위 .phone의 #000 배경을 그대로 공유해 검은 박스 덮기 현상을 원천 제거
+    const prevHtmlBg = document.documentElement.style.background;
+    const prevBodyBg = document.body.style.background;
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
     window.parent.postMessage({ type: 'spotial-full-booted' }, '*');
     const onMessage = (event: MessageEvent) => {
       const msg = event.data;
@@ -216,6 +223,7 @@ export function DetailRoute() {
         setTalk(undefined);
         setLead(undefined);
         setExitingToSummary(false);
+        setHandlesHiddenForMorph(true);
         // Feed의 안내 문구("Ask Spotial anything...")에서 Full 문구로 SwapText 모션이 자연스럽게 이어지도록 트리거
         setFromFeedPrompt(true);
         setExternalCard((prev) => ({
@@ -226,22 +234,30 @@ export function DetailRoute() {
           window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
           requestAnimationFrame(() => setFromFeedPrompt(false));
         });
+      } else if (msg.type === 'spotial-handles-landed') {
+        setHandlesHiddenForMorph(false);
       } else if (msg.type === 'spotial-hide-full') {
         setView({});
         setShown(undefined);
         setOriginal(undefined);
         setTalk(undefined);
         setExitingToSummary(false);
+        setHandlesHiddenForMorph(true);
         setFromFeedPrompt(true);
       }
     };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      document.documentElement.style.background = prevHtmlBg;
+      document.body.style.background = prevBodyBg;
+    };
   }, []);
 
   const exitToSummary = () => {
     if (exitingToSummary || openKey || view.vibe || typing) return;
     setExitingToSummary(true);
+    setHandlesHiddenForMorph(true);
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'spotial-exit-full' }, '*');
     }
@@ -288,6 +304,9 @@ export function DetailRoute() {
   return (
     <main
       ref={stage}
+      data-embedded={isEmbedded || undefined}
+      data-exiting={exitingToSummary || undefined}
+      data-morphing={handlesHiddenForMorph || undefined}
       // 대화의 그늘 안에서 화면을 누르면 대화만 걷는다. 그늘은 손길을 통과시키므로 스크롤은 그대로 된다.
       onClickCapture={(event) => {
         if (!talk || !(event.target as Element).closest('.sf-scroll, .sf-source')) return;
@@ -359,15 +378,17 @@ export function DetailRoute() {
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
         mode={
-          originalOpen
-            ? 'original'
-            : view.source
-              ? 'source'
-              : view.gallery === 'hero'
-                ? 'images'
-                : view.gallery
-                  ? 'hidden'
-                  : 'full'
+          handlesHiddenForMorph
+            ? 'hidden'
+            : originalOpen
+              ? 'original'
+              : view.source
+                ? 'source'
+                : view.gallery === 'hero'
+                  ? 'images'
+                  : view.gallery
+                    ? 'hidden'
+                    : 'full'
         }
         theme={card.theme}
         typing={typing}

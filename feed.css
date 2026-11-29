@@ -4,32 +4,76 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-b
 body{display:grid;place-items:center}
 .phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px)}
 .edge,.edge-wrap,.floor{position:absolute;pointer-events:none}
-.edge-wrap{width:348px;height:76px;left:-159px;top:calc(var(--safe-top) + 64px);transform:rotate(-90deg) scaleY(-1);z-index:3;overflow:visible}
-.edge-wrap svg{display:block;width:100%;height:100%;overflow:visible}
-.edge-peak-anim{transform-box:fill-box;transform-origin:50% 100%;animation:edge-breathe 5.8s linear infinite}
-.edge-mid-anim{transform-box:fill-box;transform-origin:50% 100%;animation:edge-breathe-mid 5.8s linear infinite}
-@keyframes edge-breathe{
-  0%{opacity:.82;transform:scale(1,0.96);animation-timing-function:cubic-bezier(.42,0,1,1)}
-  26%{opacity:1;transform:scale(1.03,1.12);animation-timing-function:cubic-bezier(0,0,.58,1)}
-  54%{opacity:.82;transform:scale(1,0.96)}
-  100%{opacity:.82;transform:scale(1,0.96)}
+/* 좌상단 엣지 글로우: 맥락칩 하단에 봉우리 정렬, z-index 3 (맥락칩 z-index 5 아래, 카드 z-index 2 위), GPU 전용 무렉 호흡 글로우 */
+.edge-wrap{
+  left:0;
+  top:calc(var(--safe-top) + 18px * var(--art-scale) + 96px * var(--art-scale) - 140px);
+  width:118px;
+  height:280px;
+  z-index:3;
+  overflow:visible;
 }
-@keyframes edge-breathe-mid{
-  0%{opacity:.9;transform:scale(1,0.98);animation-timing-function:cubic-bezier(.42,0,1,1)}
-  26%{opacity:1;transform:scale(1.015,1.05);animation-timing-function:cubic-bezier(0,0,.58,1)}
-  54%{opacity:.9;transform:scale(1,0.98)}
-  100%{opacity:.9;transform:scale(1,0.98)}
+.edge-core-svg{
+  position:absolute;
+  left:0;
+  top:0;
+  width:80px;
+  height:280px;
+  display:block;
+  filter:blur(1.2px);
 }
-.phone spotial-context{position:absolute;left:22px;top:18px;z-index:3;pointer-events:auto;transform-origin:top left;transform:scale(.9136)}
+.edge-aura-mid{
+  position:absolute;
+  left:-18px;
+  top:42px;
+  width:92px;
+  height:196px;
+  background:radial-gradient(64% 48% at 24% 50%, rgba(194,251,255,.52) 0%, rgba(206,255,91,.36) 44%, rgba(206,255,91,0) 76%);
+  mix-blend-mode:screen;
+  transform-origin:0% 50%;
+  will-change:transform,opacity;
+  animation:edge-glow-mid 5.4s linear infinite;
+}
+.edge-aura-peak{
+  position:absolute;
+  left:-26px;
+  top:14px;
+  width:138px;
+  height:252px;
+  background:radial-gradient(68% 46% at 22% 50%, rgba(206,255,91,.58) 0%, rgba(194,251,255,.30) 42%, rgba(206,255,91,0) 74%);
+  mix-blend-mode:screen;
+  transform-origin:0% 50%;
+  will-change:transform,opacity;
+  animation:edge-glow-peak 5.4s linear infinite;
+}
+/* ease-in(빛 확산) → ease-out(빛 수렴) → rest(정지 휴식) */
+@keyframes edge-glow-peak{
+  0%{opacity:.52;transform:translate3d(0,0,0) scale(.86,.94);animation-timing-function:cubic-bezier(.42,0,1,1)}
+  27%{opacity:1;transform:translate3d(8px,0,0) scale(1.18,1.08);animation-timing-function:cubic-bezier(0,0,.58,1)}
+  56%{opacity:.52;transform:translate3d(0,0,0) scale(.86,.94)}
+  100%{opacity:.52;transform:translate3d(0,0,0) scale(.86,.94)}
+}
+@keyframes edge-glow-mid{
+  0%{opacity:.72;transform:translate3d(0,0,0) scale(.94,.97);animation-timing-function:cubic-bezier(.42,0,1,1)}
+  27%{opacity:1;transform:translate3d(4px,0,0) scale(1.08,1.04);animation-timing-function:cubic-bezier(0,0,.58,1)}
+  56%{opacity:.72;transform:translate3d(0,0,0) scale(.94,.97)}
+  100%{opacity:.72;transform:translate3d(0,0,0) scale(.94,.97)}
+}
+.phone spotial-context{position:absolute;left:22px;top:18px;z-index:5;pointer-events:auto;transform-origin:top left;transform:scale(.9136)}
 .phone > spotial-context{width:393px;left:calc(var(--art-left) + 24px * var(--art-scale));top:calc(var(--safe-top) + 18px * var(--art-scale));transform:scale(var(--art-scale))}
 #deck{position:absolute;top:116px;width:100%;z-index:2;outline-offset:-3px}
 .phone #deck{top:calc(var(--safe-top) + 118px * var(--art-scale))}
 .floor{display:none}
 .phone .scf-gesture-pill{display:none}
+.phone.is-handles-morphing .scf-handle-layer{opacity:0!important;transition:opacity 80ms linear}
+
+/* Summary ⇄ Full 핸들 Smart Animate 전용 최상단 SVG 레이어 */
+.transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
+.transition-handles path{fill:none;stroke:#ffffff;stroke-linecap:round;stroke-linejoin:round}
 
 /* Full 스크린(SpotlightFull.css .sf-bar/.sf-input + SendMark.css + VibeTalk.css SwapText)과 100% 동일한 하단 입력·음성 에셋 */
-.phone .sf-bar{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fff;font-family:SpotialFamiljen,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-.phone.is-full-morphing .sf-bar{z-index:25}
+.phone .sf-bar{position:absolute;inset:0;z-index:6;pointer-events:none;color:#fff;font-family:SpotialFamiljen,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.phone.is-full-morphing .sf-bar{z-index:32}
 .phone.is-full-open .sf-bar{opacity:0;pointer-events:none}
 .phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto}
 .phone .sf-field{position:relative;flex:none;width:calc(317 * var(--u));height:calc(46 * var(--u));border-radius:calc(22.81 * var(--u));background:rgb(255 255 255 / 70%);-webkit-backdrop-filter:blur(calc(6.4 * var(--u)));backdrop-filter:blur(calc(6.4 * var(--u)));font-size:calc(15 * var(--u));font-weight:500;letter-spacing:-.03em;transition:width 600ms cubic-bezier(.25,.75,.15,1)}
@@ -67,37 +111,15 @@ body{display:grid;place-items:center}
 [hidden]{display:none!important}
 .stage-overlay{position:absolute;inset:0;z-index:20;opacity:0;filter:blur(14px);transform:scale(.97);transition:opacity 420ms cubic-bezier(.22,1,.36,1),filter 420ms cubic-bezier(.22,1,.36,1),transform 440ms cubic-bezier(.22,1,.36,1);background:transparent;overflow:hidden}
 .stage-overlay.is-open{opacity:1;filter:blur(0);transform:scale(1)}
-/* Full 전환: SpotlightFull의 sf-original-open / sf-original-close와 동일한 카드→풀스크린 clip-path 모핑 */
+/* Full 전환: 검은 박스 덮기(clip-path) 없이 동일한 #000 배경을 공유하며 순차 블러·핸들 Smart Animate로 전환 */
 #full-overlay{
-  --card-clip:inset(14% 6% 14% 6% round 56px);
   filter:none;
   transform:none;
   opacity:0;
-  clip-path:var(--card-clip);
-  -webkit-clip-path:var(--card-clip);
-  transition:none;
-}
-#full-overlay.is-opening{
-  animation:feed-full-open 440ms cubic-bezier(.22,.8,.24,1) both;
+  transition:opacity 420ms cubic-bezier(.22,.8,.24,1);
 }
 #full-overlay.is-open{
   opacity:1;
-  clip-path:inset(0 0 0 0 round 0);
-  -webkit-clip-path:inset(0 0 0 0 round 0);
-}
-#full-overlay.is-closing{
-  pointer-events:none;
-  animation:feed-full-close 420ms cubic-bezier(.22,.8,.24,1) forwards;
-}
-@keyframes feed-full-open{
-  0%{clip-path:var(--card-clip);-webkit-clip-path:var(--card-clip);opacity:0}
-  20%{opacity:1}
-  100%{clip-path:inset(0 0 0 0 round 0);-webkit-clip-path:inset(0 0 0 0 round 0);opacity:1}
-}
-@keyframes feed-full-close{
-  0%{clip-path:inset(0 0 0 0 round 0);-webkit-clip-path:inset(0 0 0 0 round 0);opacity:1}
-  72%{opacity:1}
-  100%{clip-path:var(--card-clip);-webkit-clip-path:var(--card-clip);opacity:0}
 }
 .stage-overlay iframe{display:block;width:100%;height:100%;border:0;background:transparent;overflow:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
