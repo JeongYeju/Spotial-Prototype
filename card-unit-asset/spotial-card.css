@@ -38,12 +38,12 @@ spotial-card *::after {
   box-sizing: border-box;
 }
 
-/* Card shell ONLY — no duplicate handles */
+/* Card shell ONLY — R56 + iOS 60% squircle smoothing */
 spotial-card .sc-shell {
   position: relative;
   width: 384px;
   height: 406px;
-  border-radius: 54px;
+  border-radius: 56px;
   overflow: hidden;
   background: #000000;
   isolation: isolate;
@@ -516,7 +516,7 @@ spotial-card .sc-w-note {
   padding: 15px 18px;
   background:
     radial-gradient(80% 100% at 88% 12%, rgba(206, 255, 91, 0.18), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.38) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.04) 100%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   display: flex;
@@ -534,7 +534,7 @@ spotial-card .sc-w-action {
     linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.34) 100%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 2px solid rgba(206, 255, 91, calc(1 - var(--skeleton, 0)));
+  border: 3.6px solid rgba(206, 255, 91, calc(1 - var(--skeleton, 0)));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -551,7 +551,7 @@ spotial-card .sc-w-checklist {
   height: 88px;
   padding: 15px 18px;
   background:
-    radial-gradient(80% 100% at 88% 12%, rgba(206, 255, 91, 0.18), transparent 70%),
+    radial-gradient(80% 100% at 88% 88%, rgba(206, 255, 91, 0.18), transparent 70%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.38) 100%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);

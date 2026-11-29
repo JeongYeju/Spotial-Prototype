@@ -254,6 +254,7 @@
   const RECEDE_PARTS_FULL = [
     ".phone > h1",
     ".phone > .edge",
+    ".phone > .edge-wrap",
     ".phone > spotial-context",
     ".phone .scf-card-wrap",
     ".phone .scf-handle-layer"
@@ -371,11 +372,44 @@
     fullFrame.src = "full-app/dist/index.html#/full?id=sp_jordan";
   }
 
+  function computeActiveCardClip() {
+    const sRect = screen.getBoundingClientRect();
+    const activeNode = flow.cardNodes?.[flow.activeIndex];
+    const cardEl = activeNode?.el || flow.querySelector(".scf-card-wrap");
+    if (!cardEl || !sRect.width || !sRect.height) {
+      return "inset(14% 6% 14% 6% round 56px)";
+    }
+    const cRect = cardEl.getBoundingClientRect();
+    const scaleX = sRect.width / (screen.clientWidth || sRect.width);
+    const scaleY = sRect.height / (screen.clientHeight || sRect.height);
+    const top = Math.max(0, (cRect.top - sRect.top) / scaleY);
+    const left = Math.max(0, (cRect.left - sRect.left) / scaleX);
+    const right = Math.max(0, (sRect.right - cRect.right) / scaleX);
+    const bottom = Math.max(0, (sRect.bottom - cRect.bottom) / scaleY);
+    const r = (56 * (flow.viewportScale || 1)).toFixed(1);
+    return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${r}px)`;
+  }
+
+  let fullMorphTimer = 0;
+
   function revealFullOverlay() {
     if (activeOverlay !== "full") return;
-    requestAnimationFrame(() => {
-      if (activeOverlay === "full") fullOverlay.classList.add("is-open");
-    });
+    if (fullOverlay.classList.contains("is-opening") || fullOverlay.classList.contains("is-open")) return;
+    window.clearTimeout(fullMorphTimer);
+    if (!input.value) {
+      swapPlaceholder(FEED_PLACEHOLDER, FULL_PLACEHOLDER);
+    }
+    fullOverlay.classList.remove("is-closing", "is-open", "is-opening");
+    void fullOverlay.offsetWidth;
+    fullOverlay.classList.add("is-opening");
+    fullMorphTimer = window.setTimeout(() => {
+      if (activeOverlay === "full") {
+        fullOverlay.classList.remove("is-opening");
+        fullOverlay.classList.add("is-open");
+        screen.classList.remove("is-full-morphing");
+        screen.classList.add("is-full-open");
+      }
+    }, 440);
   }
 
   function openFullOverlay(spotId) {
@@ -383,7 +417,10 @@
     activeOverlay = "full";
     if (typeof flow.setPaused === "function") flow.setPaused(true);
 
-    playFeedDepthTransition(true, "full");
+    const cardClip = computeActiveCardClip();
+    fullOverlay.style.setProperty("--card-clip", cardClip);
+    screen.classList.add("is-full-morphing");
+    screen.classList.remove("is-full-open");
     fullOverlay.hidden = false;
 
     if (fullFrameWarm && fullFrame.contentWindow) {
@@ -432,22 +469,43 @@
     if (activeOverlay !== kind) return;
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
-    const closeMs = kind === "full" ? 210 : 460;
+
+    if (kind === "full") {
+      window.clearTimeout(fullMorphTimer);
+      flow.setExpanded(true, true);
+      const cardClip = computeActiveCardClip();
+      fullOverlay.style.setProperty("--card-clip", cardClip);
+      screen.classList.remove("is-full-open");
+      screen.classList.add("is-full-morphing");
+      if (!input.value) {
+        swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
+      }
+      fullOverlay.classList.remove("is-opening", "is-open");
+      void fullOverlay.offsetWidth;
+      fullOverlay.classList.add("is-closing");
+      fullMorphTimer = window.setTimeout(() => {
+        fullOverlay.classList.remove("is-closing");
+        fullOverlay.hidden = true;
+        screen.classList.remove("is-full-morphing");
+        if (fullFrameWarm && frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: "spotial-hide-full" }, "*");
+        } else {
+          frame.src = "about:blank";
+        }
+        activeOverlay = null;
+        if (typeof flow.setPaused === "function") flow.setPaused(false);
+      }, 430);
+      return;
+    }
+
     overlay.classList.remove("is-open");
     playFeedDepthTransition(false, kind);
-    if (kind === "full" && !input.value) {
-      swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
-    }
     window.setTimeout(() => {
       overlay.hidden = true;
-      if (kind === "full" && fullFrameWarm && frame.contentWindow) {
-        frame.contentWindow.postMessage({ type: "spotial-hide-full" }, "*");
-      } else {
-        frame.src = "about:blank";
-      }
+      frame.src = "about:blank";
       activeOverlay = null;
       if (typeof flow.setPaused === "function") flow.setPaused(false);
-    }, closeMs);
+    }, 460);
   }
 
   flow.addEventListener("enter-full", e => {
