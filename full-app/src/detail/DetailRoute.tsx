@@ -1,53 +1,80 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
-import { composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
+import { askScreen } from './ask';
+import { arrangeChunks, composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
+import { entryOf } from './entry';
 import { Handles } from './SharedHandles';
 import { HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { InputRow } from './InputRow';
+import { OriginalView } from './OriginalView';
+import { boxAt, watchPinch, type Pinch, type Point } from './pinch';
+import { landText, morphCardToTile } from './sourceMorph';
 import { rearrange } from './rearrange';
+import { GRID_TOP } from './layout';
+import { ScreenTalk, type Exchange } from './ScreenTalk';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
-import type { GalleryKind } from './types';
-import { emerge, recede, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
+import type { GalleryKind, WidgetType } from './types';
+import { emerge, recede, surface, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
 const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
+const RETURN_MS = 1200; // 타일들이 떠오르고 글이 자리 잡기까지. 그동안 옅어진 Source View를 남겨 둔다.
+const ORIGINAL_CLOSE_MS = 420; // 원본 화면이 카드로 접히는 시간(CSS의 sf-original-close)
+// 벌려서 열 수 있는 것(Full의 타일, 상단 이미지, Screenshots)
+const OPENABLE = ['.sf-hit', '.sf-hero-hit', '.sf-cell-summary button']
+  .map((it) => `.sf:not(.sf-source):not(.sf-original) ${it}`)
+  .join(', ');
 
 // Full 위에 열린 것. 방문 기록에 올려, Safari의 뒤로 가기 제스처로도 하나씩 닫히게 한다.
-type View = { source?: string; gallery?: GalleryKind; vibe?: boolean };
-type Layer = { source: string; gallery?: undefined } | { gallery: GalleryKind; source?: undefined };
+// original: Source View에서 한 단계 더 들어간 원본 소스(저장했던 앱 화면). from: Source View를 연 타일
+type View = { source?: string; from?: string; original?: boolean; gallery?: GalleryKind; vibe?: boolean };
+type Layer =
+  | { source: string; from?: string; gallery?: undefined }
+  | { gallery: GalleryKind; source?: undefined; from?: undefined };
 
 // 새로고침 전에 남은 방문 기록은 지금 화면과 맞지 않으므로, 이번에 연 기록만 따른다.
 const SESSION = Math.random().toString(36).slice(2);
 const entry = (view: View) => ({ sf: view, session: SESSION });
 
-// /full 확인용 화면. ?id=sp_bondi 또는 #/full?id=sp_bondi 로 다른 Spotlight를 볼 수 있다.
+// 앱의 하나뿐인 화면. Spotlight 위에 Source View, 이미지 상세, 바이브토크가 열린다.
 export function DetailRoute() {
-  const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
-  const id = new URLSearchParams(hashQuery || window.location.search).get('id');
-  const first = data.spotlights.find((item) => item.id === id) ?? data.spotlights.find((item) => item.id === 'sp_harbour')!;
+  const [start] = useState(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash.startsWith('/')) {
+      const [hashPath, hashQuery = ''] = hash.split('?');
+      return entryOf(hashPath, hashQuery ? `?${hashQuery}` : window.location.search);
+    }
+    return entryOf(window.location.pathname, window.location.search);
+  });
   const [asked, setAsked] = useState<{ cardId: string; run: number } | null>(null);
-  const [view, setView] = useState<View>({});
+  const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
-  const base = (asked && rearrange(asked.cardId)) || first;
+  const base = (asked && rearrange(asked.cardId)) || start.card;
   // Spotlight마다 마지막으로 본 이미지. 돌아오면 그 이미지가 상단에 남는다.
   const [covers, setCovers] = useState<Record<string, string>>({});
   const card = { ...base, coverSaveId: covers[base.id] };
   const cover = card.coverSaveId ?? card.heroSaveId;
-  const chunks = composeChunks(card);
+  // 화면 대화: 마지막 주고받음과, 대화로 맨 위에 올려 둔 타일
+  const [talk, setTalk] = useState<Exchange & { focus: string[] }>();
+  const [lead, setLead] = useState<{ card: string; types: WidgetType[] }>();
+  const chunks = arrangeChunks(composeChunks(card), {
+    lead: lead?.card === card.id ? lead.types : [],
+    focus: talk?.focus,
+  });
   const openKey = view.source ?? view.gallery;
   // 닫히는 모션 동안에는 직전의 화면을 남겨 둔다.
   const [shown, setShown] = useState<Layer>();
   if (openKey && (shown?.source ?? shown?.gallery) !== openKey) {
-    setShown(view.source ? { source: view.source } : { gallery: view.gallery! });
+    setShown(view.source ? { source: view.source, from: view.from } : { gallery: view.gallery! });
   }
 
   useEffect(() => {
     if (openKey || !shown) return;
     // 움직임이 끝난 직후에 치운다.
-    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : CLOSE_MS;
+    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : shown.from ? RETURN_MS : CLOSE_MS;
     const timer = window.setTimeout(() => setShown(undefined), closeMs);
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
@@ -59,6 +86,8 @@ export function DetailRoute() {
     setVibe({ open: vibeOpen, mounted: true, run: vibe.run + Number(vibeOpen) });
   }
   const vibeLeaving = vibe.mounted && !vibeOpen;
+  // 시작 화면의 바이브토크. 아래에서 열고 들어오는 전환 없이 처음부터 떠 있다.
+  const cold = start.startsWithVibe && vibe.run === 1;
 
   useEffect(() => {
     if (!vibeLeaving) return;
@@ -71,18 +100,53 @@ export function DetailRoute() {
   const receded = useRef<Animation[]>([]);
   useLayoutEffect(() => {
     if (vibeOpen) {
+      receded.current.forEach((animation) => animation.cancel());
       receded.current = recede(stage.current!);
+      // 시작 화면에서는 뒤의 Spotlight를 움직임 없이 물러난 상태로 둔다. 닫으면 앞으로 돌아온다.
+      if (cold) receded.current.forEach((animation) => animation.finish());
     } else if (receded.current.length) {
       emerge(stage.current!, receded.current);
       receded.current = [];
     }
   }, [vibeOpen]);
 
+  // 다른 화면으로 가거나 다른 Spotlight가 되면 대화는 걷힌다.
+  useEffect(() => setTalk(undefined), [openKey, vibeOpen, card.id]);
+
+  // 입력창의 말: 지금 보는 화면에 대해 답하고 배치를 바꾼다(ask.ts). 다른 것을 찾아오는 일은 바이브토크의 몫이다.
+  const ask = (text: string) => {
+    const source = Boolean(openKey);
+    const saves = getSaves(source ? [view.source ?? cover] : card.saveIds);
+    const answer = askScreen(text, { saves, source });
+    console.info('[ask]', { status: answer.status, intent: answer.intent, text, spotlightId: card.id });
+    setTalk({ key: Date.now(), query: answer.query, reply: answer.reply, focus: source ? [] : answer.focus });
+    if (answer.front) setLead(answer.front === 'reset' ? undefined : { card: card.id, types: answer.front });
+  };
+
+  // 대답에 해당하는 타일이 대화의 그늘 위에 보이도록 옮긴다. 배치를 바꾼 때에는 맨 위로.
+  useEffect(() => {
+    if (!talk || openKey) return;
+    const scroll = stage.current!.querySelector<HTMLElement>('.sf-scroll');
+    const tile = stage.current!.querySelector<HTMLElement>('.sf-cell[data-focus]');
+    if (!scroll || !tile) return;
+    const unit = scroll.clientWidth / 440;
+    const moved = chunks.some((chunk) => chunk.lead);
+    // 방금 자리를 옮긴 타일은 목표 자리(style)로 잰다.
+    const top = parseFloat(tile.style.top.replace(/[^\d.]*([\d.]+).*/, '$1')) * unit;
+    const hidden = top + tile.offsetHeight - scroll.scrollTop > scroll.clientHeight - 300 * unit;
+    if (moved || hidden || top < scroll.scrollTop) {
+      scroll.scrollTo({ top: moved ? 0 : Math.max(0, top - GRID_TOP * unit), behavior: 'smooth' });
+    }
+  }, [talk?.key]);
+
+  const [typing, setTyping] = useState(false); // 하단 입력창에 입력하는 중
+  const [lines, setLines] = useState(1); // 하단 입력창의 줄 수
   const leaving = useRef(false); // 뒤로 가는 중
 
   useEffect(() => {
-    // 지금 자리는 아무것도 열지 않은 Full이다.
+    // 바닥은 아무것도 열지 않은 Full이다. 바이브토크로 시작하면 그 위에 한 칸을 쌓아, 닫기와 뒤로 가기가 같게 한다.
     window.history.replaceState(entry({}), '');
+    if (start.startsWithVibe) window.history.pushState(entry({ vibe: true }), '');
     const back = (event: PopStateEvent) => {
       leaving.current = false;
       setView(event.state?.session === SESSION ? event.state.sf : {});
@@ -104,6 +168,66 @@ export function DetailRoute() {
   };
   const openVibe = () => open({ ...view, vibe: true });
 
+  // 원본 화면도 닫히는 모션 동안에는 남겨 둔다.
+  const originalOpen = Boolean(view.source && view.original);
+  const [original, setOriginal] = useState<string>();
+  if (originalOpen && original !== view.source) setOriginal(view.source);
+  useEffect(() => {
+    if (originalOpen || !original) return;
+    const timer = window.setTimeout(() => setOriginal(undefined), ORIGINAL_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [originalOpen, original]);
+
+  // Source View가 닫히는 동안, 가운데의 카드가 눌렀던 타일로 모핑하고 나머지 타일은 떠오른다.
+  const returning = !openKey && shown?.source ? shown.from : undefined;
+  useLayoutEffect(() => {
+    if (!returning) return;
+    const root = stage.current!;
+    const card = root.querySelector<HTMLElement>('.sf-source:not(.sf-gallery) .sf-capture');
+    const tile = root.querySelector<HTMLElement>(`.sf-cell[data-chunk="${CSS.escape(returning)}"]`);
+    if (!card || !tile) return;
+    const others = Array.from(
+      root.querySelectorAll('.sf-cell:not(.sf-cell-summary), .sf-cell .sf-summary li'),
+    ).filter((it) => it !== tile);
+    const moving = [...surface(root, others), ...landText(tile)];
+    const settle = morphCardToTile(card, tile);
+    return () => {
+      settle();
+      moving.forEach((animation) => animation.cancel());
+    };
+  }, [returning]);
+
+  const exitToSummary = () => {
+    if (exitingToSummary || openKey || view.vibe || typing) return;
+    setExitingToSummary(true);
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'spotial-exit-full' }, '*');
+    }
+  };
+
+  // 벌리면 한 단계 들어가고(Full → Source View → 원본), 오므리면 한 단계 돌아온다.
+  // Full에서 오므리면 임베드된 상위 Summary 카드로 복귀한다.
+  const pinch = (kind: Pinch, at: Point) => {
+    if (view.vibe) return;
+    if (openKey) {
+      if (kind === 'squeeze') goBack();
+      else if (view.source && !view.original) open({ ...view, original: true });
+      return;
+    }
+    if (kind === 'squeeze') {
+      exitToSummary();
+      return;
+    }
+    if (kind !== 'spread') return;
+    const targets = Array.from(stage.current!.querySelectorAll<HTMLButtonElement>(OPENABLE));
+    const target = targets[boxAt(targets.map((it) => it.getBoundingClientRect()), at)];
+    if (!target) return;
+    target.click(); // 누른 것과 같은 길로, 같은 모션으로 연다.
+  };
+  const latestPinch = useRef(pinch);
+  latestPinch.current = pinch;
+  useEffect(() => watchPinch((kind, at) => latestPinch.current(kind, at)), []);
+
   const closeVibe = () => {
     if (!vibeOpen) return; // 걷히는 중
     setView({ ...view, vibe: false });
@@ -119,62 +243,18 @@ export function DetailRoute() {
     if (depth) window.history.go(-depth);
   };
 
-  const exitToSummary = () => {
-    if (exitingToSummary || openKey || view.vibe) return;
-    setExitingToSummary(true);
-    if (window.parent !== window) {
-      window.parent.postMessage({ type: 'spotial-exit-full' }, '*');
-    }
-  };
-
-  useEffect(() => {
-    const pointers = new Map<number, { x: number; y: number }>();
-    let startDist = 0;
-    const onDown = (e: PointerEvent) => {
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2) {
-        const [a, b] = [...pointers.values()];
-        startDist = Math.hypot(b.x - a.x, b.y - a.y);
-      }
-    };
-    const onMove = (e: PointerEvent) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2 && startDist > 20) {
-        const [a, b] = [...pointers.values()];
-        const dist = Math.hypot(b.x - a.x, b.y - a.y);
-        if (startDist - dist > 42) {
-          startDist = 0;
-          exitToSummary();
-        }
-      }
-    };
-    const onUp = (e: PointerEvent) => {
-      pointers.delete(e.pointerId);
-      if (pointers.size < 2) startDist = 0;
-    };
-    const onWheel = (e: WheelEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.deltaY > 18) {
-        e.preventDefault();
-        exitToSummary();
-      }
-    };
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    window.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('wheel', onWheel);
-    };
-  }, [exitingToSummary, openKey, view.vibe]);
-
   return (
-    <main ref={stage}>
+    <main
+      ref={stage}
+      // 대화의 그늘 안에서 화면을 누르면 대화만 걷는다. 그늘은 손길을 통과시키므로 스크롤은 그대로 된다.
+      onClickCapture={(event) => {
+        if (!talk || !(event.target as Element).closest('.sf-scroll, .sf-source')) return;
+        const shade = stage.current!.querySelector('.sf-talk-shade');
+        if (!shade || event.clientY < shade.getBoundingClientRect().top) return;
+        event.stopPropagation();
+        setTalk(undefined);
+      }}
+    >
       {/* Full은 아래에 그대로 두어 읽던 위치가 남는다. 재구성하면 key가 바뀌어 처음부터 다시 나타난다. */}
       <SpotlightFull
         key={`${card.id}:${asked?.run ?? 0}`}
@@ -182,7 +262,8 @@ export function DetailRoute() {
         chunks={chunks}
         onSelectChunk={(chunk) => {
           const gallery = galleryKind(chunk);
-          open(gallery ? { gallery } : { source: faceOf(getSaves(chunk.saveIds), card.heroSaveId).id });
+          const face = chunk.faceId ?? faceOf(getSaves(chunk.saveIds), card.heroSaveId).id;
+          open(gallery ? { gallery } : { source: face, from: chunk.id });
         }}
         onOpenVibe={openVibe}
       />
@@ -192,8 +273,12 @@ export function DetailRoute() {
           save={getSaves([shown.source])[0]}
           theme={card.theme}
           closing={!openKey}
+          morphing={Boolean(returning)}
           onBack={goBack}
         />
+      )}
+      {original && (
+        <OriginalView key={`original:${original}`} save={getSaves([original])[0]} theme={card.theme} closing={!originalOpen} />
       )}
       {shown?.gallery && (
         <DetailGallery
@@ -212,32 +297,45 @@ export function DetailRoute() {
         />
       )}
       <InputRow
+        hidden={originalOpen}
         placeholder={openKey ? 'Ask about this source' : 'Ask or rearrange this grid'}
         wide={Boolean(openKey)}
         morphMs={view.gallery === 'hero' ? HERO_OPEN_MS : shown?.gallery === 'hero' ? HERO_CLOSE_MS : MORPH_MS}
         theme={card.theme}
-        // 1차는 기록만 한다. 재구성은 매칭 연결 뒤에.
-        onSubmit={(text) =>
-          openKey
-            ? console.info('[full] source_question', { saveId: view.source ?? cover, text })
-            : console.info('[full] rearrange_request', { spotlightId: card.id, text })
-        }
+        onSubmit={ask}
         onOpenVibe={openVibe}
+        onTyping={setTyping}
+        onLines={setLines}
       />
-      {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Summary 복귀 시 좌하단 핸들이 Source View와 동일한 Smart Animate로 모핑한다. */}
+      <ScreenTalk exchange={talk} lines={lines} source={Boolean(view.source)} />
+      {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
-        mode={exitingToSummary || view.source ? 'source' : view.gallery === 'hero' ? 'images' : view.gallery ? 'hidden' : 'full'}
+        mode={
+          originalOpen
+            ? 'original'
+            : view.source
+              ? 'source'
+              : view.gallery === 'hero'
+                ? 'images'
+                : view.gallery
+                  ? 'hidden'
+                  : 'full'
+        }
         theme={card.theme}
+        typing={typing}
+        lines={lines}
         onBack={goBack}
-        onExitFull={exitToSummary}
+        onExitFull={window.parent !== window ? exitToSummary : undefined}
       />
-      {/* /vibe와 같은 바이브토크를 Full과 Source View 위에 놓는다. */}
+      {/* 바이브토크를 Full과 Source View 위에 놓는다. */}
       {vibe.mounted && (
         <div
           key={vibe.run}
           className="sf-vibe"
           data-leaving={vibeLeaving || undefined}
-          style={{ '--vibe-enter': `${VIBE_GLOW_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties}
+          style={
+            { '--vibe-enter': `${cold ? 1 : VIBE_GLOW_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties
+          }
           // 닫기를 누르면 바이브토크가 처음 화면으로 되돌아가기 전에, 보이는 모습 그대로 걷어 낸다.
           onClickCapture={(event) => {
             if (!(event.target as Element).closest('.vt-close')) return;

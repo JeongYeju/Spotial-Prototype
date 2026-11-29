@@ -27,6 +27,7 @@ type Props = {
   save: Save;
   theme: string;
   closing?: boolean; // 닫히는 동안(핸들이 돌아가는 사이에 흐려진다)
+  morphing?: boolean; // 가운데 카드가 타일로 모핑하며 닫힌다(sourceMorph.ts).
   onBack: () => void;
 };
 
@@ -34,7 +35,7 @@ const EDGE = 28; // 왼쪽 가장자리에서 시작한 밀기만 뒤로 가기�
 const SWIPE = 70;
 
 // 저장했던 원래 앱 화면을 보여 준다(콘텐츠 이미지를 크게 보는 화면이 아니다).
-export function SourceView({ save, theme, closing = false, onBack }: Props) {
+export function SourceView({ save, theme, closing = false, morphing = false, onBack }: Props) {
   const start = useRef<number | null>(null);
   const date = dateParts(save.savedAt);
   // 앱 화면 캡처는 아직 데이터에 없다. 없으면 회색 자리표시이며, 콘텐츠 이미지로 채우지 않는다.
@@ -44,11 +45,16 @@ export function SourceView({ save, theme, closing = false, onBack }: Props) {
 
   return (
     <div
-      className={closing ? 'sf sf-source sf-source-closing' : 'sf sf-source'}
+      className={`sf sf-source${closing ? ' sf-source-closing' : ''}${morphing ? ' sf-source-morphing' : ''}`}
       style={themeVars(theme)}
       role="dialog"
       aria-label={save.title}
       onPointerDown={(event) => {
+        // 둘째 손가락이 닿으면 핀치다. 밀어서 뒤로 가기로 보지 않는다.
+        if (!event.isPrimary) {
+          start.current = null;
+          return;
+        }
         const left = event.currentTarget.getBoundingClientRect().left;
         start.current = event.clientX - left < EDGE ? event.clientX : null;
       }}
@@ -59,6 +65,8 @@ export function SourceView({ save, theme, closing = false, onBack }: Props) {
     >
       <header className="sf-hero">
         <Photo path={save.image} />
+        {/* 사진 아래가 바탕색으로 녹는다(11:1424). */}
+        <span className="sf-hero-shade" />
       </header>
       <span className="sf-chip sf-chip-glass sf-source-type">
         <span className="sf-cap">{TYPE_LABELS[save.kind] ?? 'Saves'}</span>

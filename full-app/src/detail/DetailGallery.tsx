@@ -140,7 +140,8 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
       role="dialog"
       aria-label={TITLES[kind]}
       onPointerDown={(event) => {
-        start.current = { x: event.clientX, y: event.clientY };
+        // 둘째 손가락이 닿으면 핀치다. 당겨서 닫기로 보지 않는다.
+        start.current = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
       }}
       onPointerUp={(event) => {
         const from = start.current;

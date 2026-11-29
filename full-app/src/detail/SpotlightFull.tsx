@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import '@fontsource/syncopate/400.css';
 import '@fontsource/syncopate/700.css';
 import { RiseText } from '../vibe/Rise';
@@ -7,6 +7,7 @@ import { BottomBlur } from './BottomBlur';
 import { BottomGlow } from './BottomGlow';
 import { galleryChunk, getSaves } from './compose';
 import { themeField } from './field';
+import { followKeyboard } from './keyboardScroll';
 import { Photo } from './Photo';
 import { topFade } from './scrollFade';
 import { themeVars } from './theme';
@@ -22,6 +23,8 @@ export function SpotlightFull({ card, chunks, onSelectChunk }: SpotlightFullProp
   const { bottom } = gridItems(card, chunks);
   const hero = getSaves([card.coverSaveId ?? card.heroSaveId])[0];
   const screenshots = galleryChunk(card, 'screenshots');
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => followKeyboard(scroll.current!), []);
 
   return (
     // onTouchStart: iOS Safari에서 :active(누름 반응)가 켜지게 한다.
@@ -33,6 +36,7 @@ export function SpotlightFull({ card, chunks, onSelectChunk }: SpotlightFullProp
       <BottomGlow />
 
       <div
+        ref={scroll}
         className="sf-scroll"
         // 스크롤마다 다시 그리지 않도록 CSS 변수만 바꾼다.
         onScroll={(event) => {

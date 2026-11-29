@@ -93,17 +93,18 @@ export function glowGrid() {
   return { columns, rows, step: STEP, values };
 }
 
-let cached = '';
+let cached = { image: '', tail: '' };
 
 // 흰색의 투명도 이미지. 어두운 바탕에서 띠가 생기지 않게 아주 약한 잡음을 섞는다.
+// tail은 이미지의 맨 아랫줄. 키보드 뒤까지 빛을 같은 색으로 이어 붙일 때 늘여 쓴다.
 export function glowImage(color: string) {
-  if (cached) return cached;
+  if (cached.image) return cached;
   const { columns, rows, values } = glowGrid();
   const canvas = document.createElement('canvas');
   canvas.width = columns;
   canvas.height = rows;
   const context = canvas.getContext('2d');
-  if (!context) return '';
+  if (!context) return cached;
   const image = context.createImageData(columns, rows);
   const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
   values.forEach((value, i) => {
@@ -111,6 +112,10 @@ export function glowImage(color: string) {
     image.data.set([rgb[0], rgb[1], rgb[2], alpha > 0.5 ? alpha + Math.random() - 0.5 : 0], i * 4);
   });
   context.putImageData(image, 0, 0);
-  cached = canvas.toDataURL();
+  const row = document.createElement('canvas');
+  row.width = columns;
+  row.height = 1;
+  row.getContext('2d')?.drawImage(canvas, 0, rows - 1, columns, 1, 0, 0, columns, 1);
+  cached = { image: canvas.toDataURL(), tail: row.toDataURL() };
   return cached;
 }

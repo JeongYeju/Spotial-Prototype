@@ -282,9 +282,13 @@
 
   const cardToSpotlightId = card => {
     const title = (card?.title || "").toLowerCase();
+    if (title.includes("jordan")) return "sp_jordan";
+    if (title.includes("pizza") || title.includes("eat")) return "sp_eat";
     if (title.includes("bondi")) return "sp_bondi";
     if (title.includes("harbour") || title.includes("sunset")) return "sp_harbour";
-    if (title.includes("pizza")) return "sp_pizza";
+    if (title.includes("quay") || title.includes("dawn")) return "sp_quay";
+    if (title.includes("kit") || title.includes("beach")) return "sp_kit";
+    if (title.includes("checklist") || title.includes("trip")) return "sp_prep";
     return "sp_harbour";
   };
 
@@ -343,11 +347,22 @@
     } else if (msg.type === "spotial-vibe-match") {
       closeOverlay("vibe");
       const targetId = String(msg.cardId || "").toLowerCase();
+      const vibeKeyword = {
+        gq_01: "pizza",
+        gq_02: "bondi",
+        gq_03: "harbour",
+        gq_04: "harbour",
+        gq_05: "jordan",
+        gq_06: "harbour",
+        gq_07: "bondi",
+        gq_08: "bondi"
+      }[targetId];
       const idx = flow.cards.findIndex(c => {
         const t = (c.title + " " + c.id).toLowerCase();
+        if (vibeKeyword) return t.includes(vibeKeyword);
         if (targetId.includes("bondi")) return t.includes("bondi");
         if (targetId.includes("harbour")) return t.includes("harbour");
-        if (targetId.includes("pizza")) return t.includes("pizza");
+        if (targetId.includes("pizza") || targetId.includes("jordan") || targetId.includes("eat")) return t.includes("pizza") || t.includes("jordan");
         return false;
       });
       if (idx >= 0) flow.scrollToCard(idx);

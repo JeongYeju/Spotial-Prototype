@@ -22,18 +22,31 @@ function charCascade(word: string, startAt: number): Part[] {
 }
 
 // 한 문장. 단어별 조각 묶음을 돌려준다(마지막 단어만 글자 수만큼의 조각).
-export function riseSentence(text: string, startAt = 0): Part[][] {
+export function riseSentence(text: string, startAt = 0, step = WORD_STEP_MS): Part[][] {
   const words = text.split(/\s+/).filter(Boolean);
   const last = words.pop();
   if (!last) return [];
-  const head = wordBeat(words, startAt);
-  const tailAt = startAt + head.length * WORD_STEP_MS + (head.length ? TAIL_PAUSE_MS : 0);
+  const head = wordBeat(words, startAt, step);
+  const tailAt = startAt + head.length * step + (head.length ? TAIL_PAUSE_MS : 0);
   return [...head.map((part) => [part]), charCascade(last, tailAt)];
 }
 
 // 문장이 거의 자리 잡기까지 걸리는 시간. 올라오는 끝부분은 눈에 잘 띄지 않아 조금 뺀다.
-export const riseSettleMs = (text: string) =>
-  Math.max(0, ...riseSentence(text).flat().map((part) => part.delay + part.duration - 150));
+export const riseSettleMs = (text: string, step = WORD_STEP_MS) =>
+  Math.max(0, ...riseSentence(text, 0, step).flat().map((part) => part.delay + part.duration - 150));
+
+// 약한 올라오기: 이미 읽은 글이 제자리를 되찾을 때(Source View에서 타일로 돌아올 때).
+// 모양과 곡선은 .vt-rise와 같고, 덜 올라오고 덜 흐리며 덩어리(칩, 제목, 설명)마다 한 박씩 따라온다.
+export const SOFT_RISE = { startAt: 240, step: 75, duration: 560, lift: 0.45, blur: 5, most: 6 };
+export const softBeat = (index: number) => ({
+  delay: SOFT_RISE.startAt + Math.min(index, SOFT_RISE.most - 1) * SOFT_RISE.step,
+  duration: SOFT_RISE.duration,
+});
+
+// 영어 질의처럼 긴 글은 같은 모양으로, 단어 박자만 빠르게 한다.
+const LONG_WORDS = 12;
+const LONG_STEP_MS = 85;
+export const queryStep = (text: string) => (text.split(/\s+/).length > LONG_WORDS ? LONG_STEP_MS : WORD_STEP_MS);
 
 // 글자가 바뀔 때(안내 문구 등): 같은 박자를 빠르게 줄여 "투두둑" 갈아 끼운다.
 // 기존 글자는 위로 사라지고(.vt-lift), 새 글자는 아래에서 올라온다(.vt-rise).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import data from '../data/olivia.json';
-import { composeChunks, dateParts, summaryCounts, timeRows, getSaves } from './compose';
+import { composeChunks, dateParts, summaryCounts } from './compose';
 
 const card = (id: string) => data.spotlights.find((spotlight) => spotlight.id === id)!;
 
@@ -31,8 +31,22 @@ describe('composeChunks', () => {
     ]);
   });
 
-  it('시간은 저장에 적힌 현지 시각 그대로 보인다', () => {
-    expect(timeRows(getSaves(['sv_026']))[0]).toEqual({ label: 'Depart', value: '3 Dec 22:30', stacked: false });
+  it('문장 카드와 체크리스트는 숫자·목록 타일에만 담긴다', () => {
+    const bondi = composeChunks(card('sp_bondi')).map((c) => [c.type, c.saveIds.join()]);
+    expect(bondi).toEqual([
+      ['note', 'sv_024,sv_023'],
+      ['shadowing', 'sv_021'],
+      ['map', 'sv_025'],
+      ['video', 'sv_022,sv_007'],
+    ]);
+  });
+
+  it('일정이 적힌 표는 이미지 타일에 두지 않는다', () => {
+    const prep = composeChunks(card('sp_prep'));
+    expect(prep.find((chunk) => chunk.type === 'image')!.saveIds).toEqual(['sv_030']);
+  });
+
+  it('날짜는 저장에 적힌 현지 시각 그대로다', () => {
     expect(dateParts('2026-10-30T22:10:00-07:00')).toMatchObject({ day: 30, month: 'Oct', year: '2026' });
   });
 });

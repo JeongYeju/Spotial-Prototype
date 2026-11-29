@@ -6,14 +6,17 @@ import data from '../data/olivia.json';
 import { querySpans } from './chips';
 import { Controls, type ControlsLayout } from './Controls';
 import { Glow } from './Glow';
+import { Floor } from './Floor';
 import { Greeting } from './Greeting';
 import { introTiming } from './greetingTiming';
+import { LONG_QUERIES } from './longQueries';
 import { matchUtterance, rankCandidates } from './match';
+import { Notice } from './Notice';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
-import { RiseText, riseStyle } from './Rise';
+import { RiseText } from './Rise';
 import { QueryText, SpokenText } from './Transcript';
-import { riseSettleMs, WORD_RISE_MS, WORD_STEP_MS } from './typeMotion';
+import { queryStep, riseSettleMs } from './typeMotion';
 import type { GuideQuery, MatchResult, VibeContext } from './types';
 import './VibeTalk.css';
 
@@ -35,9 +38,9 @@ const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
 const THINKING_MS = 1200; // 매칭이 바로 끝나도 생각 중 화면은 이만큼 보여 준다
 const LEAVE_MS = 300; // 원문이 흐려지며 사라지는 시간
 const FIRST_CHIP_MS = 300; // 영어 문장이 자리 잡은 뒤 첫 칩까지
-const SUGGESTION_START_MS = 600; // 안내 문구가 올라오는 중에 예시 질문이 뒤따른다
 const CHIP_INTERVAL_MS = 140;
-const HANDOFF_MS = 1500; // 마지막 칩 뒤 결과를 넘기기까지
+const SETTLE_MS = 800; // 마지막 칩 뒤 칩만 남기 시작하기까지
+const HANDOFF_MS = 3200; // 마지막 칩 뒤 결과를 넘기기까지
 
 // 못 알아들었을 때 비슷한 후보가 모자라면 채우는 예시 질문(사양 12장 순서).
 const EXAMPLE_IDS = ['gq_01', 'gq_02', 'gq_05'];
@@ -50,7 +53,7 @@ const STYLE = {
 } as CSSProperties;
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
-const NOT_UNDERSTOOD = "I didn't catch that. Try again, or type.";
+const NOT_UNDERSTOOD = "I didn't quite catch that. Try again, type it out, or try asking...";
 
 function errorNotice(reason: string) {
   if (reason === 'no-speech' || reason === 'timeout') return NOT_HEARD;
@@ -72,6 +75,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [matched, setMatched] = useState<Matched | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [chips, setChips] = useState(0);
+  const [settled, setSettled] = useState(false); // 칩만 남은 상태
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
   const [suggestions, setSuggestions] = useState<GuideQuery[]>([]);
@@ -124,6 +128,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     setMatched(null);
     setLeaving(false);
     setChips(0);
+    setSettled(false);
     setNotice('');
     setSuggestions([]);
     setRound((value) => value + 1);
@@ -143,28 +148,33 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     setNotice(errorNotice(reason));
   };
 
-  // 영어 질의를 올려 보여 준 뒤 칩을 하나씩 만들고, 마지막에 결과를 넘긴다.
-  const spotialize = (result: Matched) => {
+  // 영어 질의를 올려 보여 준 뒤 칩을 하나씩 만들고, 칩만 남긴 다음 결과를 넘긴다.
+  // text는 화면에 올릴 문장. 넘기는 결과는 바꾸지 않는다.
+  const spotialize = (result: Matched, text = result.query_en) => {
     setSpoken('');
     setSuggestions([]);
     setNotice('');
     setLeaving(false);
     setChips(0);
-    setMatched(result);
+    setSettled(false);
+    setMatched({ ...result, query_en: text });
     setStatus('spotializing');
 
-    const total = querySpans(result.cardId, result.query_en).length;
+    const total = querySpans(result.cardId, text).length;
     const showChip = (count: number) => {
       setChips(count);
       if (count < total) schedule(() => showChip(count + 1), CHIP_INTERVAL_MS);
       else {
         schedule(() => {
-          handedOff.current = true;
-          onMatch(result);
-        }, HANDOFF_MS);
+          setSettled(true);
+          schedule(() => {
+            handedOff.current = true;
+            onMatch(result);
+          }, HANDOFF_MS - SETTLE_MS);
+        }, SETTLE_MS);
       }
     };
-    schedule(() => showChip(1), riseSettleMs(result.query_en) + FIRST_CHIP_MS);
+    schedule(() => showChip(1), riseSettleMs(text, queryStep(text)) + FIRST_CHIP_MS);
   };
 
   const resolve = (transcript: string) => {
@@ -298,7 +308,10 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         breatheKey={introRun}
         breathePace={INTRO.pace}
       />
+      {/* 키보드 뒤의 빛(VibeTalk.css). 평소에는 보이지 않는다. */}
+      <div className="vt-underlight" aria-hidden="true" />
       <div className="vt-blur" />
+      {status === 'spotializing' && <Floor shown={settled} />}
 
       <header className="vt-header">
         <button type="button" className="vt-close" aria-label="Close" onClick={close}>
@@ -315,25 +328,18 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       )}
 
       {notice && (
-        <div className="vt-notice" role="status">
-          <p key={notice}>
-            <RiseText text={notice} />
-          </p>
-          {suggestions.map((candidate, index) => (
-            <button
-              key={candidate.id}
-              type="button"
-              className="vt-rise"
-              style={riseStyle({ delay: SUGGESTION_START_MS + index * WORD_STEP_MS, duration: WORD_RISE_MS })}
-              onClick={() => {
-                reset();
-                spotialize({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
-              }}
-            >
-              {candidate.en}
-            </button>
-          ))}
-        </div>
+        <Notice
+          key={notice}
+          text={notice}
+          suggestions={suggestions}
+          onPick={(candidate) => {
+            reset();
+            spotialize(
+              { status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en },
+              LONG_QUERIES[candidate.id]?.text,
+            );
+          }}
+        />
       )}
 
       <div className="vt-body">
@@ -343,6 +349,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
             text={matched.query_en}
             spans={querySpans(matched.cardId, matched.query_en)}
             chips={chips}
+            settled={settled}
           />
         ) : (
           spoken && <SpokenText key={`spoken-${round}`} text={spoken} leaving={leaving} />

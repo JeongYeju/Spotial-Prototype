@@ -2,6 +2,9 @@
   const screen = document.querySelector(".phone");
   const deck = document.querySelector("#deck");
   function fitScreen() {
+    const width = Math.min(440,screen.clientWidth);
+    screen.style.setProperty("--art-scale", width / 440);
+    screen.style.setProperty("--art-left", (screen.clientWidth-width)/2 + "px");
     // 모바일(<=540px)에서는 풀스크린 반응형, 데스크톱에서는 iPhone 17 Pro(402x874) 비율 프리뷰
     if (document.documentElement.clientWidth <= 540) {
       screen.style.setProperty("--fit", 1);
@@ -28,10 +31,16 @@
 
   // 1. Apply Context Studio fine-tuning if present
   const ctxEl = document.querySelector("spotial-context");
-  if (ctxEl && savedContext) {
-    if (savedContext.spring && typeof ctxEl.setSpring === "function") ctxEl.setSpring(savedContext.spring);
-    if (savedContext.tuning && typeof ctxEl.setTuning === "function") ctxEl.setTuning(savedContext.tuning);
+  function applyContext(config) {
+    if (!ctxEl || !config) return;
+    if (config.spring && typeof ctxEl.setSpring === "function") ctxEl.setSpring(config.spring, 0);
+    if (config.tuning && typeof ctxEl.setTuning === "function") ctxEl.setTuning(config.tuning, 0);
+    if (config.content && typeof ctxEl.setContent === "function") ctxEl.setContent(config.content, 0);
+    if (config.speed > 0) ctxEl.speed = config.speed;
+    if (config.mode && typeof ctxEl.setMode === "function") ctxEl.setMode(config.mode);
+    if (typeof ctxEl.replay === "function") ctxEl.replay();
   }
+  applyContext(savedContext);
 
   // 2. 카드는 컬러 A · 컬러 B · 컬러 C 딱 3장으로만 구성하고, 4개 슬롯이 빈칸 없이 무한 루프되도록 2회전 순환 배치
   const flow = document.createElement("spotial-card-feed");
@@ -40,22 +49,19 @@
       ...flow.cards[0],
       id: "card-color-a",
       paletteId: "color-a",
-      theme: "#E31B93",
-      usesProvidedAssets: false
+      theme: flow.cards[0].theme
     },
     {
       ...flow.cards[1],
       id: "card-color-b",
       paletteId: "color-b",
-      theme: "#E31B1B",
-      usesProvidedAssets: false
+      theme: flow.cards[1].theme
     },
     {
       ...flow.cards[2],
       id: "card-color-c",
       paletteId: "color-c",
-      theme: "#00689F",
-      usesProvidedAssets: false
+      theme: flow.cards[2].theme
     }
   ];
   flow.cards = [
@@ -104,23 +110,45 @@
   const applyFeedStudioSettings = cfg => {
     if (!cfg) return;
     if (cfg.spacing) Object.assign(flow.spacing, cfg.spacing);
+    if (cfg.presetKey) flow.presetKey = cfg.presetKey;
     if (Array.isArray(cfg.slots) && cfg.slots.length === 4) {
       flow.slots = cfg.slots.map(s => ({ ...s }));
     }
     if (cfg.spring && typeof flow.setSpring === "function") flow.setSpring(cfg.spring);
     if (cfg.handleConfig && typeof flow.setHandleConfig === "function") flow.setHandleConfig(cfg.handleConfig);
     if (cfg.options && typeof flow.setOptions === "function") flow.setOptions(cfg.options);
+    if (Number.isInteger(cfg.selectedSlot)) flow.setSelectedSlot(cfg.selectedSlot);
+    if (cfg.speed > 0) flow.speed = cfg.speed;
+    if (cfg.guiMode && cfg.guiMode !== flow.guiMode) flow.setGuiMode(cfg.guiMode);
     if (typeof flow.invalidateStyleCaches === "function") flow.invalidateStyleCaches();
     if (typeof flow.render === "function") flow.render();
   };
 
   deck.append(flow);
+  function applyUnit(config) {
+    if (!config) return;
+    for (const {unit,card} of flow.cardNodes) {
+      if (config.genTuning) unit.setGenTuning(config.genTuning);
+      if (config.spring) unit.setSpring(config.spring);
+      if (config.speed > 0) unit.speed = config.speed;
+      for (const p of config.customPalettes || []) {
+        if (!unit.palettes.some(existing => existing.id === p.id)) unit.palettes.push({...p});
+      }
+      if (config.activePaletteId === card.paletteId || config.customPalettes?.some(p => p.id === config.activePaletteId)) {
+        unit.setColorVariation(config.activePaletteId);
+        if (config.content) unit.setContent(config.content);
+      }
+    }
+  }
+  applyUnit(savedUnit);
   applyFeedStudioSettings(savedFeed);
 
   window.addEventListener("storage", e => {
     if (e.key === "spotial.card-studio.settings.v6") {
       applyFeedStudioSettings(readSaved(e.key));
     }
+    if (e.key === "spotial.unit-card-studio.v3") applyUnit(readSaved(e.key));
+    if (e.key === "spotial.context-studio.settings.v1") applyContext(readSaved(e.key));
   });
   deck.addEventListener("keydown", event => {
     if (event.key === "Escape") flow.setExpanded(false);
@@ -272,9 +300,13 @@
 
   const cardToSpotlightId = card => {
     const title = (card?.title || "").toLowerCase();
+    if (title.includes("jordan")) return "sp_jordan";
+    if (title.includes("pizza") || title.includes("eat")) return "sp_eat";
     if (title.includes("bondi")) return "sp_bondi";
     if (title.includes("harbour") || title.includes("sunset")) return "sp_harbour";
-    if (title.includes("pizza")) return "sp_pizza";
+    if (title.includes("quay") || title.includes("dawn")) return "sp_quay";
+    if (title.includes("kit") || title.includes("beach")) return "sp_kit";
+    if (title.includes("checklist") || title.includes("trip")) return "sp_prep";
     return "sp_harbour";
   };
 
@@ -336,11 +368,22 @@
     } else if (msg.type === "spotial-vibe-match") {
       closeOverlay("vibe");
       const targetId = String(msg.cardId || "").toLowerCase();
+      const vibeKeyword = {
+        gq_01: "pizza",
+        gq_02: "bondi",
+        gq_03: "harbour",
+        gq_04: "harbour",
+        gq_05: "jordan",
+        gq_06: "harbour",
+        gq_07: "bondi",
+        gq_08: "bondi"
+      }[targetId];
       const idx = flow.cards.findIndex(c => {
         const t = (c.title + " " + c.id).toLowerCase();
+        if (vibeKeyword) return t.includes(vibeKeyword);
         if (targetId.includes("bondi")) return t.includes("bondi");
         if (targetId.includes("harbour")) return t.includes("harbour");
-        if (targetId.includes("pizza")) return t.includes("pizza");
+        if (targetId.includes("pizza") || targetId.includes("jordan") || targetId.includes("eat")) return t.includes("pizza") || t.includes("jordan");
         return false;
       });
       if (idx >= 0) flow.scrollToCard(idx);

@@ -4,10 +4,13 @@ body{margin:0;height:100dvh;display:grid;place-items:center;overflow:hidden}
 .phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff}
 .phone h1{position:absolute;z-index:3;top:32px;left:22px;margin:0;font-size:15px;font-weight:400;letter-spacing:-.04em;line-height:19px;pointer-events:none}
 .edge,.floor{position:absolute;pointer-events:none}
-.edge{width:348px;left:-159px;top:120px;transform:rotate(-90deg) scaleY(-1);z-index:2}
+.edge{width:348px;left:-159px;top:120px;transform:rotate(-90deg) scaleY(-1);z-index:3}
 .phone spotial-context{position:absolute;left:22px;top:30px;z-index:3;pointer-events:none;transform-origin:top left;transform:scale(.9136)}
 .phone .sp-toggle{pointer-events:auto}
+.phone > spotial-context{width:393px;left:calc(var(--art-left) + 24px * var(--art-scale));top:calc(33px * var(--art-scale));transform:scale(var(--art-scale))}
+.phone > h1{left:calc(var(--art-left) + 24px * var(--art-scale));top:calc(36px * var(--art-scale))}
 #deck{position:absolute;top:164px;width:100%;z-index:2;outline-offset:-3px}
+.phone #deck{top:calc(180px * var(--art-scale))}
 .floor{display:none}
 .phone .scf-gesture-pill{display:none}
 .ask{position:absolute;z-index:4;left:26px;right:26px;bottom:30px;display:flex;gap:8px}

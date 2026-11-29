@@ -11,8 +11,10 @@ export const VIBE_EXIT_MS = 700; // 바이브토크가 걷히기까지
 
 type Range = readonly [number, number];
 type Pace = { delay: Range; duration: Range };
+// 가장 깊이 있을 때의 모습. 없으면 거의 보이지 않는 어둠 속(바이브토크).
+type Depth = { opacity: number; blur: number; brightness: number; scale: Range };
 // behindText는 인사말 자리의 모듈에 쓰는 박자. end가 있으면 마지막 모듈이 그때 끝난다.
-export type Timing = Pace & { behindText?: Pace; end?: number };
+export type Timing = Pace & { behindText?: Pace; end?: number; depth?: Depth };
 
 const share = (from: number, to: number): Range => [VIBE_ENTER_MS * from, VIBE_ENTER_MS * to];
 
@@ -75,7 +77,7 @@ export function scatter(
   const between = ([min, max]: Range) => min + (max - min) * random();
   const poses = Array.from({ length: count }, (_, i) => {
     const pace = (behindText[i] && timing.behindText) || timing;
-    return { delay: between(pace.delay), duration: between(pace.duration), scale: between(SCALE) };
+    return { delay: between(pace.delay), duration: between(pace.duration), scale: between(timing.depth?.scale ?? SCALE) };
   });
 
   // 글자 자리가 아닌 것 중 가장 늦은 하나를 늘여, 전환이 정해진 때에 끝나게 한다.
@@ -85,14 +87,22 @@ export function scatter(
   return poses;
 }
 
-function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe>()) {
+function play(
+  root: HTMLElement,
+  away: boolean,
+  seen = new Map<Element, Keyframe>(),
+  only?: Element[], // 없으면 화면의 모든 단위(VIBE_PARTS)
+  timing: Timing = away ? RECEDE : EMERGE,
+) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
+  const sheet = root.querySelector('.sf');
   const width = document.documentElement.clientWidth;
-  const height = document.documentElement.clientHeight;
-  const u = Math.min(width, 402) / 440;
+  const height = sheet?.clientHeight ?? document.documentElement.clientHeight;
+  const u = (sheet?.clientWidth ?? width) / 440;
 
   // 화면 밖에 있는 것은 움직일 필요가 없다.
-  const parts = Array.from(root.querySelectorAll<HTMLElement | SVGElement>(VIBE_PARTS))
+  const found = only ?? Array.from(root.querySelectorAll(VIBE_PARTS));
+  const parts = (found as (HTMLElement | SVGElement)[])
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width && box.bottom > 0 && box.top < height);
   const text = away ? root.querySelector('.vt-greeting')?.getBoundingClientRect() : undefined;
@@ -104,7 +114,7 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
       box.top < text.bottom + TEXT_MARGIN &&
       box.bottom > text.top - TEXT_MARGIN,
   );
-  const poses = scatter(parts.length, away ? RECEDE : EMERGE, Math.random, behindText);
+  const poses = scatter(parts.length, timing, Math.random, behindText);
 
   return parts.map(({ element, box }, i) => {
     const { delay, duration, scale } = poses[i];
@@ -123,7 +133,8 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
         ...(style.translate === 'none' && { translate: `${x}px ${y}px` }),
       };
     };
-    const far = pose(1, 0, 1, BRIGHTNESS);
+    const deep = timing.depth ?? { opacity: 0, blur: 1, brightness: BRIGHTNESS };
+    const far = pose(1, deep.opacity, deep.blur, deep.brightness);
     const way = PATH.map((step) => ({
       ...pose(step.depth, step.opacity, step.blur, step.brightness),
       offset: step.offset,
@@ -137,6 +148,15 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
     });
   });
 }
+
+// Source View에서 돌아올 때, 눌렀던 것을 뺀 타일들이 중간 깊이에서 무작위로 떠오른다.
+// 어둠에서 켜지면 시선이 흩어지고 거의 보이는 채면 밋밋해, 그 사이에 둔다.
+export const SURFACE: Timing = {
+  delay: [50, 330],
+  duration: [460, 630],
+  depth: { opacity: 0.41, blur: 0.6, brightness: 0.55, scale: [0.87, 0.94] },
+};
+export const surface = (root: HTMLElement, tiles: Element[]) => play(root, false, new Map(), tiles, SURFACE);
 
 // 모듈을 뒤로 보낸다. 돌려주는 애니메이션을 취소할 때까지 사라진 채로 있다.
 export const recede = (root: HTMLElement) => play(root, true);

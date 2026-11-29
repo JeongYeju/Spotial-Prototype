@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
-import bg from './assets/bg.svg';
+// bg.svg(안쪽 그림자와 흐림)를 PC에서 1.5배로 그려 둔 것. 아이폰 Safari는 큰 SVG 필터를 그리지 못해 테두리 빛이 사라진다.
+// bg.svg를 바꾸면 이 PNG도 다시 만든다.
+import bg from './assets/bg.png';
 
 // 가장자리마다 한 겹씩. axis는 빛이 화면 안쪽으로 두꺼워지는 축.
 const EDGES = [
@@ -111,6 +113,8 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }:
   return (
     <div className="vt-glow" aria-hidden="true">
       <img className="vt-bg" src={bg} alt="" />
+      {/* 홈 화면 앱에서 iOS가 위에 덮는 어두운 층을 상쇄한다(VibeTalk.css). */}
+      <img className="vt-bg vt-bg-lift" src={bg} alt="" />
       {EDGES.map((edge, i) => (
         <img
           key={edge.name}
