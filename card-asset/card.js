@@ -39,14 +39,14 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const mod = (n, m) => ((n % m) + m) % m;
 
-  // Exact tokens from 카드 에셋 레퍼런스/Card Interactioin.JS.txt & Card Interaction.CSS.txt
+  // Exact default tokens locked from user's finalized Studio configuration
   const defaultTokens = Object.freeze({
     spacing: Object.freeze({
-      gap12Px: 27,
-      pitch23Px: 114,
-      pitch34Px: 90,
+      gap12Px: 38,
+      pitch23Px: 76,
+      pitch34Px: 67,
       clipGapPx: 0,
-      perspectivePx: 1480
+      perspectivePx: 870
     }),
     slots: Object.freeze([
       Object.freeze({
@@ -62,31 +62,31 @@
       Object.freeze({
         slot: 2,
         label: "2번 (대기1)",
-        angleDeg: 32,
-        maxBlurPx: 16,
-        clearZonePercent: 41,
-        fadeStartPercent: 18,
-        fadeDimPercent: 22,
-        saturationPercent: 117
+        angleDeg: 61,
+        maxBlurPx: 43,
+        clearZonePercent: 93,
+        fadeStartPercent: 68,
+        fadeDimPercent: 45,
+        saturationPercent: 0
       }),
       Object.freeze({
         slot: 3,
         label: "3번 (대기2)",
-        angleDeg: 52,
-        maxBlurPx: 22,
-        clearZonePercent: 35,
-        fadeStartPercent: 20,
-        fadeDimPercent: 40,
-        saturationPercent: 21
+        angleDeg: 66,
+        maxBlurPx: 6,
+        clearZonePercent: 66,
+        fadeStartPercent: 33,
+        fadeDimPercent: 31,
+        saturationPercent: 0
       }),
       Object.freeze({
         slot: 4,
         label: "4번 (대기3)",
-        angleDeg: 56,
-        maxBlurPx: 40,
-        clearZonePercent: 0,
-        fadeStartPercent: 0,
-        fadeDimPercent: 58,
+        angleDeg: 74,
+        maxBlurPx: 0,
+        clearZonePercent: 23,
+        fadeStartPercent: 16,
+        fadeDimPercent: 55,
         saturationPercent: 0
       })
     ]),
@@ -115,16 +115,16 @@
   const presets = Object.freeze({
     spotialFeed: {
       name: "Spotial 기본값",
-      gap12: 24,
-      pitch23: 106,
-      pitch34: 88,
+      gap12: 38,
+      pitch23: 76,
+      pitch34: 67,
       clipGap: 0,
-      perspective: 1480,
+      perspective: 870,
       slots: [
         { angle: 0, maxBlur: 0, clearZone: 100, fillTop: 72, fillMid: 34, fadeStart: 100, fadeEnd: 100, slatOpacity: 100, dimAmount: 0, saturation: 100 },
-        { angle: 28, maxBlur: 20, clearZone: 14, fillTop: 64, fillMid: 28, fadeStart: 30, fadeEnd: 88, slatOpacity: 92, dimAmount: 10, saturation: 0 },
-        { angle: 40, maxBlur: 20, clearZone: 8, fillTop: 46, fillMid: 18, fadeStart: 24, fadeEnd: 82, slatOpacity: 66, dimAmount: 30, saturation: 0 },
-        { angle: 50, maxBlur: 20, clearZone: 2, fillTop: 28, fillMid: 10, fadeStart: 16, fadeEnd: 74, slatOpacity: 40, dimAmount: 55, saturation: 0 }
+        { angle: 61, maxBlur: 43, clearZone: 93, fillTop: 59, fillMid: 17, fadeStart: 68, fadeEnd: 95, slatOpacity: 100, dimAmount: 45, saturation: 0 },
+        { angle: 66, maxBlur: 6, clearZone: 66, fillTop: 54, fillMid: 42, fadeStart: 33, fadeEnd: 94, slatOpacity: 47, dimAmount: 31, saturation: 0 },
+        { angle: 74, maxBlur: 0, clearZone: 23, fillTop: 56, fillMid: 54, fadeStart: 16, fadeEnd: 91, slatOpacity: 50, dimAmount: 55, saturation: 0 }
       ]
     },
     defaultAccordion: {
@@ -1857,7 +1857,7 @@
             const fEnd = Math.max(fStart + 8, clamp(fadeEnd, 10, 100));
             const shapeFill = `linear-gradient(to bottom, rgba(255,255,255,${topA.toFixed(3)}) 0%, rgba(212,216,222,${midA.toFixed(3)}) ${fStart.toFixed(1)}%, rgba(212,216,222,0) ${fEnd.toFixed(1)}%, rgba(0,0,0,0) 100%)`;
             const radCss = `${rx}px ${rx}px 14px 14px / ${ry}px ${ry}px 14px 14px`;
-            const clearPct = clamp(clearZone, 0, 85);
+            const clearPct = clamp(clearZone, 0, 96);
             const safeBlur = clamp(maxBlur * 0.48, 0, 14);
             const topCornerBlur = cornerBlurEnabled ? clamp(Math.max(0, (d - 0.6) * 2.4), 0, 7) : 0;
 
