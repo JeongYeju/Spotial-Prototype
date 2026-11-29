@@ -19,17 +19,25 @@
 </head>
 <body>
   <main class="phone" aria-label="Spotial Feed">
-    <h1><strong>spotial</strong> suggest</h1>
     <img class="edge" src="feed-assets/edge.svg" alt="">
-    <spotial-context></spotial-context>
+    <spotial-context no-toggle></spotial-context>
     <section id="deck" aria-label="Suggested cards" tabindex="0"></section>
     <img class="floor" src="feed-assets/floor.svg" alt="">
     <section class="results" hidden><button class="dismiss" aria-label="Close results">×</button><p role="status"></p><div class="matches"></div></section>
-    <form class="ask" role="search">
-      <input type="search" aria-label="Ask Spotial about your saved cards" placeholder="Ask Spotial anything…" autocomplete="off">
-      <button type="submit" aria-label="Search saved cards" hidden>↑</button>
-      <button type="button" class="voice" aria-label="Voice input"><img src="feed-assets/voice.svg" alt=""></button>
-    </form>
+    <div class="sf-bar">
+      <form class="sf-input ask" role="search">
+        <label class="sf-field">
+          <input type="search" aria-label="Ask Spotial anything..." autocomplete="off">
+          <span class="sf-placeholder" aria-hidden="true"><span class="vt-swap"><span>Ask Spotial anything...</span></span></span>
+        </label>
+        <button type="button" class="voice" aria-label="Voice input">
+          <img src="full-app/src/vibe/assets/spot-mark.svg" alt="">
+          <span class="send-mark" aria-hidden="true">
+            <svg viewBox="0 0 46 46"><path d="M23 31.5V15M15.8 21.8 23 14.6l7.2 7.2"/></svg>
+          </span>
+        </button>
+      </form>
+    </div>
     <div id="full-overlay" class="stage-overlay" hidden aria-label="Spotlight Full">
       <iframe id="full-frame" title="Spotlight Full" allow="microphone" scrolling="no"></iframe>
     </div>
