@@ -50,9 +50,13 @@ export function DetailRoute() {
     return entryOf(window.location.pathname, window.location.search);
   });
   const [asked, setAsked] = useState<{ cardId: string; run: number } | null>(null);
+  const [externalCard, setExternalCard] = useState<{ id: string; run: number } | null>(null);
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
-  const base = (asked && rearrange(asked.cardId)) || start.card;
+  const base =
+    (asked && rearrange(asked.cardId)) ||
+    (externalCard && data.spotlights.find((item) => item.id === externalCard.id)) ||
+    start.card;
   // Spotlight마다 마지막으로 본 이미지. 돌아오면 그 이미지가 상단에 남는다.
   const [covers, setCovers] = useState<Record<string, string>>({});
   const card = { ...base, coverSaveId: covers[base.id] };
@@ -197,6 +201,39 @@ export function DetailRoute() {
     };
   }, [returning]);
 
+  useEffect(() => {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'spotial-full-booted' }, '*');
+    const onMessage = (event: MessageEvent) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'spotial-show-full') {
+        setAsked(null);
+        setView({});
+        setShown(undefined);
+        setOriginal(undefined);
+        setTalk(undefined);
+        setLead(undefined);
+        setExitingToSummary(false);
+        setExternalCard((prev) => ({
+          id: typeof msg.id === 'string' && msg.id ? msg.id : 'sp_harbour',
+          run: (prev?.run ?? 0) + 1,
+        }));
+        requestAnimationFrame(() => {
+          window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
+        });
+      } else if (msg.type === 'spotial-hide-full') {
+        setView({});
+        setShown(undefined);
+        setOriginal(undefined);
+        setTalk(undefined);
+        setExitingToSummary(false);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
   const exitToSummary = () => {
     if (exitingToSummary || openKey || view.vibe || typing) return;
     setExitingToSummary(true);
@@ -257,7 +294,7 @@ export function DetailRoute() {
     >
       {/* Full은 아래에 그대로 두어 읽던 위치가 남는다. 재구성하면 key가 바뀌어 처음부터 다시 나타난다. */}
       <SpotlightFull
-        key={`${card.id}:${asked?.run ?? 0}`}
+        key={`${card.id}:${asked?.run ?? 0}:${externalCard?.run ?? 0}`}
         card={card}
         chunks={chunks}
         onSelectChunk={(chunk) => {

@@ -153,6 +153,7 @@
     genProgress = 1;
     genPlaying = false;
     genElapsed = 0;
+    dormant = false;
 
     // Cached micro-interaction DOM refs & measured natural widths
     titleSegmentsFeed = [];
@@ -188,6 +189,10 @@
       ]);
       if (this.isConnected) {
         this.applySkeletonColor();
+        if (this.hasAttribute("embedded") && this.dormant) {
+          this.render();
+          return;
+        }
         this.measureDynamicMetrics();
         this.replayGeneration();
         if (!this.hasAttribute("embedded")) this.startLoop();
@@ -597,11 +602,42 @@
       this.emitFrame();
     }
 
+    setDormant(dormant, { replayOnWake = true } = {}) {
+      const next = Boolean(dormant);
+      if (this.dormant === next) return;
+      this.dormant = next;
+      if (next) {
+        this.dataset.dormant = "true";
+        delete this.dataset.genDone;
+        this.genPlaying = false;
+        this.genProgress = 0;
+        this.genElapsed = 0;
+        cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+        return;
+      }
+      delete this.dataset.dormant;
+      delete this.dataset.genDone;
+      if (!this.shellEl) return;
+      if (replayOnWake && !this.reduced.matches) {
+        this.replayGeneration();
+      } else {
+        this.measureDynamicMetrics();
+        this.genProgress = 1;
+        this.genPlaying = false;
+        this.dataset.genDone = "true";
+        this.render();
+      }
+    }
+
     replayGeneration() {
+      if (this.dormant) return;
+      delete this.dataset.genDone;
       this.measureDynamicMetrics();
       if (this.reduced.matches) {
         this.genProgress = 1;
         this.genPlaying = false;
+        this.dataset.genDone = "true";
         this.render();
         this.emitFrame();
         return;
@@ -609,6 +645,7 @@
       this.genProgress = 0;
       this.genElapsed = 0;
       this.genPlaying = true;
+      this.render();
       if (this.hasAttribute("embedded")) this.startLoop();
       this.emitFrame();
     }
@@ -740,12 +777,19 @@
           if (this.genProgress >= 1) {
             this.genProgress = 1;
             this.genPlaying = false;
+            this.dataset.genDone = "true";
           }
         }
 
-        this.render();
-        this.emitFrame();
-        if (this.genPlaying || !this.hasAttribute("embedded")) this.rafId = requestAnimationFrame(tick);
+        if (!this.dormant) {
+          this.render();
+          this.emitFrame();
+        }
+        if ((this.genPlaying && !this.dormant) || !this.hasAttribute("embedded")) {
+          this.rafId = requestAnimationFrame(tick);
+        } else {
+          this.rafId = 0;
+        }
       };
 
       this.rafId = requestAnimationFrame(tick);
@@ -771,6 +815,9 @@
       const topRim = pal.topRim || "#BAFF70";
       const outerBottom = pal.outerBottom || pal.hex;
       this.bgRadialEl.style.background = `radial-gradient(582px ${ry.toFixed(1)}px at 198px ${focalY.toFixed(1)}px, rgba(0,18,255,0.22) 0%, ${topRim} 100%), linear-gradient(180deg, rgba(255,255,255,0.88) 0%, ${outerBottom} 100%)`;
+
+      // 비활성(dormant) 카드는 배경 그라디언트만 유지하고 내부 레이아웃/텍스트/위젯 연산을 완전히 건너뜀
+      if (this.dormant) return;
 
       const panelTop = lerp(67, 112, e);
       const panelH = lerp(320, 480, e);
