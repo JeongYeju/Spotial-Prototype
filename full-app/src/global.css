@@ -60,18 +60,44 @@ html.standalone .sf-talk {
 
 /* 두 손가락은 화면 전환(src/detail/pinch.ts)에 쓴다. 브라우저의 확대는 막고 스크롤만 둔다. */
 html {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   touch-action: pan-x pan-y;
   /* 아이폰이 긴 글의 크기를 줄마다 멋대로 키우지 않게 한다. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-width: none;
 }
 
 body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   margin: 0;
   background: #000;
   color: #fff;
   font-family: 'Familjen Grotesk', 'Pretendard Variable', system-ui, sans-serif;
   letter-spacing: -0.02em;
+  scrollbar-width: none;
+}
+
+#root,
+#root > main {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.sf-scroll::-webkit-scrollbar,
+.sf-gallery-track::-webkit-scrollbar,
+.vt-text::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 a {

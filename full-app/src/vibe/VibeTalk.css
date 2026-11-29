@@ -282,8 +282,15 @@ html[data-keyboard] .vt-notice {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
+  -ms-overflow-style: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 70.8%, rgb(0 0 0 / 37%));
   mask-image: linear-gradient(to bottom, #000 70.8%, rgb(0 0 0 / 37%));
+}
+
+.vt-text::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* 짧은 문장은 흐려지지 않게, 화면을 채울 만큼 길 때만 아래를 옅게 한다. */

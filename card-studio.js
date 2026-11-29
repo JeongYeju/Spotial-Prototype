@@ -406,7 +406,7 @@
   byId("reset").addEventListener("click", () => {
     feed.speed = 1;
     speedSelect.value = "1";
-    feed.setGuiMode("png");
+    feed.setGuiMode("live");
     feed.setPreset("spotialFeed");
     feed.setSelectedSlot(1);
     feed.setOptions({ autoClip: true, infiniteLoop: true, bottomGlow: true, showSlotHighlight: false });

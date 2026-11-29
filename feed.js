@@ -5,8 +5,8 @@
     const width = Math.min(440,screen.clientWidth);
     screen.style.setProperty("--art-scale", width / 440);
     screen.style.setProperty("--art-left", (screen.clientWidth-width)/2 + "px");
-    // 모바일(<=540px)에서는 풀스크린 반응형, 데스크톱에서는 iPhone 17 Pro(402x874) 비율 프리뷰
-    if (document.documentElement.clientWidth <= 540) {
+    // 모바일(<=540px 또는 터치 기기)에서는 풀스크린 반응형, 데스크톱에서는 iPhone 17 Pro(402x874) 비율 프리뷰
+    if (document.documentElement.clientWidth <= 540 || window.matchMedia("(pointer: coarse)").matches) {
       screen.style.setProperty("--fit", 1);
       return;
     }
@@ -44,24 +44,28 @@
 
   // 2. 카드는 컬러 A · 컬러 B · 컬러 C 딱 3장으로만 구성하고, 4개 슬롯이 빈칸 없이 무한 루프되도록 2회전 순환 배치
   const flow = document.createElement("spotial-card-feed");
+  flow.guiMode = "live";
   const baseThree = [
     {
       ...flow.cards[0],
       id: "card-color-a",
       paletteId: "color-a",
-      theme: flow.cards[0].theme
+      theme: flow.cards[0].theme,
+      usesProvidedAssets: false
     },
     {
       ...flow.cards[1],
       id: "card-color-b",
       paletteId: "color-b",
-      theme: flow.cards[1].theme
+      theme: flow.cards[1].theme,
+      usesProvidedAssets: false
     },
     {
       ...flow.cards[2],
       id: "card-color-c",
       paletteId: "color-c",
-      theme: flow.cards[2].theme
+      theme: flow.cards[2].theme,
+      usesProvidedAssets: false
     }
   ];
   flow.cards = [
@@ -315,6 +319,7 @@
   function openOverlay(kind, src) {
     if (activeOverlay) return;
     activeOverlay = kind;
+    if (typeof flow.setPaused === "function") flow.setPaused(true);
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
     const minLeadMs = kind === "vibe" ? 140 : 180;
@@ -349,6 +354,7 @@
       overlay.hidden = true;
       frame.src = "about:blank";
       activeOverlay = null;
+      if (typeof flow.setPaused === "function") flow.setPaused(false);
     }, 460);
   }
 

@@ -526,8 +526,10 @@
     curve = springCurve(defaultSpring);
 
     cards = defaultCards.map(c => ({ ...c, sources: [...c.sources], media: [...c.media] }));
-    guiMode = "png"; // "png" | "svg" | "live"
+    guiMode = "live"; // "live" | "png" | "svg" (기본 live 벡터 렌더링으로 타 기기 화질저하 방지)
     speed = 1;
+    paused = false;
+    needsRender = true;
 
     // Continuous animation & scroll physics
     scrollPos = 0;
@@ -655,9 +657,7 @@
 
     buildCards() {
       this.stackEl.replaceChildren();
-      const pblurLayersHtml = PBLUR_STEPS.map(
-        (_, stepIdx) => `<div class="scf-pblur-layer" data-step="${stepIdx}"></div>`
-      ).join("");
+      const pblurLayersHtml = "";
 
       this.cardNodes = this.cards.map((card, index) => {
         const wrap = document.createElement("div");
@@ -739,28 +739,24 @@
 
         el.append(content, pblurStack, waitSlat, bottomFade, grainDisperse, grainStipple, depthDim, rim, editIndicator);
 
-        // 깔끔한 단일 슬랫 실루엣 + 카드 바로 앞 2D 평면 Progressive Background Blur 시트 (0px -> 20px+)
+        // 깔끔한 경량 2레이어 Progressive Blur 슬랫 (0 backdrop-filter → iOS Safari GPU OOM 방지)
         const plbGroup = document.createElement("div");
         plbGroup.className = "scf-plb-group";
         const plbShape = document.createElement("div");
         plbShape.className = "scf-plb-shape";
+        const plbShapeBlur = document.createElement("div");
+        plbShapeBlur.className = "scf-plb-shape-blur";
         const plbRim = document.createElement("div");
         plbRim.className = "scf-plb-rim";
-        plbGroup.append(plbShape, plbRim);
+        plbGroup.append(plbShapeBlur, plbShape, plbRim);
 
-        // 회전 없는 2D 평면 Background Blur 시트 (z = cardZ + 1 로 바로 이 카드 앞에 끼워짐!)
+        // 레거시 호환용 비어 있는 플레이스홀더 (DOM 레이어 0개)
         const bgBlurSheet = document.createElement("div");
         bgBlurSheet.className = "scf-bgblur-sheet";
         const bgBlurSteps = [];
-        for (let b = 0; b < 6; b++) {
-          const stepEl = document.createElement("div");
-          stepEl.className = "scf-bgblur-step";
-          bgBlurSheet.append(stepEl);
-          bgBlurSteps.push(stepEl);
-        }
 
         wrap.append(el, plbGroup);
-        this.stackEl.append(wrap, bgBlurSheet);
+        this.stackEl.append(wrap);
 
         // Card click: action buttons or clicking a waiting card scrolls it into Slot 1
         el.addEventListener("click", e => {
@@ -799,11 +795,12 @@
           waitSlat,
           plbGroup,
           plbShape,
+          plbShapeBlur,
           plbRim,
           bgBlurSheet,
           bgBlurSteps,
           pblurStack,
-          pblurLayers: Array.from(pblurStack.querySelectorAll(".scf-pblur-layer")),
+          pblurLayers: [],
           bottomFade,
           grainDisperse,
           grainStipple,
@@ -1092,9 +1089,11 @@
           const now = performance.now();
           const dyTotal = e.clientY - this.gesture.startY;
           const dt = Math.max(8, now - this.gesture.lastTime);
-          this.gesture.dragVelocityY = (e.clientY - this.gesture.lastY) / dt;
+          const instVel = (e.clientY - this.gesture.lastY) / dt;
+          this.gesture.dragVelocityY = this.gesture.dragVelocityY * 0.45 + instVel * 0.55;
           this.gesture.lastY = e.clientY;
           this.gesture.lastTime = now;
+          this.needsRender = true;
 
           if (Math.abs(dyTotal) > 6) this.gesture.moved = true;
 
@@ -1516,11 +1515,20 @@
     }
 
     invalidateStyleCaches() {
+      this.needsRender = true;
       for (const node of this.cardNodes) {
         node.lastBlurKey = "";
         node.lastFadeKey = "";
         node.lastSatKey = "";
         node.lastPlbKey = "";
+      }
+    }
+
+    setPaused(paused) {
+      this.paused = Boolean(paused);
+      if (!this.paused) {
+        this.lastTick = performance.now();
+        this.needsRender = true;
       }
     }
 
@@ -1552,51 +1560,50 @@
 
     exportJsonTokens() {
       return {
-        spacing: {
-          gap12Px: this.spacing.gap12,
-          pitch23Px: this.spacing.pitch23,
-          pitch34Px: this.spacing.pitch34,
-          clipGapPx: this.spacing.clipGap,
-          perspectivePx: this.spacing.perspective
-        },
-        slots: this.slots.map((s, idx) => ({
-          slot: idx + 1,
-          label: SLOT_LABELS[idx],
-          angleDeg: s.angle,
-          maxBlurPx: s.maxBlur,
-          clearZonePercent: s.clearZone,
-          fadeStartPercent: s.fadeStart,
-          fadeDimPercent: s.dimAmount,
-          saturationPercent: s.saturation
-        })),
+        presetKey: this.presetKey,
+        guiMode: this.guiMode,
+        spacing: { ...this.spacing },
+        slots: this.slots.map(s => ({ ...SLOT_DEFAULTS, ...s })),
+        spring: { ...this.spring },
         options: { ...this.options },
-        handle: { ...this.handleConfig }
+        handleConfig: { ...this.handleConfig }
       };
     }
 
     // ------------------------------------------------------------------
-    // 60fps Spring Physics & Render Loop
+    // 60fps Spring Physics & Render Loop (Idle-Sleep + Pause 지원으로 GPU/배터리 보호)
     // ------------------------------------------------------------------
     startLoop() {
       cancelAnimationFrame(this.rafId);
       this.lastTick = performance.now();
+      this.needsRender = true;
 
       const tick = now => {
+        if (this.paused) {
+          this.lastTick = now;
+          this.rafId = requestAnimationFrame(tick);
+          return;
+        }
+
         const rawDt = Math.min(32, Math.max(0, now - this.lastTick));
         this.lastTick = now;
         const dt = rawDt * this.speed;
 
         // 1. Scroll spring physics (쫀득한 underdamped spring + velocity settling)
         const dtSec = dt / 1000;
+        let moving = this.needsRender || Boolean(this.gesture);
         if (this.gesture?.type !== "scroll") {
           const displacement = this.scrollTarget - this.scrollPos;
-          const accel = (displacement * this.spring.stiffness - this.scrollVel * this.spring.damping) / this.spring.mass;
-          this.scrollVel += accel * dtSec;
-          this.scrollPos += this.scrollVel * dtSec;
+          if (Math.abs(displacement) >= 0.0004 || Math.abs(this.scrollVel) >= 0.0004) {
+            const accel = (displacement * this.spring.stiffness - this.scrollVel * this.spring.damping) / this.spring.mass;
+            this.scrollVel += accel * dtSec;
+            this.scrollPos += this.scrollVel * dtSec;
+            moving = true;
 
-          if (Math.abs(displacement) < 0.0004 && Math.abs(this.scrollVel) < 0.0004) {
-            this.scrollPos = this.scrollTarget;
-            this.scrollVel = 0;
+            if (Math.abs(this.scrollTarget - this.scrollPos) < 0.0004 && Math.abs(this.scrollVel) < 0.0004) {
+              this.scrollPos = this.scrollTarget;
+              this.scrollVel = 0;
+            }
           }
         }
 
@@ -1606,17 +1613,20 @@
           Math.abs(this.scrollPos - Math.round(this.scrollPos)) > 0.045 ||
           Math.abs(this.scrollVel) > 0.35;
         const dissolveRate = this.handleConfig.handleDissolveSpeed ?? 18;
+        const prevAlpha = this.handleScrollAlpha;
         if (scrollActive) {
           this.handleScrollAlpha = Math.max(0, this.handleScrollAlpha - dtSec * dissolveRate);
         } else {
           this.handleScrollAlpha = Math.min(1, this.handleScrollAlpha + dtSec * 8.5);
         }
+        if (this.handleScrollAlpha !== prevAlpha) moving = true;
 
         // Trigger flowing perimeter handle entrance when active card snaps in
         const currActive = this.activeIndex;
         if (currActive !== this.lastActiveIndex && Math.abs(this.scrollPos - Math.round(this.scrollPos)) < 0.22 && Math.abs(this.scrollVel) < 1.8) {
           this.lastActiveIndex = currActive;
           this.replayHandleIntro();
+          moving = true;
         }
 
         // 2. Expand/collapse analytical spring animation
@@ -1625,6 +1635,7 @@
           const frac = clamp(this.expandAnim.elapsed / this.expandAnim.duration);
           const eased = this.curve(frac);
           this.expandProgress = lerp(this.expandAnim.from, this.expandAnim.to, eased);
+          moving = true;
           if (frac >= 1) {
             this.expandProgress = this.expandAnim.to;
             this.expandAnim = null;
@@ -1636,14 +1647,18 @@
           this.introAnim.elapsed += dt;
           const frac = clamp(this.introAnim.elapsed / this.introAnim.duration);
           this.handleIntro = frac;
+          moving = true;
           if (frac >= 1) {
             this.handleIntro = 1;
             this.introAnim = null;
           }
         }
 
-        this.render();
-        this.emitFrame();
+        if (moving) {
+          this.needsRender = false;
+          this.render();
+          this.emitFrame();
+        }
         this.rafId = requestAnimationFrame(tick);
       };
 
@@ -1664,14 +1679,10 @@
           wrap,
           el,
           content,
-          waitSlat,
           plbGroup,
           plbShape,
+          plbShapeBlur,
           plbRim,
-          bgBlurSheet,
-          bgBlurSteps,
-          pblurStack,
-          pblurLayers,
           bottomFade,
           grainDisperse,
           grainStipple,
@@ -1788,7 +1799,6 @@
 
         if (opacity <= 0.005) {
           wrap.style.visibility = "hidden";
-          bgBlurSheet.style.visibility = "hidden";
           continue;
         }
         wrap.style.visibility = "visible";
@@ -1796,29 +1806,33 @@
         // 2. 카드 본체 3D 회전 (쫀득한 스크롤 속도 연동 탄성 틸트 포함) & Zero-Overlap Clip-Path
         const velLean = isActiveCard && exp < 0.05 ? clamp(this.scrollVel * 2.2, -7, 7) : 0;
         const finalRotX = rotX + velLean;
-        el.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
-        if (bottomInset > 0.25) {
-          const clipVal = `inset(0px 0px ${bottomInset.toFixed(2)}px 0px round ${CARD_R}px ${CARD_R}px 0px 0px)`;
-          el.style.clipPath = clipVal;
-          el.style.webkitClipPath = clipVal;
-        } else {
-          el.style.clipPath = "none";
-          el.style.webkitClipPath = "none";
-        }
-
-        // 3. 대기 카드(2·3·4번): 투시 보정 R값(정면처럼 둥근 Rx/Ry) + 카드 바로 앞 2D Background Blur (0 -> 20px+ 점진적!)
         const waitBlend = d > 0 ? clamp((d - 0.08) / 0.52, 0, 1) : 0;
-        const satKey = `${Math.round(saturation)}_${waitBlend.toFixed(2)}`;
-        if (node.lastSatKey !== satKey) {
-          node.lastSatKey = satKey;
-          content.style.filter = Math.round(saturation) === 100 ? "none" : `saturate(${Math.round(saturation)}%)`;
+        const elAlpha = 1 - waitBlend;
+
+        if (elAlpha <= 0.01) {
+          el.style.visibility = "hidden";
+          el.style.opacity = "0";
+        } else {
+          el.style.visibility = "visible";
+          el.style.opacity = elAlpha.toFixed(3);
+          el.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
+          if (bottomInset > 0.25) {
+            const clipVal = `inset(0px 0px ${bottomInset.toFixed(2)}px 0px round ${CARD_R}px ${CARD_R}px 0px 0px)`;
+            el.style.clipPath = clipVal;
+            el.style.webkitClipPath = clipVal;
+          } else if (el.style.clipPath !== "none") {
+            el.style.clipPath = "none";
+            el.style.webkitClipPath = "none";
+          }
+
+          const satKey = `${Math.round(saturation)}`;
+          if (node.lastSatKey !== satKey) {
+            node.lastSatKey = satKey;
+            content.style.filter = Math.round(saturation) === 100 ? "none" : `saturate(${Math.round(saturation)}%)`;
+          }
         }
 
-        el.style.opacity = (1 - waitBlend).toFixed(3);
-        el.style.maskImage = "";
-        el.style.webkitMaskImage = "";
-        waitSlat.style.opacity = "0";
-
+        // 3. 대기 카드(2·3·4번): 경량 2레이어 Progressive Blur 슬랫 (0 backdrop-filter → iOS Safari 크래시 완전 방지)
         if (waitBlend > 0.005) {
           const finalSlatAlpha = waitBlend * clamp(slatOpacity / 100, 0, 1) * clamp(1 - dimAmount / 100, 0.04, 1);
           plbGroup.style.visibility = "visible";
@@ -1826,24 +1840,15 @@
           plbGroup.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
           plbRim.style.opacity = (rimOpacity * 0.8).toFixed(3);
 
-          // 투시 보정 라운드 R값: rotateX(-angle)로 눕혀도 정면에서 보는 것처럼 둥글게 Ry = Rx / cos(angle) 보정!
+          // 투시 보정 라운드 R값: rotateX(-angle)로 눕혀도 정면에서 보는 것처럼 둥글게 Ry = Rx / cos(angle) 보정
           const angleRad = (Math.abs(finalRotX) * Math.PI) / 180;
           const cosA = Math.max(0.38, Math.cos(angleRad));
           const rx = CARD_R;
           const ry = Math.min(110, Math.round(rx / cosA));
           const slatH = Math.max(88, Math.min(220, yCut * 1.15));
-          const projH = Math.max(64, slatH * cosA + 28);
-
-          // 2D 평면 Background Blur 시트를 바로 이 카드 앞(z = zIndex + 1)에 끼워넣어 좌·우 외곽선까지 바깥으로 번지게 함!
           const cornerBlurEnabled = this.getAttribute("data-corner-blur") === "true";
-          const topPad = cornerBlurEnabled ? 18 : 0;
-          bgBlurSheet.style.visibility = maxBlur > 0.2 ? "visible" : "hidden";
-          bgBlurSheet.style.zIndex = String(zIndex + 1);
-          bgBlurSheet.style.opacity = (opacity * waitBlend).toFixed(3);
-          bgBlurSheet.style.transform = `translate3d(0px, ${(y - topPad).toFixed(2)}px, 0px)`;
-          bgBlurSheet.style.height = (projH + topPad).toFixed(1) + "px";
 
-          const plbKey = `${slatH.toFixed(0)}_${ry}_${maxBlur.toFixed(1)}_${clearZone.toFixed(0)}_${fillTop.toFixed(0)}_${fillMid.toFixed(0)}_${fadeStart.toFixed(0)}_${fadeEnd.toFixed(0)}_${cornerBlurEnabled ? Math.round(d * 10) : 0}`;
+          const plbKey = `${Math.round(slatH / 2) * 2}_${ry}_${Math.round(maxBlur)}_${Math.round(clearZone)}_${Math.round(fillTop)}_${Math.round(fillMid)}_${Math.round(fadeStart)}_${Math.round(fadeEnd)}_${cornerBlurEnabled ? Math.round(d * 4) : 0}`;
           if (node.lastPlbKey !== plbKey) {
             node.lastPlbKey = plbKey;
             const topA = clamp(fillTop / 100, 0, 1);
@@ -1851,83 +1856,48 @@
             const fStart = clamp(fadeStart, 0, 95);
             const fEnd = Math.max(fStart + 8, clamp(fadeEnd, 10, 100));
             const shapeFill = `linear-gradient(to bottom, rgba(255,255,255,${topA.toFixed(3)}) 0%, rgba(212,216,222,${midA.toFixed(3)}) ${fStart.toFixed(1)}%, rgba(212,216,222,0) ${fEnd.toFixed(1)}%, rgba(0,0,0,0) 100%)`;
+            const radCss = `${rx}px ${rx}px 14px 14px / ${ry}px ${ry}px 14px 14px`;
+            const clearPct = clamp(clearZone, 0, 85);
+            const safeBlur = clamp(maxBlur * 0.48, 0, 14);
+            const topCornerBlur = cornerBlurEnabled ? clamp(Math.max(0, (d - 0.6) * 2.4), 0, 7) : 0;
 
             plbShape.style.height = slatH.toFixed(1) + "px";
             plbShape.style.background = shapeFill;
-            const radCss = `${rx}px ${rx}px 14px 14px / ${ry}px ${ry}px 14px 14px`;
             plbShape.style.borderRadius = radCss;
+            plbShape.style.filter = topCornerBlur > 0.2 ? `blur(${topCornerBlur.toFixed(1)}px)` : "none";
             plbRim.style.borderRadius = `${rx}px ${rx}px 0 0 / ${ry}px ${ry}px 0 0`;
 
-            // 6단 점진적 Background Blur (0px -> maxBlur) + v2 옵션 시 2·3·4번 상단 모서리까지 점진 블러!
-            const clearPct = clamp(clearZone, 0, 85);
-            const spanPct = Math.max(12, 100 - clearPct);
-            const mults = [0.06, 0.16, 0.32, 0.54, 0.78, 1.0];
-            // 슬롯 깊이(d=1 -> 2 -> 3)에 따라 상단 모서리 자체의 기본 블러를 점진 증가 (2번 ~1px, 3번 ~3.5px, 4번 ~7.5px)
-            const cornerBaseBlur = cornerBlurEnabled ? Math.max(0, (d - 0.6) * 3.1) : 0;
+            if (safeBlur > 0.3) {
+              const sharpFadeEnd = Math.min(98, clearPct + 42);
+              const sharpMask = `linear-gradient(to bottom, #000 0%, #000 ${clearPct.toFixed(1)}%, rgba(0,0,0,0) ${sharpFadeEnd.toFixed(1)}%)`;
+              plbShape.style.maskImage = sharpMask;
+              plbShape.style.webkitMaskImage = sharpMask;
 
-            for (let b = 0; b < bgBlurSteps.length; b++) {
-              const stepEl = bgBlurSteps[b];
-              if (cornerBlurEnabled && b === 0) {
-                // Step 0: 상단 좌·우 모서리를 포함해 슬롯 깊이에 따라 점진적으로 블러
-                const topBlur = Math.max(0.8, cornerBaseBlur).toFixed(2);
-                const cornerMask = `linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 100%)`;
-                stepEl.style.backdropFilter = `blur(${topBlur}px)`;
-                stepEl.style.webkitBackdropFilter = `blur(${topBlur}px)`;
-                stepEl.style.maskImage = cornerMask;
-                stepEl.style.webkitMaskImage = cornerMask;
-                continue;
-              }
-              const r = (maxBlur * mults[b]).toFixed(2);
-              const s0 = (clearPct + spanPct * (b / 6) * 0.78).toFixed(1);
-              const s1 = (clearPct + spanPct * ((b + 1) / 6)).toFixed(1);
-              const mask = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) ${s0}%, rgba(0,0,0,1) ${s1}%, rgba(0,0,0,1) 100%)`;
-              stepEl.style.backdropFilter = `blur(${r}px)`;
-              stepEl.style.webkitBackdropFilter = `blur(${r}px)`;
-              stepEl.style.maskImage = mask;
-              stepEl.style.webkitMaskImage = mask;
+              const blurMaskStart = Math.max(0, clearPct - 10);
+              const blurMaskPeak = Math.min(92, clearPct + 28);
+              const blurMask = `linear-gradient(to bottom, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.35) ${blurMaskStart.toFixed(1)}%, #000 ${blurMaskPeak.toFixed(1)}%, #000 100%)`;
+              plbShapeBlur.style.visibility = "visible";
+              plbShapeBlur.style.height = slatH.toFixed(1) + "px";
+              plbShapeBlur.style.background = shapeFill;
+              plbShapeBlur.style.borderRadius = radCss;
+              plbShapeBlur.style.filter = `blur(${safeBlur.toFixed(1)}px)`;
+              plbShapeBlur.style.maskImage = blurMask;
+              plbShapeBlur.style.webkitMaskImage = blurMask;
+            } else {
+              plbShape.style.maskImage = "none";
+              plbShape.style.webkitMaskImage = "none";
+              plbShapeBlur.style.visibility = "hidden";
             }
           }
         } else {
           plbGroup.style.visibility = "hidden";
           plbGroup.style.opacity = "0";
-          bgBlurSheet.style.visibility = "hidden";
-          bgBlurSheet.style.opacity = "0";
         }
 
-        // 4. 6단 스텝 Progressive Blur (가시 영역 [0 .. yCut]에 정확히 매핑!)
+        // 4. 하단 순수 블랙(#000000) 페이드아웃 (보이는 카드에만 적용)
         const visibleRatio = (yCut / cardH) * 100;
-        if (maxBlur > 0.15 && clearZone < 99.5) {
-          pblurStack.style.visibility = "visible";
-          pblurStack.style.opacity = "1";
-
-          const blurKey = `${maxBlur.toFixed(1)}_${clearZone.toFixed(1)}_${visibleRatio.toFixed(1)}`;
-          if (node.lastBlurKey !== blurKey) {
-            node.lastBlurKey = blurKey;
-            const clearEndPct = (clearZone / 100) * visibleRatio;
-            const blurSpanPct = Math.max(4, visibleRatio - clearEndPct);
-
-            for (let sIdx = 0; sIdx < PBLUR_STEPS.length; sIdx++) {
-              const step = PBLUR_STEPS[sIdx];
-              const layer = pblurLayers[sIdx];
-              const r = (maxBlur * step.mult).toFixed(2);
-              const sPct = (clearEndPct + blurSpanPct * step.startRatio).toFixed(1);
-              const pPct = (clearEndPct + blurSpanPct * step.peakRatio).toFixed(1);
-              const mask = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) ${sPct}%, rgba(0,0,0,1) ${pPct}%, rgba(0,0,0,1) 100%)`;
-
-              layer.style.backdropFilter = `blur(${r}px)`;
-              layer.style.webkitBackdropFilter = `blur(${r}px)`;
-              layer.style.maskImage = mask;
-              layer.style.webkitMaskImage = mask;
-            }
-          }
-        } else {
-          pblurStack.style.opacity = "0";
-          pblurStack.style.visibility = "hidden";
-        }
-
-        // 5. 하단 순수 블랙(#000000) 페이드아웃 + 그라디언트 입자 분해(Grain Dispersion)
         const grainStrength = clamp((this.handleConfig.grainDissolve ?? 82) / 100, 0, 1);
-        if (fadeStart < 99.5) {
+        if (elAlpha > 0.01 && fadeStart < 99.5) {
           bottomFade.style.opacity = "1";
           const fadeKey = `${fadeStart.toFixed(1)}_${visibleRatio.toFixed(1)}_${grainStrength.toFixed(2)}`;
           if (node.lastFadeKey !== fadeKey) {
@@ -1939,7 +1909,6 @@
             const fGrainPeak = fStartPct + (fEndPct - fStartPct) * 0.44;
             bottomFade.style.background = `linear-gradient(to bottom, rgba(0,0,0,0) ${fStartPct.toFixed(1)}%, rgba(0,0,0,0.62) ${fMidPct.toFixed(1)}%, #000000 ${fEndPct.toFixed(1)}%, #000000 100%)`;
 
-            // VIBE / Vitrium Opus style granular gradient dissolution band
             const grainMask = `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) ${fGrainStart.toFixed(1)}%, rgba(0,0,0,1) ${fGrainPeak.toFixed(1)}%, rgba(0,0,0,0.85) ${fMidPct.toFixed(1)}%, rgba(0,0,0,0) ${fEndPct.toFixed(1)}%)`;
             grainDisperse.style.maskImage = grainMask;
             grainDisperse.style.webkitMaskImage = grainMask;
