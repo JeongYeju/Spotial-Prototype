@@ -1,0 +1,95 @@
+// Move the card's actual paths between the deck, the transition surface and Full.
+function createFeedHandles(flow, phone, frame) {
+  const layer = phone.querySelector(".transition-handles");
+  const paths = flow.handlePathEls;
+  let ordered = paths;
+  let phase = "summary";
+  let raf = 0;
+  window.takeFeedHandles = () => phase === "full" ? ordered : undefined;
+
+  // Sample curves in phone coordinates, including the desktop preview scale.
+  function geometry(path) {
+    const matrix = path.getScreenCTM();
+    const box = phone.getBoundingClientRect();
+    const scale = box.width / phone.clientWidth;
+    const embedded = path.ownerDocument !== document;
+    const origin = embedded ? frame.getBoundingClientRect() : box;
+    const factor = embedded ? origin.width / frame.clientWidth : 1;
+    const length = path.getTotalLength();
+    const points = Array.from({ length: 33 }, (_, i) => {
+      const p = path.getPointAtLength(length * i / 32).matrixTransform(matrix);
+      return embedded
+        ? [(origin.left - box.left + p.x * factor) / scale, (origin.top - box.top + p.y * factor) / scale]
+        : [(p.x - box.left) / scale, (p.y - box.top) / scale];
+    });
+    const width = Number(path.getAttribute("stroke-width")) * Math.hypot(matrix.a, matrix.b) * factor / scale;
+    return { points, width };
+  }
+
+  function summaryGeometry() {
+    flow.handleSvg.append(...paths);
+    flow.render();
+    return ordered.map(geometry);
+  }
+
+  function fullGeometry() {
+    const art = Math.min(phone.clientWidth, matchMedia("(pointer: coarse)").matches ? 440 : 402);
+    const unit = art / 440;
+    const left = (phone.clientWidth - art) / 2;
+    const curve = [[4,65.8206],[12.7365,65.5285],[17.1047,65.3825],[20.8127,64.736],
+      [43.2522,60.824],[60.824,43.2522],[64.736,20.8127],[65.3825,17.1047],[65.5285,12.7365],[65.8206,4]];
+    return [true, false].map(top => {
+      const xy = curve.map(([x,y]) => top
+        ? [left + (360+x)*unit, (80.8207-y)*unit]
+        : [left + (79.8207-x)*unit, phone.clientHeight + (y-78.8207)*unit]);
+      const guide = document.createElementNS(layer.namespaceURI, "path");
+      guide.setAttribute("d", "M" + xy[0] + "C" + xy.slice(1).join(" "));
+      const length = guide.getTotalLength();
+      return { width: 8*unit, points: Array.from({length:33}, (_,i) => {
+        const p = guide.getPointAtLength(length*i/32);
+        return [p.x,p.y];
+      }) };
+    });
+  }
+
+  function move(toFull, duration, done) {
+    cancelAnimationFrame(raf);
+    if (phase === "summary") ordered = flow.handleConfig.clockwiseFlow ? paths : [...paths].reverse();
+    const from = ordered.map(geometry);
+    phase = "moving";
+    const to = toFull ? fullGeometry() : summaryGeometry();
+    layer.setAttribute("viewBox", `0 0 ${phone.clientWidth} ${phone.clientHeight}`);
+    layer.append(...ordered);
+    ordered.forEach((path, i) => {
+      path.style.removeProperty("filter");
+      path.style.removeProperty("opacity");
+      path.removeAttribute("opacity");
+      path.removeAttribute("stroke");
+      const [x,y] = from[i].points[0];
+      const distance = ([a,b]) => Math.hypot(a-x,b-y);
+      if (distance(to[i].points.at(-1)) < distance(to[i].points[0])) to[i].points.reverse();
+    });
+    const start = performance.now();
+    const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function draw(now) {
+      const t = instant ? 1 : Math.min(1, (now-start)/duration);
+      const ease = t*t*(3-2*t);
+      ordered.forEach((path,i) => {
+        const outline = from[i].points.map(([x,y],j) => {
+          const [u,v] = to[i].points[j];
+          return (x+(u-x)*ease).toFixed(2) + "," + (y+(v-y)*ease).toFixed(2);
+        });
+        path.setAttribute("d", "M"+outline.join("L"));
+        path.setAttribute("stroke-width", from[i].width+(to[i].width-from[i].width)*ease);
+      });
+      if (t < 1) raf = requestAnimationFrame(draw);
+      else {
+        phase = toFull ? "full" : "summary";
+        if (!toFull) summaryGeometry();
+        done?.();
+      }
+    }
+    draw(start);
+  }
+  return { move, atFull: () => phase === "full" };
+}

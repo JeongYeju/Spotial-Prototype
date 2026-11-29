@@ -2006,6 +2006,7 @@
     }
 
     renderHandles(activeH, exp) {
+      if (this.handlePathEls[0].parentNode !== this.handleSvg) return;
       const h = this.handleConfig;
       const d = h.handleOffset;
       const L = h.handleLength;

@@ -54,7 +54,8 @@ export function DetailRoute() {
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
-  const [handlesHiddenForMorph, setHandlesHiddenForMorph] = useState(false);
+  const feedPair = window.frameElement?.id === 'full-frame';
+  const [handlesHiddenForMorph, setHandlesHiddenForMorph] = useState(feedPair);
   const isEmbedded = window.parent !== window;
   const base =
     (asked && rearrange(asked.cardId)) ||
@@ -380,8 +381,10 @@ export function DetailRoute() {
       <ScreenTalk exchange={talk} lines={lines} source={Boolean(view.source)} />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
+        feedPair={feedPair}
+        landed={!handlesHiddenForMorph}
         mode={
-          handlesHiddenForMorph
+          handlesHiddenForMorph && !feedPair
             ? 'hidden'
             : originalOpen
               ? 'original'

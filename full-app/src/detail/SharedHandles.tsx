@@ -24,6 +24,8 @@ export type HandlesMode = 'full' | 'source' | 'original' | 'images' | 'hidden';
 // typing: 하단 입력창에 입력하는 동안. 화면의 핸들은 사라지고 입력창의 핸들이 나타난다.
 // lines: 입력창의 줄 수. 바뀌면 입력창의 높이가 따라 바뀐다.
 type Props = {
+  feedPair?: boolean;
+  landed?: boolean;
   mode: HandlesMode;
   theme: string;
   typing?: boolean;
@@ -77,7 +79,7 @@ function inputRow(frame: HTMLElement): Row | null {
 }
 
 // 화면들이 함께 쓰는 핸들 한 쌍.
-export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExitFull }: Props) {
+export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExitFull, feedPair, landed }: Props) {
   // 화면 전환의 매 프레임에 그리는 함수는 예전 렌더의 것일 수 있어, 지금 값은 ref로 읽는다.
   const active = typing && (mode === 'full' || mode === 'source');
   const activeRef = useRef(active);
@@ -97,6 +99,7 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExit
   const draw = () => {
     const element = box.current;
     if (!element?.clientWidth) return;
+    if (feedPair && (!top.current || top.current.ownerSVGElement !== svg.current)) return;
     const height = element.clientHeight / (element.clientWidth / 440);
     const pose = handlePose(toSource.current, height);
     const drop = toImages.current;
@@ -178,6 +181,17 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExit
     ease: (t) => t,
   }));
 
+  useLayoutEffect(() => {
+    if (!feedPair || !landed || !svg.current) return;
+    const host = window.parent as Window & { takeFeedHandles: () => SVGPathElement[] | undefined };
+    const paths = host.takeFeedHandles();
+    if (!paths) return;
+    [top.current, bottom.current] = paths;
+    svg.current.insertBefore(paths[0], inputTop.current);
+    svg.current.insertBefore(paths[1], inputTop.current);
+    draw();
+  }, [feedPair, landed]);
+
   // 입력창은 CSS로 움직이므로, 입력을 시작하고 끝낼 때와 키보드가 바뀔 때 잠시 따라 그린다.
   useEffect(() => {
     let frame = 0;
@@ -222,8 +236,8 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExit
             <stop offset="1" />
           </linearGradient>
         ))}
-        <path ref={top} />
-        <path ref={bottom} />
+        {!feedPair && <path ref={top} />}
+        {!feedPair && <path ref={bottom} />}
         <path ref={inputTop} />
         <path ref={inputBottom} />
       </svg>

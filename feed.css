@@ -26,7 +26,6 @@ body{display:grid;place-items:center}
 .phone #deck{top:calc(var(--safe-top) + 118px * var(--art-scale))}
 .floor{display:none}
 .phone .scf-gesture-pill{display:none}
-.phone:is(.is-handles-morphing,.is-full-morphing,.is-full-open) .scf-handle-layer{visibility:hidden}
 
 /* Summary ⇄ Full 핸들 Smart Animate 전용 최상단 SVG 레이어 */
 .transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
@@ -38,8 +37,8 @@ body{display:grid;place-items:center}
 .phone.is-full-open .sf-bar{opacity:0;pointer-events:none}
 .phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto}
 .phone .sf-field{position:relative;flex:none;width:calc(317 * var(--u));height:calc(46 * var(--u));border-radius:calc(22.81 * var(--u));background:rgb(255 255 255 / 70%);-webkit-backdrop-filter:blur(calc(6.4 * var(--u)));backdrop-filter:blur(calc(6.4 * var(--u)));font-size:calc(15 * var(--u));font-weight:500;letter-spacing:-.03em;transition:width 600ms cubic-bezier(.25,.75,.15,1)}
-.phone .sf-field textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 calc(14 * var(--u)) 0 calc(16.59 * var(--u));border:0;outline:0;border-radius:inherit;background:transparent;color:#212224;font:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
-
+.phone .sf-field input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 calc(14 * var(--u)) 0 calc(16.59 * var(--u));border:0;outline:0;border-radius:inherit;background:transparent;color:#212224;font:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
+.phone .sf-field input::-webkit-search-cancel-button{display:none}
 .phone .sf-placeholder{position:absolute;left:calc(16.59 * var(--u));top:calc(17.48 * var(--u));color:#3a3c40;white-space:nowrap;pointer-events:none}
 .phone .sf-input button{position:relative;padding:0;border:0;cursor:pointer;flex:none;width:calc(46 * var(--u));height:calc(46 * var(--u));border-radius:50%;background:rgb(255 255 255 / 30%);-webkit-backdrop-filter:blur(calc(6.4 * var(--u)));backdrop-filter:blur(calc(6.4 * var(--u)));display:block}
 .phone .sf-input button > img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity 160ms ease-out}
@@ -90,31 +89,12 @@ body{display:grid;place-items:center}
   html,body{height:100%;min-height:100lvh}
   .phone{position:fixed;inset:0;width:100%;height:100%;min-height:100lvh;left:0;top:0;transform:none;border-radius:0}
 }
+
 .edge-glow{position:absolute;left:calc(43.66 * var(--u));top:calc(195.25 * var(--u));width:calc(379.641 * var(--u));height:calc(76.4546 * var(--u));transform:translate(-50%,-50%) rotate(-90deg) scaleY(-1)}
 /* The unfiltered contour fades out toward the crest, exposing the Figma glow. */
 .edge-svg{-webkit-mask-image:linear-gradient(to right,#000 29%,#000c 36%,transparent 56%);mask-image:linear-gradient(to right,#000 29%,#000c 36%,transparent 56%)}
-.phone .sf-field textarea{resize:none;font-size:max(16px,calc(15 * var(--u)));line-height:1.4;padding:calc(11 * var(--u)) calc(16.59 * var(--u));overflow-y:auto}
-.phone.editing-feed{--keys-height:min(calc(315 * var(--u)),45%);--keys-inset:max(0px,calc(var(--safe-bottom) - 30 * var(--u)))}
-.phone.editing-feed .sf-input{bottom:calc(var(--keys-height) + var(--keys-inset) + 8 * var(--u))}
-.phone.editing-feed .sf-field{width:calc(325 * var(--u))}
-.phone.editing-feed .sf-bar::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--keys-height) + var(--keys-inset) + 247 * var(--u));background:linear-gradient(to bottom,transparent,#000 43%,#000c 69%,#fff 100%);-webkit-backdrop-filter:blur(calc(10 * var(--u)));backdrop-filter:blur(calc(10 * var(--u)));-webkit-mask-image:linear-gradient(transparent,#000 36%);mask-image:linear-gradient(transparent,#000 36%)}
-.feed-keyboard{position:absolute;left:50%;bottom:var(--keys-inset);transform:translateX(-50%);width:calc(404.42 * var(--u));height:var(--keys-height);padding:calc(9 * var(--u)) calc(3.3 * var(--u)) 0;display:grid;grid-template-rows:repeat(4,minmax(0,45.25fr)) minmax(0,76.5fr);row-gap:calc(12.6 * var(--u));pointer-events:auto;touch-action:manipulation}
-.key-row{display:flex;justify-content:center;gap:calc(5 * var(--u))}
-.phone .key-row button{min-width:0;flex:1;padding:0;border:0;border-radius:calc(12.43 * var(--u));background:#c0c0c0;color:black;font:400 calc(20.72 * var(--u))/1 system-ui,sans-serif;box-shadow:0 1px 0 #0005;cursor:pointer;touch-action:manipulation}
-.key-row.row-1{padding-inline:5%}
-.phone .key-row .function-key{background:#73767d}
-.key-row img{display:block;margin:auto;width:calc(34.48 * var(--u));max-width:100%}
-.phone .row-2 .function-key{flex:1.45}
-.phone .row-2 button:first-child{margin-right:calc(8 * var(--u))}
-.phone .row-2 button:last-child{margin-left:calc(8 * var(--u))}
-.phone .row-3 button{font-size:calc(16.58 * var(--u))}
-.phone .row-3 button:nth-child(3){flex:3.6}
-.phone .row-3 button:last-child{flex:1.9}
-.key-row.row-4{align-items:flex-start;justify-content:space-between;padding:calc(6 * var(--u)) calc(20 * var(--u)) 0}
-.phone .row-4 .function-key{flex:none;background:none;box-shadow:none}
-.row-4 img{width:calc(43.1 * var(--u))}
-.phone .key-row button:active,.phone .key-row button[aria-pressed=true]{background:#eee}
-.phone.editing-feed .scf-handle-layer{visibility:hidden}
-.phone.editing-feed .voice{background:rgb(255 255 255 / 30%) url("feed-assets/key-spot.svg") center / calc(26 * var(--u)) calc(27 * var(--u)) no-repeat}
-.phone.editing-feed .voice[data-send]{background-image:url("feed-assets/key-send.svg");background-size:calc(25 * var(--u)) calc(25 * var(--u))}
-.phone.editing-feed .voice > *{visibility:hidden}
+@media (max-width:540px),(pointer:coarse){
+  .phone .sf-field input{font-size:max(16px,calc(15 * var(--u)))}
+  html[data-keyboard] .phone .sf-input{bottom:calc(var(--keyboard) + 8 * var(--u))}
+  .phone .sf-field input[data-parked]{opacity:0!important}
+}

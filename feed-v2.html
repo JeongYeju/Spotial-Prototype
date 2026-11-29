@@ -16,8 +16,8 @@
   <script defer src="context-asset/context.js"></script>
   <script defer src="card-unit-asset/spotial-card.js"></script>
   <script defer src="card-asset/card.js"></script>
-  <script defer src="feed-assets/hangul-js/hangul.js"></script>
-  <script defer src="feed-keyboard.js"></script>
+  <script defer src="feed-handles.js"></script>
+  <script type="module" src="full-app/dist/feed-keyboard.js"></script>
   <script defer src="feed-v2.js"></script>
 </head>
 <body>
@@ -54,7 +54,7 @@
     <div class="sf-bar">
       <form class="sf-input ask" role="search">
         <label class="sf-field">
-          <textarea rows="1" inputmode="none" aria-label="Ask Spotial anything..." autocomplete="off"></textarea>
+          <input type="search" aria-label="Ask Spotial anything..." autocomplete="off">
           <span class="sf-placeholder" aria-hidden="true"><span class="vt-swap"><span>Ask Spotial anything...</span></span></span>
         </label>
         <button type="button" class="voice" aria-label="Voice input">

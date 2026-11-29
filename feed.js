@@ -175,7 +175,7 @@
   });
 
   const form = document.querySelector(".ask");
-  const input = form.querySelector("textarea");
+  const input = form.querySelector("input");
   const placeholderEl = form.querySelector(".sf-placeholder");
   const voice = form.querySelector(".voice");
   const results = document.querySelector(".results");
@@ -415,137 +415,7 @@
   }
 
   // Summary ⇄ Full 1.6초 공유 배경·순차 블러·핸들 Smart Animate 전환 엔진
-  const transHandlesSvg = document.getElementById("transition-handles");
-  const FULL_HANDLE_SIZE = 69.8207;
-  const FULL_HANDLE_PTS = [
-    [4, 65.8206], [12.7365, 65.5285], [17.1047, 65.3825], [20.8127, 64.736], [43.2522, 60.824],
-    [60.824, 43.2522], [64.736, 20.8127], [65.3825, 17.1047], [65.5285, 12.7365], [65.8206, 4]
-  ];
-
-  // 원호를 3구간 3차 베지어(10개 점)로 분해해 FULL_HANDLE_PTS와 1:1 Smart Animate 보간
-  function arcToTenPoints(cx, cy, r, a0, a1) {
-    const segs = 3;
-    const step = (a1 - a0) / segs;
-    const k = (4 / 3) * Math.tan(step / 4);
-    const pts = [];
-    for (let i = 0; i < segs; i++) {
-      const t0 = a0 + i * step;
-      const t1 = t0 + step;
-      const c0 = Math.cos(t0), s0 = Math.sin(t0);
-      const c1 = Math.cos(t1), s1 = Math.sin(t1);
-      if (i === 0) pts.push([cx + r * c0, cy + r * s0]);
-      pts.push([cx + r * (c0 - k * s0), cy + r * (s0 + k * c0)]);
-      pts.push([cx + r * (c1 + k * s1), cy + r * (s1 - k * c1)]);
-      pts.push([cx + r * c1, cy + r * s1]);
-    }
-    return pts;
-  }
-
-  function pointsToPath(pts) {
-    const xy = p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
-    return `M${xy(pts[0])}C${pts.slice(1).map(xy).join(" ")}`;
-  }
-
-  function getHandleEndpoints() {
-    const sRect = screen.getBoundingClientRect();
-    const W = screen.clientWidth || 402;
-    const H = screen.clientHeight || 874;
-    const artW = Math.min(W, 440);
-    const artL = (W - artW) / 2;
-    const u = artW / 440;
-    const h440 = H / u;
-
-    // Full 스크린 핸들 (handles.ts FULL 좌표 100% 동일)
-    const fullTop = FULL_HANDLE_PTS.map(([x, y]) => [artL + (360 + x) * u, (11 + FULL_HANDLE_SIZE - y) * u]);
-    const fullBottom = FULL_HANDLE_PTS.map(([x, y]) => [artL + (10 + FULL_HANDLE_SIZE - x) * u, (h440 - 9 - FULL_HANDLE_SIZE + y) * u]);
-    const fullStroke = 8 * u;
-
-    // Summary 카드 TR / BL 핸들 (실제 확장 카드 좌표 기준)
-    const activeNode = flow.cardNodes?.[flow.activeIndex];
-    const cardEl = activeNode?.el || flow.querySelector(".scf-card-wrap");
-    let cLeft = artL + 28 * u;
-    let cTop = 150 * u;
-    let cW = 384 * u;
-    let cH = 610 * u;
-    if (cardEl && sRect.width && sRect.height) {
-      const cRect = cardEl.getBoundingClientRect();
-      const sx = sRect.width / W;
-      const sy = sRect.height / H;
-      cLeft = (cRect.left - sRect.left) / sx;
-      cTop = (cRect.top - sRect.top) / sy;
-      cW = cRect.width / sx;
-      cH = cRect.height / sy;
-    }
-    const sc = cW / 384;
-    const R = 56 * sc;
-    const d = (flow.handleConfig?.handleOffset ?? 11) * sc;
-    const L = (flow.handleConfig?.handleLength ?? 84) * sc;
-    const Rt = R + d;
-    const halfAngle = Math.min(Math.PI / 3, (L / 2) / Math.max(1, Rt));
-
-    // TR 코너: -PI/4 중심, 위→오른쪽(시계방향)으로 fullTop 방향과 일치
-    const sumTop = arcToTenPoints(cLeft + cW - R, cTop + R, Rt, -Math.PI / 4 - halfAngle, -Math.PI / 4 + halfAngle);
-    // BL 코너: 3*PI/4 중심, 아래→왼쪽(시계방향)으로 fullBottom 방향과 일치
-    const sumBottom = arcToTenPoints(cLeft + R, cTop + cH - R, Rt, (3 * Math.PI) / 4 - halfAngle, (3 * Math.PI) / 4 + halfAngle);
-    const sumStroke = (flow.handleConfig?.handleThickness ?? 7) * sc;
-
-    return { W, H, sumTop, sumBottom, sumStroke, fullTop, fullBottom, fullStroke };
-  }
-
-  let handleMorphRaf = 0;
-  function animateTransitionHandles(direction, durationMs, onDone) {
-    cancelAnimationFrame(handleMorphRaf);
-    if (!transHandlesSvg) {
-      onDone?.();
-      return;
-    }
-    const ep = getHandleEndpoints();
-    const toFull = direction === "to-full";
-    const fromTop = toFull ? ep.sumTop : ep.fullTop;
-    const toTop = toFull ? ep.fullTop : ep.sumTop;
-    const fromBot = toFull ? ep.sumBottom : ep.fullBottom;
-    const toBot = toFull ? ep.fullBottom : ep.sumBottom;
-    const fromW = toFull ? ep.sumStroke : ep.fullStroke;
-    const toW = toFull ? ep.fullStroke : ep.sumStroke;
-
-    transHandlesSvg.setAttribute("viewBox", `0 0 ${ep.W} ${ep.H}`);
-    transHandlesSvg.innerHTML = `<path id="th-top"></path><path id="th-bot"></path>`;
-    const pTop = transHandlesSvg.querySelector("#th-top");
-    const pBot = transHandlesSvg.querySelector("#th-bot");
-    screen.classList.add("is-handles-morphing");
-
-    // 부드러운 Apple-style Smart Animate 감속 곡선
-    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    const startAt = performance.now();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const step = now => {
-      const raw = reduced ? 1 : Math.min(1, (now - startAt) / durationMs);
-      const t = ease(raw);
-      const curTop = fromTop.map((pt, i) => [pt[0] + (toTop[i][0] - pt[0]) * t, pt[1] + (toTop[i][1] - pt[1]) * t]);
-      const curBot = fromBot.map((pt, i) => [pt[0] + (toBot[i][0] - pt[0]) * t, pt[1] + (toBot[i][1] - pt[1]) * t]);
-      const sw = (fromW + (toW - fromW) * t).toFixed(2);
-      pTop.setAttribute("d", pointsToPath(curTop));
-      pTop.setAttribute("stroke-width", sw);
-      pBot.setAttribute("d", pointsToPath(curBot));
-      pBot.setAttribute("stroke-width", sw);
-      if (raw < 1) {
-        handleMorphRaf = requestAnimationFrame(step);
-      } else {
-        handleMorphRaf = 0;
-        onDone?.();
-      }
-    };
-    handleMorphRaf = requestAnimationFrame(step);
-  }
-
-  function clearTransitionHandles() {
-    cancelAnimationFrame(handleMorphRaf);
-    handleMorphRaf = 0;
-    if (transHandlesSvg) transHandlesSvg.replaceChildren();
-    screen.classList.remove("is-handles-morphing");
-  }
-
+  const handles = createFeedHandles(flow, screen, fullFrame);
   let summaryTransAnims = [];
   function playSummaryFullChoreography(away) {
     for (const a of summaryTransAnims) a.cancel();
@@ -649,11 +519,21 @@
     fullMorphTimers = [];
   }
 
+  async function landFullHandles() {
+    if (!handles.atFull() || !fullOverlay.classList.contains("is-open")) return;
+    await Promise.allSettled(fullOverlay.getAnimations().map(animation => animation.finished));
+    if (activeOverlay !== "full" || !handles.atFull()) return;
+    fullFrame.contentWindow?.postMessage({ type: "spotial-handles-landed" }, location.origin);
+  }
+
   function revealFullOverlay() {
     if (activeOverlay !== "full") return;
     if (fullOverlay.classList.contains("is-open")) return;
     requestAnimationFrame(() => {
-      if (activeOverlay === "full") fullOverlay.classList.add("is-open");
+      if (activeOverlay === "full") {
+        fullOverlay.classList.add("is-open");
+        landFullHandles();
+      }
     });
   }
 
@@ -674,15 +554,14 @@
     playSummaryFullChoreography(true);
 
     // 2) 핸들 Smart Animate (Summary 카드 TR/BL → Full 스크린 모서리 TR/BL, 1200ms)
-    animateTransitionHandles("to-full", 1200, () => {
+    handles.move(true, 1200, () => {
       if (activeOverlay !== "full") return;
       if (fullFrameWarm && fullFrame.contentWindow) {
-        fullFrame.contentWindow.postMessage({ type: "spotial-handles-landed" }, "*");
+        landFullHandles();
       }
       fullMorphTimers.push(
         window.setTimeout(() => {
           if (activeOverlay !== "full") return;
-          clearTransitionHandles();
           if (fullFrameWarm) {
             screen.classList.remove("is-full-morphing");
             screen.classList.add("is-full-open");
@@ -717,7 +596,6 @@
     fullMorphTimers.push(
       window.setTimeout(() => {
         if (activeOverlay === "full") {
-          clearTransitionHandles();
           screen.classList.remove("is-full-morphing");
           screen.classList.add("is-full-open");
         }
@@ -766,9 +644,7 @@
       }
 
       // 1) 핸들 Smart Animate 역전환 (Full 모서리 → Summary 카드 모서리, 1080ms)
-      animateTransitionHandles("to-summary", 1080, () => {
-        clearTransitionHandles();
-      });
+      handles.move(false, 1080);
 
       // 2) Full 콘텐츠가 순차 블러 퇴장하는 동안 340ms부터 Summary·맥락칩이 순차 블러 복귀
       fullMorphTimers.push(
@@ -821,8 +697,8 @@
         const id = pendingFullSpotId;
         pendingFullSpotId = null;
         fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id }, "*");
-        if (!handleMorphRaf) {
-          fullFrame.contentWindow.postMessage({ type: "spotial-handles-landed" }, "*");
+        if (handles.atFull()) {
+          landFullHandles();
           screen.classList.remove("is-full-morphing");
           screen.classList.add("is-full-open");
         }
@@ -862,10 +738,6 @@
 
   voice.addEventListener("pointerdown", e => {
     if (voice.hasAttribute("data-send")) e.preventDefault();
-  });
-  window.addEventListener("feed-keyboard-voice", () => {
-    hideResults();
-    openOverlay("vibe", "full-app/dist/index.html#/vibe");
   });
   voice.addEventListener("click", () => {
     if (voice.hasAttribute("data-send")) {
