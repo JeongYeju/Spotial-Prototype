@@ -1,23 +1,8 @@
-import playIcon from '../assets/play.svg';
-import { Photo } from '../Photo';
+import { mediaNote } from '../saves';
 import type { WidgetProps } from '../types';
-import { Chip } from './parts';
+import { MediaCard } from './MediaCard';
 
-// 영상 카드(Figma 72:1166). 재생 시간은 데이터에 없어 출처 앱만 적는다.
+// 영상과 게시물. 재생 시간은 데이터에 없어 적지 않는다. 칩은 저장한 앱이다.
 export function VideoWidget({ save }: WidgetProps) {
-  return (
-    <div className="sf-widget sf-video">
-      <div className="sf-video-image">
-        <Photo path={save.image} className="sf-video-soft" />
-        <Photo path={save.image} className="sf-video-sharp" />
-      </div>
-      <Chip label="Videos" tone="glass" />
-      <span className="sf-video-shade" />
-      <div className="sf-video-copy">
-        <p className="sf-title">{save.title}</p>
-        <p className="sf-meta">{save.sourceApp}</p>
-      </div>
-      <img className="sf-play" src={playIcon} alt="" />
-    </div>
-  );
+  return <MediaCard save={save} chip={save.sourceApp} note={mediaNote(save)} play={save.kind === 'video'} />;
 }

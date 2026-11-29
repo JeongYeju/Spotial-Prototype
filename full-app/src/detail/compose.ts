@@ -15,25 +15,28 @@ const PRIMARY: Record<string, WidgetType> = {
   voice: 'note',
   place: 'map',
   link: 'article',
-  post: 'article',
   video: 'video',
+  post: 'video', // 게시물은 그림이 큰 카드
   photo: 'image',
-  product: 'image',
+  screenshot: 'image',
+  product: 'circle',
   ticket: 'image',
 };
 
 export const widgetFor = (save: Save): WidgetType => {
-  // 문장 카드, 일정이 적힌 표, 체크리스트는 숫자·목록 타일(shadowing)이 그 저장의 모습이다.
+  // 문장 카드, 일정이 적힌 표, 체크리스트는 초록 카드(shadowing)가 그 저장의 모습이다.
   if (isQuoteCard(save) || hasSchedule(save) || checklist(save).length) return 'shadowing';
-  return save.kind === 'screenshot' ? (save.quote ? 'note' : 'image') : (PRIMARY[save.kind] ?? 'note');
+  if (save.kind === 'memo' && save.body.includes('\n')) return 'memo';
+  if (save.kind === 'screenshot' && save.quote) return 'article';
+  return PRIMARY[save.kind] ?? 'note';
 };
 
-// 화면에 놓는 순서(두 열에 위에서부터 채운다).
-const ORDER: WidgetType[] = ['note', 'shadowing', 'map', 'video', 'article', 'image'];
+// 타일의 순서. 왼쪽 위에는 그림이 큰 카드, 오른쪽 위에는 초록 카드가 오게 한다.
+export const ORDER: WidgetType[] = ['video', 'shadowing', 'map', 'circle', 'note', 'article', 'memo', 'image'];
 
-const TILES = 6; // 타일이 이보다 적으면 화면이 비어 보여, 묶음을 펴서 채운다.
-// 펴는 순서. 그림이 다른 영상, 내용이 다른 숫자·목록부터 편다.
-const SPREAD: WidgetType[] = ['video', 'shadowing', 'note', 'image', 'article', 'map'];
+const TILES = 5; // 타일이 이보다 적으면 화면이 비어 보여, 묶음을 펴서 채운다.
+// 펴는 순서. 그림이 다른 것, 말이 다른 것부터 편다.
+const SPREAD: WidgetType[] = ['video', 'note', 'image', 'shadowing', 'article', 'map'];
 
 const pagesOf = (chunk: Chunk) => chunk.pages ?? tilePages(chunk.type, getSaves(chunk.saveIds));
 
@@ -63,13 +66,16 @@ function spread(chunks: Chunk[]) {
 
 export function composeChunks(card: Spotlight): Chunk[] {
   const saves = getSaves(card.saveIds);
-  // 숫자·목록 타일에는 값이 있는 저장이 함께 담긴다. 그 저장은 제 모양의 타일에도 남는다.
+  // 초록 카드에는 값이 있는 저장이 함께 담긴다. 그 저장은 제 모양의 타일에도 남는다.
   const facts = new Set(factPages(saves).flatMap((page) => page.saveIds));
+  // 상품이 하나뿐이면 묶음 대신 글 카드로 둔다.
+  const alone = saves.filter((save) => save.kind === 'product').length < 2;
+  const typeOf = (save: Save) => (alone && widgetFor(save) === 'circle' ? 'article' : widgetFor(save));
   const chunks = ORDER.flatMap((type): Chunk[] => {
-    const members = saves.filter((save) => (type === 'shadowing' ? facts.has(save.id) : widgetFor(save) === type));
+    const members = saves.filter((save) => (type === 'shadowing' ? facts.has(save.id) : typeOf(save) === type));
     if (!members.length) return [];
     const chunk = { id: `${card.id}:${type}`, type, saveIds: members.map((save) => save.id) };
-    // 숫자·목록의 쪽은 화면의 모든 저장에서 만든 것이라, 타일에 함께 담아 둔다.
+    // 초록 카드의 쪽은 화면의 모든 저장에서 만든 것이라, 타일에 함께 담아 둔다.
     return [type === 'shadowing' ? { ...chunk, pages: factPages(saves) } : chunk];
   });
   return spread(chunks);
@@ -106,15 +112,42 @@ export function faceOf(saves: Save[], heroSaveId: string) {
   return saves.find((save) => save.id !== heroSaveId && save.image) ?? saves[0];
 }
 
-// 구성 설명: 묶인 저장을 유형별로 센다. 0개인 줄은 그리지 않는다.
+// 구성 설명의 이름(30:13의 Saved Types)
+const KIND_LABELS: Record<string, string> = {
+  message: 'Messages',
+  video: 'Videos',
+  place: 'Places',
+  screenshot: 'Screenshots',
+  memo: 'Notes',
+  photo: 'Photos',
+  post: 'Posts',
+  link: 'Web Article',
+  product: 'Products',
+  ticket: 'Tickets',
+  todo: 'Checklist',
+  voice: 'Voice Memos',
+};
+const ROWS = 5;
+
+// 묶인 저장을 종류별로 세어 많은 것부터 다섯 줄. 상세로 들어가는 Screenshots는 빠지지 않게 한다.
 export function summaryCounts(card: Spotlight) {
-  const saves = getSaves(card.saveIds);
-  const count = (test: (save: Save) => boolean) => saves.filter(test).length;
-  return [
-    { label: 'Quick Notes', count: count((s) => ['memo', 'message', 'voice', 'todo'].includes(s.kind)) },
-    { label: 'Action', count: count((s) => s.actions.some((action) => action.type !== 'source_view')) },
-    { label: 'Screenshots', count: count((s) => s.kind === 'screenshot') },
-    { label: 'Web Article', count: count((s) => s.kind === 'link' || s.kind === 'post') },
-    { label: 'Spotial Saved', count: count((s) => s.saveMethod === 'spot') },
-  ].filter((row) => row.count > 0);
+  const counts = new Map<string, number>();
+  getSaves(card.saveIds).forEach((save) => {
+    const label = KIND_LABELS[save.kind];
+    if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
+  });
+  const rows = [...counts].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
+  const shown = rows.slice(0, ROWS);
+  const shots = rows.find((row) => row.label === 'Screenshots');
+  if (shots && !shown.includes(shots)) shown[shown.length - 1] = shots;
+  return shown;
+}
+
+// 구성 설명 위의 노란 알약: 이 화면의 저장에 적힌 첫 행동
+export function firstAction(card: Spotlight) {
+  for (const save of getSaves(card.saveIds)) {
+    const action = save.actions.find((it) => it.type !== 'source_view');
+    if (action) return { label: action.label, saveId: save.id };
+  }
+  return null;
 }

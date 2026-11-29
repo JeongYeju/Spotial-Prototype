@@ -33,10 +33,10 @@ type Item = { words: string[]; label: string; types: WidgetType[] };
 const TARGETS: Item[] = [
   { words: ['지도', '맵', 'map'], label: 'map', types: ['map'] },
   { words: ['영상', '비디오', 'video'], label: 'videos', types: ['video'] },
-  { words: ['노트', '메모', '메시지', 'note', 'message'], label: 'notes', types: ['note'] },
+  { words: ['노트', '메모', '메시지', 'note', 'message'], label: 'notes', types: ['note', 'memo'] },
   { words: ['기사', '아티클', '블로그', 'article'], label: 'articles', types: ['article'] },
   { words: ['사진', '이미지', 'photo', 'image'], label: 'photos', types: ['image'] },
-  { words: ['살것', '살거', '사야', '쇼핑', '상품', '준비물', 'buy', 'shopping'], label: 'things to buy', types: ['shadowing', 'image'] },
+  { words: ['살것', '살거', '사야', '쇼핑', '상품', '준비물', 'buy', 'shopping'], label: 'things to buy', types: ['circle', 'shadowing'] },
 ];
 const MOVE = ['먼저', '앞으로', '앞에', '위로', '맨위', '올려', '만보여', '모아', 'first', 'ontop', 'totop'];
 const RESET = ['원래대로', '처음대로', '원상태', '되돌려', '다시원래', 'reset', 'originalorder', 'putitback'];

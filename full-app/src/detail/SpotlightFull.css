@@ -297,7 +297,8 @@ main[data-exiting] .sf-cell {
 /* 선(1.4)의 가운데가 130×40의 가장자리에 오도록 0.7씩 넓힌다. */
 .sf-shadowing .sf-chip {
   left: calc(17.3 * var(--u));
-  top: calc(139.19 * var(--u));
+  top: auto;
+  bottom: calc(19.4 * var(--u));
   height: calc(41.4 * var(--u));
   padding-left: calc(13.3 * var(--u));
   padding-right: calc(13.3 * var(--u));
@@ -348,7 +349,13 @@ main[data-exiting] .sf-cell {
 
 .sf-cell[data-type='shadowing'] .sf-dots {
   right: calc(17.6 * var(--u));
-  top: calc(156.89 * var(--u));
+  top: auto;
+  bottom: calc(38 * var(--u));
+}
+
+.sf-cell[data-type='circle'] .sf-dots {
+  top: auto;
+  bottom: calc(37 * var(--u));
 }
 
 .sf-cell[data-type='image'] .sf-dots {
@@ -497,11 +504,18 @@ main[data-exiting] .sf-cell {
   -webkit-line-clamp: 2;
 }
 
+.sf-video-copy .sf-meta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .sf-play {
   position: absolute;
   z-index: 1;
   left: calc(18 * var(--u));
-  top: calc(183 * var(--u));
+  bottom: calc(29 * var(--u)); /* 카드의 높이가 달라도 글 아래에 놓는다. */
   width: calc(40 * var(--u));
   height: calc(40 * var(--u));
 }
@@ -530,17 +544,6 @@ main[data-exiting] .sf-cell {
   gap: calc(6 * var(--u));
 }
 
-.sf-row-stacked {
-  height: auto;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
-
-.sf-row-stacked + .sf-row-stacked {
-  margin-top: calc(6 * var(--u));
-}
-
 .sf-row dt {
   min-width: 0; /* 긴 항목은 …으로 끝낸다 */
   overflow: hidden;
@@ -554,6 +557,7 @@ main[data-exiting] .sf-cell {
 }
 
 .sf-row dd {
+  text-transform: uppercase;
   max-width: 100%;
   overflow: hidden;
   color: var(--sf-accent-ink-soft);
@@ -564,51 +568,87 @@ main[data-exiting] .sf-cell {
   text-overflow: ellipsis;
 }
 
-.sf-row-stacked dd {
-  font-weight: 500;
-}
-
-.sf-row:not(.sf-row-stacked) dd {
+.sf-row dd {
   flex: none;
 }
 
-/* 체크리스트: 값 대신 동그라미. 끝낸 일은 채우고 표시한다. 긴 항목이 보이게 글을 조금 줄인다. */
-.sf-row[data-done] {
-  align-items: center;
+/* --- 점 목록 메모(30:13): 어두운 카드, 제목 18, 줄 14 --- */
+
+.sf-memo {
+  background: #0f1011;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
 }
 
-.sf-row[data-done] dt {
-  font-size: calc(16 * var(--u));
-  line-height: 1.25;
+.sf-memo-title {
+  position: absolute;
+  left: calc(22 * var(--u));
+  right: calc(36 * var(--u));
+  top: calc(36 * var(--u));
+  margin: 0;
+  overflow: hidden;
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.sf-row dd.sf-check {
+.sf-memo ul {
+  position: absolute;
+  left: calc(22 * var(--u));
+  right: calc(18 * var(--u));
+  top: calc(72 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-memo li {
   position: relative;
-  width: calc(13 * var(--u));
-  height: calc(13 * var(--u));
-  border: calc(1.5 * var(--u)) solid var(--sf-accent-ink);
+  padding-left: calc(9 * var(--u));
+  overflow: hidden;
+  font-size: calc(14 * var(--u));
+  line-height: calc(24 * var(--u));
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(255 255 255 / 78%);
+}
+
+.sf-memo li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+}
+
+/* --- 원 묶음(28:401): 지름 84의 원 셋이 43씩 겹치고, 오른쪽 맨 앞의 원에 흰 테 --- */
+
+.sf-orb {
+  position: absolute;
+  left: calc((15 + 43.5 * var(--n)) * var(--u));
+  top: calc(14 * var(--u));
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
+  overflow: hidden;
   border-radius: 50%;
 }
 
-.sf-row[data-done='true'] dd.sf-check {
-  background: var(--sf-accent-ink);
+.sf-orb:last-of-type {
+  box-shadow: 0 0 0 calc(2 * var(--u)) #fff;
 }
 
-.sf-row[data-done='true'] dd.sf-check::after {
-  content: '';
-  position: absolute;
-  left: 32%;
-  top: 14%;
-  width: 24%;
-  height: 50%;
-  border: solid var(--sf-accent);
-  border-width: 0 calc(1.5 * var(--u)) calc(1.5 * var(--u)) 0;
-  rotate: 45deg;
+.sf-circle .sf-chip {
+  top: auto;
+  bottom: calc(20 * var(--u));
+}
+
+/* 재생 단추가 없는 그림 카드는 글을 바닥 가까이에 둔다. */
+.sf-video:not([data-play]) .sf-video-copy {
+  bottom: calc(28 * var(--u));
 }
 
 /* 문장 카드(30:361): 인용 18, 출처 13. 아래의 칩 위에서 끝난다. */
-.sf-quote,
-.sf-fact {
+.sf-quote {
   position: absolute;
   left: calc(21 * var(--u));
   top: calc(28 * var(--u));
@@ -639,40 +679,6 @@ main[data-exiting] .sf-cell {
   -webkit-line-clamp: 2;
   color: var(--sf-accent-ink-soft);
   font-size: calc(13 * var(--u));
-  line-height: 1.25;
-}
-
-/* 값 하나: 이름, 크게 적은 값, 어디의 값인지 */
-.sf-fact-label {
-  color: var(--sf-accent-ink);
-  font-size: calc(18 * var(--u));
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-}
-
-.sf-fact-label span {
-  color: var(--sf-accent-ink-soft);
-  font-weight: 500;
-}
-
-.sf-fact-value {
-  margin: calc(14 * var(--u)) 0 calc(10 * var(--u)) !important;
-  color: var(--sf-accent-ink);
-  font-size: calc(34 * var(--u));
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.sf-fact-place {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--sf-accent-ink-soft);
-  font-size: calc(13 * var(--u));
-  font-weight: 500;
   line-height: 1.25;
 }
 
@@ -717,6 +723,12 @@ main[data-exiting] .sf-cell {
   flex-direction: column;
   gap: calc(5 * var(--u));
   list-style: none;
+}
+
+.sf-summary li.sf-action {
+  justify-content: center;
+  background: #f6ff5f;
+  color: #000;
 }
 
 .sf-summary li {

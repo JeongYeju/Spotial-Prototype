@@ -1,10 +1,11 @@
 import { type ComponentType, type CSSProperties } from 'react';
-import { summaryCounts } from './compose';
-import { GRID_LEFT, GRID_TOP, placeTiles, summarySize, TILE_SIZE } from './layout';
-import type { Chunk, Size, Spotlight, WidgetProps, WidgetType } from './types';
+import { GRID_LEFT, GRID_TOP, gridItems } from './layout';
+import type { Chunk, Spotlight, WidgetProps, WidgetType } from './types';
 import { ArticleWidget } from './widgets/ArticleWidget';
+import { CircleWidget } from './widgets/CircleWidget';
 import { ImageWidget } from './widgets/ImageWidget';
 import { MapWidget } from './widgets/MapWidget';
+import { MemoWidget } from './widgets/MemoWidget';
 import { NoteWidget } from './widgets/NoteWidget';
 import { ShadowingWidget } from './widgets/ShadowingWidget';
 import { Tile } from './Tile';
@@ -18,26 +19,15 @@ const WIDGETS: Record<WidgetType, ComponentType<WidgetProps>> = {
   video: VideoWidget,
   shadowing: ShadowingWidget,
   image: ImageWidget,
+  memo: MemoWidget,
+  circle: CircleWidget,
 };
+
+export { gridItems };
 
 const STAGGER_MS = 80;
 
 export const unit = (value: number) => `calc(${value} * var(--u))`;
-
-export function gridItems(card: Spotlight, chunks: Chunk[]) {
-  const counts = summaryCounts(card);
-  const tile = (chunk: Chunk) => ({ size: TILE_SIZE[chunk.type], chunk, summary: false });
-  // 구성 설명은 이미지보다 먼저 놓아, 첫 화면이 Figma(1:2502)의 배치가 되게 한다.
-  // 대화로 맨 위에 올린 타일(lead)은 그보다 앞선다.
-  const rest = chunks.filter((chunk) => !chunk.lead);
-  const items: { size: Size; chunk: Chunk | null; summary: boolean }[] = [
-    ...chunks.filter((chunk) => chunk.lead).map(tile),
-    ...rest.filter((chunk) => chunk.type !== 'image').map(tile),
-    ...(counts.length ? [{ size: summarySize(counts.length), chunk: null, summary: true }] : []),
-    ...rest.filter((chunk) => chunk.type === 'image').map(tile),
-  ];
-  return { counts, ...placeTiles(items) };
-}
 
 type Props = {
   card: Spotlight;
@@ -48,7 +38,9 @@ type Props = {
 };
 
 export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
-  const { counts, placed } = gridItems(card, chunks);
+  const { counts, action, placed } = gridItems(card, chunks);
+  const open = (saveId: string) =>
+    onSelect?.({ id: `${card.id}:action`, type: 'article', saveIds: [saveId], faceId: saveId });
   // 위에서 아래 순서로 차례로 나타난다.
   const order = [...placed].sort((a, b) => a.y - b.y || a.column - b.column);
 
@@ -72,7 +64,12 @@ export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
           style={position}
           data-dim={chunks.some((it) => it.dim) || undefined}
         >
-          <SummaryPills rows={counts} onScreenshots={onScreenshots} />
+          <SummaryPills
+            rows={counts}
+            action={action}
+            onAction={onSelect && open}
+            onScreenshots={onScreenshots}
+          />
         </div>
       );
     }

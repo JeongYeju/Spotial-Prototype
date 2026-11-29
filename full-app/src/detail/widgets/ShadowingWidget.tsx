@@ -1,12 +1,10 @@
 import type { WidgetProps } from '../types';
 import { Chip } from './parts';
 
-// 저장에 적힌 문장과 숫자(Figma 11:1482, "Data with Widget Modules" 30:13). 쪽의 내용에 따라 모양이 달라진다.
-export function ShadowingWidget({ save, page }: WidgetProps) {
-  // 자동으로 담긴 것과 직접 담은 것은 Spotial Saved, 가져온 것은 원래 앱을 적는다.
-  const saved = save.saveMethod === 'import' ? save.sourceApp : 'Spotial Saved';
+// 초록 카드(Figma 11:1482, "Data with Widget Modules" 30:13): 옮겨 적은 문장이나 값의 목록.
+export function ShadowingWidget({ page }: WidgetProps) {
   return (
-    <div className="sf-widget sf-shadowing" data-page={page?.kind}>
+    <div className="sf-widget sf-shadowing">
       {page?.kind === 'quote' && (
         <div className="sf-quote">
           <p className="sf-quote-text">{page.text}</p>
@@ -16,28 +14,15 @@ export function ShadowingWidget({ save, page }: WidgetProps) {
       {page?.kind === 'rows' && (
         <dl>
           {page.rows.map((row, i) => (
-            <div key={i} className={row.stacked ? 'sf-row sf-row-stacked' : 'sf-row'} data-done={row.done}>
+            <div key={i} className="sf-row">
               <dt>{row.label}</dt>
-              {row.done === undefined ? (
-                // 장소 이름은 글자, 시각·가격은 숫자 글꼴
-                <dd className={row.stacked ? '' : 'sf-num'}>{row.value}</dd>
-              ) : (
-                <dd className="sf-check" aria-label={row.value} />
-              )}
+              {/* 시각·가격·상태는 숫자 글꼴 */}
+              <dd className="sf-num">{row.value}</dd>
             </div>
           ))}
         </dl>
       )}
-      {page?.kind === 'fact' && (
-        <div className="sf-fact">
-          <p className="sf-fact-label">
-            {page.label} {page.lead && <span>{page.lead.toLowerCase()}</span>}
-          </p>
-          <p className="sf-fact-value sf-num">{page.value}</p>
-          <p className="sf-fact-place">{page.place}</p>
-        </div>
-      )}
-      <Chip label={saved} tone="outline" />
+      <Chip label="Spotial Saved" tone="outline" />
     </div>
   );
 }

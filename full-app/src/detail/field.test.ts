@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import data from '../data/olivia.json';
-import { composeChunks, summaryCounts } from './compose';
+import { composeChunks } from './compose';
 import { CANVAS, fieldColor } from './field';
-import { GRID_LEFT, GRID_TOP, placeTiles, summarySize, TILE_SIZE } from './layout';
+import { GRID_LEFT, GRID_TOP, gridItems } from './layout';
 
 type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
@@ -11,10 +11,7 @@ const lime = rgb('#baff71');
 describe('위젯이 나눠 쓰는 그라디언트', () => {
   it('모든 Spotlight의 타일을 빈틈없이 덮는다', () => {
     data.spotlights.forEach((card) => {
-      const tiles = composeChunks(card).map((chunk) => ({ size: TILE_SIZE[chunk.type], summary: false }));
-      const counts = summaryCounts(card);
-      const summary = counts.length ? [{ size: summarySize(counts.length), summary: true }] : [];
-      placeTiles([...tiles, ...summary])
+      gridItems(card, composeChunks(card))
         .placed.filter((item) => !item.summary)
         .forEach((item) => {
           expect(item.x - GRID_LEFT + item.size.w).toBeLessThanOrEqual(CANVAS.w);

@@ -4,7 +4,7 @@ import type { Page } from './genUi';
 export type Save = (typeof data.saves)[number];
 export type Spotlight = (typeof data.spotlights)[number];
 
-export type WidgetType = 'note' | 'map' | 'article' | 'video' | 'shadowing' | 'image';
+export type WidgetType = 'note' | 'map' | 'article' | 'video' | 'shadowing' | 'image' | 'memo' | 'circle';
 export type Chunk = {
   id: string;
   type: WidgetType;
