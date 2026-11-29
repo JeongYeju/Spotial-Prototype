@@ -206,9 +206,11 @@ export function DetailRoute() {
 
   useEffect(() => {
     if (window.parent === window) return;
-    // 상위 .phone의 #000 배경을 그대로 공유해 검은 박스 덮기 현상을 원천 제거
+    // 상위 .phone의 #000 배경을 그대로 공유해 검은 박스 덮기 현상을 원천 제거 (color-scheme: dark 일치로 흰 캔버스 방지)
     const prevHtmlBg = document.documentElement.style.background;
     const prevBodyBg = document.body.style.background;
+    const prevColorScheme = document.documentElement.style.colorScheme;
+    document.documentElement.style.colorScheme = 'dark';
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
     window.parent.postMessage({ type: 'spotial-full-booted' }, '*');
@@ -251,6 +253,7 @@ export function DetailRoute() {
       window.removeEventListener('message', onMessage);
       document.documentElement.style.background = prevHtmlBg;
       document.body.style.background = prevBodyBg;
+      document.documentElement.style.colorScheme = prevColorScheme;
     };
   }, []);
 

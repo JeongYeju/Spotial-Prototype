@@ -4,60 +4,21 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-b
 body{display:grid;place-items:center}
 .phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px)}
 .edge,.edge-wrap,.floor{position:absolute;pointer-events:none}
-/* 좌상단 엣지 글로우: 맥락칩 하단에 봉우리 정렬, z-index 3 (맥락칩 z-index 5 아래, 카드 z-index 2 위), GPU 전용 무렉 호흡 글로우 */
+/* 좌상단 정적 엣지 그래픽: Figma 원형(stroke3_11_794) 기준, 봉우리 끝(y=167.72)이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬, z-index 3(맥락칩 5 아래, 카드 2 위) */
 .edge-wrap{
-  left:0;
-  top:calc(var(--safe-top) + 18px * var(--art-scale) + 96px * var(--art-scale) - 140px);
-  width:118px;
-  height:280px;
+  left:calc(-28 * var(--u));
+  top:calc(var(--safe-top) - 100.07 * var(--u));
+  width:calc(96 * var(--u));
+  height:calc(396 * var(--u));
   z-index:3;
   overflow:visible;
+  mix-blend-mode:screen;
 }
-.edge-core-svg{
-  position:absolute;
-  left:0;
-  top:0;
-  width:80px;
-  height:280px;
+.edge-svg{
   display:block;
-  filter:blur(1.2px);
-}
-.edge-aura-mid{
-  position:absolute;
-  left:-18px;
-  top:42px;
-  width:92px;
-  height:196px;
-  background:radial-gradient(64% 48% at 24% 50%, rgba(194,251,255,.52) 0%, rgba(206,255,91,.36) 44%, rgba(206,255,91,0) 76%);
-  mix-blend-mode:screen;
-  transform-origin:0% 50%;
-  will-change:transform,opacity;
-  animation:edge-glow-mid 5.4s linear infinite;
-}
-.edge-aura-peak{
-  position:absolute;
-  left:-26px;
-  top:14px;
-  width:138px;
-  height:252px;
-  background:radial-gradient(68% 46% at 22% 50%, rgba(206,255,91,.58) 0%, rgba(194,251,255,.30) 42%, rgba(206,255,91,0) 74%);
-  mix-blend-mode:screen;
-  transform-origin:0% 50%;
-  will-change:transform,opacity;
-  animation:edge-glow-peak 5.4s linear infinite;
-}
-/* ease-in(빛 확산) → ease-out(빛 수렴) → rest(정지 휴식) */
-@keyframes edge-glow-peak{
-  0%{opacity:.52;transform:translate3d(0,0,0) scale(.86,.94);animation-timing-function:cubic-bezier(.42,0,1,1)}
-  27%{opacity:1;transform:translate3d(8px,0,0) scale(1.18,1.08);animation-timing-function:cubic-bezier(0,0,.58,1)}
-  56%{opacity:.52;transform:translate3d(0,0,0) scale(.86,.94)}
-  100%{opacity:.52;transform:translate3d(0,0,0) scale(.86,.94)}
-}
-@keyframes edge-glow-mid{
-  0%{opacity:.72;transform:translate3d(0,0,0) scale(.94,.97);animation-timing-function:cubic-bezier(.42,0,1,1)}
-  27%{opacity:1;transform:translate3d(4px,0,0) scale(1.08,1.04);animation-timing-function:cubic-bezier(0,0,.58,1)}
-  56%{opacity:.72;transform:translate3d(0,0,0) scale(.94,.97)}
-  100%{opacity:.72;transform:translate3d(0,0,0) scale(.94,.97)}
+  width:100%;
+  height:100%;
+  overflow:visible;
 }
 .phone spotial-context{position:absolute;left:22px;top:18px;z-index:5;pointer-events:auto;transform-origin:top left;transform:scale(.9136)}
 .phone > spotial-context{width:393px;left:calc(var(--art-left) + 24px * var(--art-scale));top:calc(var(--safe-top) + 18px * var(--art-scale));transform:scale(var(--art-scale))}
@@ -121,7 +82,7 @@ body{display:grid;place-items:center}
 #full-overlay.is-open{
   opacity:1;
 }
-.stage-overlay iframe{display:block;width:100%;height:100%;border:0;background:transparent;overflow:hidden}
+.stage-overlay iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;background:transparent;overflow:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
 .boot-curtain.is-ready{opacity:0}
 @media(max-width:540px),(pointer:coarse){

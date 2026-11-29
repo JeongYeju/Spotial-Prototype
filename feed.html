@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-title" content="Spotial">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
   <title>Spotial Feed</title>
   <link rel="stylesheet" href="context-asset/context.css">
   <link rel="stylesheet" href="card-asset/card.css">
@@ -20,25 +21,31 @@
 <body>
   <main class="phone" aria-label="Spotial Feed">
     <div class="edge-wrap" aria-hidden="true">
-      <div class="edge-aura-peak"></div>
-      <div class="edge-aura-mid"></div>
-      <svg class="edge-core-svg" preserveAspectRatio="none" viewBox="0 0 80 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg class="edge-svg" viewBox="-28 -28 96 396" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g filter="url(#edge-blur-f)">
+          <path d="M31.3262 167.722C31.3262 159.254 31.3262 150.044 20.3792 131.084C9.7135 112.61 2.22241 89.4428 2.22241 61.7948C2.22241 15.5384 25.0884 1.99991 25.0884 1.99991L-0.000179928 1.99991L-0.000181198 336.513C-0.000181198 336.513 -0.00424144 324.931 0.563943 303.231C1.45019 247.949 9.55777 223.102 20.3792 204.359C31.3262 185.398 31.3263 176.19 31.3262 167.722Z" fill="url(#edge-grad-base)"/>
+          <path d="M31.3262 167.722C31.3262 159.254 31.3262 150.044 20.3792 131.084C9.7135 112.61 2.22241 89.4428 2.22241 61.7948C2.22241 15.5384 25.0884 1.99991 25.0884 1.99991L-0.000179928 1.99991L-0.000181198 336.513C-0.000181198 336.513 -0.00424144 324.931 0.563943 303.231C1.45019 247.949 9.55777 223.102 20.3792 204.359C31.3262 185.398 31.3263 176.19 31.3262 167.722Z" fill="url(#edge-grad-bot)"/>
+          <path d="M31.3262 167.722C31.3262 159.254 31.3262 150.044 20.3792 131.084C9.7135 112.61 2.22241 89.4428 2.22241 61.7948C2.22241 15.5384 25.0884 1.99991 25.0884 1.99991L-0.000179928 1.99991L-0.000181198 336.513C-0.000181198 336.513 -0.00424144 324.931 0.563943 303.231C1.45019 247.949 9.55777 223.102 20.3792 204.359C31.3262 185.398 31.3263 176.19 31.3262 167.722Z" fill="url(#edge-grad-top)"/>
+        </g>
         <defs>
-          <linearGradient id="edge-core-grad" x1="0" y1="140" x2="36" y2="140" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stop-color="#C2FBFF" stop-opacity="0.96"/>
-            <stop offset="0.48" stop-color="#CEFF5B" stop-opacity="0.88"/>
-            <stop offset="1" stop-color="#CEFF5B" stop-opacity="0"/>
+          <filter id="edge-blur-f" x="-28" y="-28" width="96" height="396" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+            <feGaussianBlur stdDeviation="11.2821" result="effect1_foregroundBlur"/>
+          </filter>
+          <linearGradient id="edge-grad-base" x1="24.7861" y1="165.644" x2="-3.21485" y2="163.462" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#CEFF5B"/>
+            <stop offset="1" stop-color="#C2FBFF"/>
           </linearGradient>
-          <linearGradient id="edge-vfade" x1="0" y1="0" x2="0" y2="280" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-            <stop offset="0.2" stop-color="#fff" stop-opacity="0.55"/>
-            <stop offset="0.5" stop-color="#fff" stop-opacity="1"/>
-            <stop offset="0.8" stop-color="#fff" stop-opacity="0.55"/>
-            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          <linearGradient id="edge-grad-bot" x1="15.0819" y1="321.282" x2="15.0819" y2="205.641" gradientUnits="userSpaceOnUse">
+            <stop/>
+            <stop offset="1" stop-opacity="0"/>
           </linearGradient>
-          <mask id="edge-vfade-mask"><rect x="0" y="0" width="80" height="280" fill="url(#edge-vfade)"/></mask>
+          <linearGradient id="edge-grad-top" x1="40.051" y1="1.9999" x2="-0.000261344" y2="124.974" gradientUnits="userSpaceOnUse">
+            <stop/>
+            <stop offset="1" stop-opacity="0"/>
+          </linearGradient>
         </defs>
-        <path mask="url(#edge-vfade-mask)" fill="url(#edge-core-grad)" d="M0 10C0 10 2 52 10 86C16 112 29 128 29 140C29 152 16 168 10 194C2 228 0 270 0 270Z"/>
       </svg>
     </div>
     <spotial-context no-toggle></spotial-context>
