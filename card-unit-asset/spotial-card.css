@@ -640,3 +640,30 @@ spotial-card .sc-footer-btn.spinning svg {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* 중앙 비활성(이탈) 카드는 내부 레이어·블러·애니메이션을 전부 비활성화해 GPU/CPU 부하 0으로 유지 */
+spotial-card[data-dormant="true"] .sc-bg-panel-blur,
+spotial-card[data-dormant="true"] .sc-bg-panel-solid,
+spotial-card[data-dormant="true"] .sc-headline-wrap,
+spotial-card[data-dormant="true"] .sc-chips-row,
+spotial-card[data-dormant="true"] .sc-media-item,
+spotial-card[data-dormant="true"] .sc-media-plus,
+spotial-card[data-dormant="true"] .sc-feed-summary,
+spotial-card[data-dormant="true"] .sc-summary-widgets,
+spotial-card[data-dormant="true"] .sc-footer-bar {
+  display: none !important;
+}
+
+spotial-card[data-dormant="true"] *,
+spotial-card[data-dormant="true"] *::before,
+spotial-card[data-dormant="true"] *::after {
+  animation: none !important;
+}
+
+/* 스켈레톤 생성이 끝난 활성 카드도 무한 쉬머 애니메이션을 즉시 중단해 GPU 낭비 차단 */
+spotial-card[data-gen-done="true"] .sc-chip::after,
+spotial-card[data-gen-done="true"] .sc-media-item::after,
+spotial-card[data-gen-done="true"] .sc-widget::after {
+  animation: none !important;
+  opacity: 0 !important;
+}

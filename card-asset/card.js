@@ -703,8 +703,15 @@
         liveCard.className = "scf-live-card";
         liveCard.style.setProperty("--card-theme", card.theme);
         const unit = this.createCardUnit?.(card, index);
-        if (unit) liveCard.append(unit);
-        else liveCard.innerHTML = this.renderLiveCardMarkup(card);
+        if (unit) {
+          // 초기 진입 시 중앙(0번) 카드만 활성화, 나머지 대기 카드는 전부 비활성(dormant)으로 시작해 부하 차단
+          if (index !== 0 && typeof unit.setDormant === "function") {
+            unit.setDormant(true);
+          }
+          liveCard.append(unit);
+        } else {
+          liveCard.innerHTML = this.renderLiveCardMarkup(card);
+        }
         content.append(liveCard);
 
         // 3d.html overlay stack + seamless monochrome wait slat (헤더 숨김 + 심리스 원근 블러)
@@ -1799,9 +1806,20 @@
 
         if (opacity <= 0.005) {
           wrap.style.visibility = "hidden";
+          if (node.unit && typeof node.unit.setDormant === "function") node.unit.setDormant(true);
           continue;
         }
         wrap.style.visibility = "visible";
+
+        // 중앙(활성) 카드 라이프사이클: 중앙 도착 시 스켈레톤과 함께 활성화, 이탈 시 즉시 비활성화(GPU/CPU 부하 0)
+        if (node.unit && typeof node.unit.setDormant === "function") {
+          const absD = Math.abs(d);
+          if (absD >= 0.45) {
+            if (!node.unit.dormant) node.unit.setDormant(true);
+          } else if (absD < 0.24 && Math.abs(this.scrollVel) < 2.6) {
+            if (node.unit.dormant) node.unit.setDormant(false, { replayOnWake: true });
+          }
+        }
 
         // 2. 카드 본체 3D 회전 (쫀득한 스크롤 속도 연동 탄성 틸트 포함) & Zero-Overlap Clip-Path
         const velLean = isActiveCard && exp < 0.05 ? clamp(this.scrollVel * 2.2, -7, 7) : 0;

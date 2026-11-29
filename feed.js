@@ -212,13 +212,18 @@
   const vibeOverlay = document.getElementById("vibe-overlay");
   const vibeFrame = document.getElementById("vibe-frame");
 
-  const RECEDE_PARTS = [
+  // Full 전환 시에는 하단 타이핑·음성인식(.ask)을 블러·모션에서 완전히 제외
+  const RECEDE_PARTS_FULL = [
     ".phone > h1",
     ".phone > .edge",
     ".phone > spotial-context",
     ".phone .scf-card-wrap",
     ".phone .scf-handle-layer",
-    ".phone > .floor",
+    ".phone > .floor"
+  ].join(", ");
+
+  const RECEDE_PARTS_VIBE = [
+    RECEDE_PARTS_FULL,
     ".phone .ask input",
     ".phone .ask button"
   ].join(", ");
@@ -230,10 +235,11 @@
 
   let recedingAnims = [];
 
-  function playFeedDepthTransition(away) {
+  function playFeedDepthTransition(away, kind = "vibe") {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+    const selector = kind === "full" ? RECEDE_PARTS_FULL : RECEDE_PARTS_VIBE;
     const sRect = screen.getBoundingClientRect();
-    const parts = Array.from(document.querySelectorAll(RECEDE_PARTS)).filter(el => {
+    const parts = Array.from(document.querySelectorAll(selector)).filter(el => {
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.bottom > sRect.top && r.top < sRect.bottom;
     });
@@ -249,18 +255,19 @@
         anim.cancel();
       }
       recedingAnims = [];
+      const isFull = kind === "full";
       return parts.map(el => {
         const baseFilter = getComputedStyle(el).filter;
         const from = seen.get(el) || {
           opacity: "0",
-          filter: `${baseFilter === "none" ? "" : baseFilter + " "}blur(16px) brightness(0.2)`,
-          scale: "0.84"
+          filter: `${baseFilter === "none" ? "" : baseFilter + " "}blur(${isFull ? 8 : 16}px) brightness(${isFull ? 0.55 : 0.2})`,
+          scale: isFull ? "0.94" : "0.84"
         };
         return el.animate(
           [from, { opacity: "1", filter: baseFilter, scale: "1", translate: "0px 0px" }],
           {
-            delay: 90 + Math.random() * 260,
-            duration: 460 + Math.random() * 220,
+            delay: isFull ? Math.random() * 45 : 90 + Math.random() * 260,
+            duration: isFull ? 220 + Math.random() * 60 : 460 + Math.random() * 220,
             easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
             fill: "backwards"
           }
@@ -268,28 +275,30 @@
       });
     }
 
-    const totalMs = 1500;
+    const isFull = kind === "full";
+    const totalMs = isFull ? 260 : 1500;
     const anims = parts.map(el => {
       const box = el.getBoundingClientRect();
       const baseFilter = getComputedStyle(el).filter;
       const filterPrefix = baseFilter === "none" ? "" : `${baseFilter} `;
-      const delay = Math.random() * (totalMs * 0.24);
-      const duration = totalMs * (0.64 + Math.random() * 0.14);
-      const targetScale = 0.78 + Math.random() * 0.12;
+      const delay = isFull ? Math.random() * 35 : Math.random() * (totalMs * 0.24);
+      const duration = isFull ? 210 + Math.random() * 45 : totalMs * (0.64 + Math.random() * 0.14);
+      const targetScale = isFull ? 0.92 + Math.random() * 0.04 : 0.78 + Math.random() * 0.12;
+      const maxBlur = isFull ? 8.5 : 16.5;
       const pose = (depth, opacity, blurFrac, brightness) => {
         const size = 1 - (1 - targetScale) * depth;
         const cx = (box.left + box.width / 2) - (sRect.left + sRect.width / 2);
         const cy = (box.top + box.height / 2) - (sRect.top + sRect.height / 2);
         return {
           opacity,
-          filter: `${filterPrefix}blur(${(16.5 * blurFrac).toFixed(1)}px) brightness(${brightness})`,
+          filter: `${filterPrefix}blur(${(maxBlur * blurFrac).toFixed(1)}px) brightness(${brightness})`,
           scale: String(size),
           translate: `${(-cx * (1 - size)).toFixed(1)}px ${(-cy * (1 - size)).toFixed(1)}px`
         };
       };
       const frames = [
         ...RECEDE_PATH.map(step => ({ ...pose(step.depth, step.opacity, step.blur, step.brightness), offset: step.offset })),
-        pose(1, 0, 1, 0.2)
+        pose(1, 0, 1, isFull ? 0.45 : 0.2)
       ];
       return el.animate(frames, {
         delay,
@@ -315,6 +324,49 @@
   };
 
   let activeOverlay = null;
+  let fullFrameWarm = false;
+  let fullPreloadStarted = false;
+  let pendingFullSpotId = null;
+
+  function preloadFullFrame() {
+    if (fullPreloadStarted) return;
+    fullPreloadStarted = true;
+    fullFrame.src = "full-app/dist/index.html#/full?id=sp_jordan";
+  }
+
+  function revealFullOverlay() {
+    if (activeOverlay !== "full") return;
+    requestAnimationFrame(() => {
+      if (activeOverlay === "full") fullOverlay.classList.add("is-open");
+    });
+  }
+
+  function openFullOverlay(spotId) {
+    if (activeOverlay) return;
+    activeOverlay = "full";
+    if (typeof flow.setPaused === "function") flow.setPaused(true);
+
+    // 1. 뒤쪽 Feed 에셋만 빠르게 물러남 (하단 타이핑·음성인식은 블러/모션 제외!)
+    playFeedDepthTransition(true, "full");
+    fullOverlay.hidden = false;
+
+    if (fullFrameWarm && fullFrame.contentWindow) {
+      pendingFullSpotId = null;
+      fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId }, "*");
+      revealFullOverlay();
+      return;
+    }
+
+    // 아직 프리로드 완료 전이라면 즉시 해당 카드로 로드 후 바로 노출
+    pendingFullSpotId = spotId;
+    if (!fullPreloadStarted) {
+      fullPreloadStarted = true;
+      fullFrame.onload = () => {
+        if (activeOverlay === "full") revealFullOverlay();
+      };
+      fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`;
+    }
+  }
 
   function openOverlay(kind, src) {
     if (activeOverlay) return;
@@ -322,13 +374,10 @@
     if (typeof flow.setPaused === "function") flow.setPaused(true);
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
-    const minLeadMs = kind === "vibe" ? 140 : 180;
+    const minLeadMs = kind === "vibe" ? 140 : 0;
     const openedAt = performance.now();
 
-    // 1. 뒤쪽 Feed 에셋들이 하나둘씩 무작위로 흐려지며 뒤로 물러남
-    playFeedDepthTransition(true);
-
-    // 2. iframe 로드가 완료된 뒤에만 부드럽게 노출해 초기 깨짐(FOUC) 방지
+    playFeedDepthTransition(true, kind);
     overlay.hidden = false;
     frame.onload = () => {
       if (activeOverlay !== kind) return;
@@ -348,25 +397,41 @@
     if (activeOverlay !== kind) return;
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
+    const closeMs = kind === "full" ? 210 : 460;
     overlay.classList.remove("is-open");
-    playFeedDepthTransition(false);
+    playFeedDepthTransition(false, kind);
     window.setTimeout(() => {
       overlay.hidden = true;
-      frame.src = "about:blank";
+      if (kind === "full" && fullFrameWarm && frame.contentWindow) {
+        // Warm Keep-Alive 유지: 다음 Full 진입을 즉시(1프레임)로 만들기 위해 iframe을 파괴하지 않음
+        frame.contentWindow.postMessage({ type: "spotial-hide-full" }, "*");
+      } else {
+        frame.src = "about:blank";
+      }
       activeOverlay = null;
       if (typeof flow.setPaused === "function") flow.setPaused(false);
-    }, 460);
+    }, closeMs);
   }
 
   flow.addEventListener("enter-full", e => {
     const spotId = cardToSpotlightId(e.detail?.card);
-    openOverlay("full", `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`);
+    openFullOverlay(spotId);
   });
 
   window.addEventListener("message", e => {
     const msg = e.data;
     if (!msg || typeof msg !== "object") return;
-    if (msg.type === "spotial-exit-full") {
+    if (msg.type === "spotial-full-booted") {
+      fullFrameWarm = true;
+      if (activeOverlay === "full" && pendingFullSpotId && fullFrame.contentWindow) {
+        const id = pendingFullSpotId;
+        pendingFullSpotId = null;
+        fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id }, "*");
+        revealFullOverlay();
+      }
+    } else if (msg.type === "spotial-full-ready") {
+      revealFullOverlay();
+    } else if (msg.type === "spotial-exit-full") {
       closeOverlay("full");
       flow.setExpanded(true, true);
     } else if (msg.type === "spotial-vibe-close") {
@@ -401,17 +466,22 @@
     openOverlay("vibe", "full-app/dist/index.html#/vibe");
   });
 
-  // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복
+  // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복 + Full 백그라운드 프리로드
   const bootCurtain = document.getElementById("boot-curtain");
   if (bootCurtain) {
     Promise.allSettled([document.fonts.ready]).then(() => {
       window.setTimeout(() => {
         requestAnimationFrame(() => {
           bootCurtain.classList.add("is-ready");
-          window.setTimeout(() => bootCurtain.remove(), 380);
+          window.setTimeout(() => {
+            bootCurtain.remove();
+            preloadFullFrame();
+          }, 380);
         });
       }, 240);
     });
+  } else {
+    window.setTimeout(preloadFullFrame, 450);
   }
 
   // Shift+Esc 또는 Esc 2회 연속 입력으로 에셋 스튜디오(studio.html) 진입
