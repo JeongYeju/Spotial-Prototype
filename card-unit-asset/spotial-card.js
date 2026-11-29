@@ -13,6 +13,35 @@
   const CARD_W = 384;
   const CARD_H_FEED = 406;
   const CARD_H_SUMMARY = 610;
+  const CARD_R = 56;
+  const CARD_SMOOTHING = 0.6; // iPhone / Figma 60% corner smoothing
+
+  // Figma / iOS 60% 연속 곡률 스쿼클 경로 생성 (full-app/src/detail/squircle.ts와 동일)
+  function squirclePath(w, h, radius = CARD_R, smoothing = CARD_SMOOTHING) {
+    const budget = Math.min(w, h) / 2;
+    const rad = deg => (deg * Math.PI) / 180;
+    const r = Math.min(radius, budget);
+    const s = Math.min(smoothing, budget / r - 1);
+    const p = (1 + s) * r;
+    const arcAngle = 90 * (1 - s);
+    const arc = Math.sin(rad(arcAngle / 2)) * r * Math.SQRT2;
+    const toArc = r * Math.tan(rad((90 - arcAngle) / 4));
+    const c = toArc * Math.cos(rad(45 * s));
+    const d = c * Math.tan(rad(45 * s));
+    const b = (p - arc - c - d) / 3;
+    const a = 2 * b;
+    const n = (...vals) => vals.map(v => Math.round(v * 100) / 100).join(" ");
+    return [
+      `M${n(w - p, 0)}`,
+      `c${n(a, 0, a + b, 0, a + b + c, d)}a${n(r, r, 0, 0, 1, arc, arc)}c${n(d, c, d, b + c, d, a + b + c)}`,
+      `L${n(w, h - p)}`,
+      `c${n(0, a, 0, a + b, -d, a + b + c)}a${n(r, r, 0, 0, 1, -arc, arc)}c${n(-c, d, -(b + c), d, -(a + b + c), d)}`,
+      `L${n(p, h)}`,
+      `c${n(-a, 0, -(a + b), 0, -(a + b + c), -d)}a${n(r, r, 0, 0, 1, -arc, -arc)}c${n(-d, -c, -d, -(b + c), -d, -(a + b + c))}`,
+      `L${n(0, p)}`,
+      `c${n(0, -a, 0, -(a + b), d, -(a + b + c))}a${n(r, r, 0, 0, 1, arc, -arc)}c${n(c, -d, b + c, -d, a + b + c, -d)}Z`
+    ].join("");
+  }
 
   const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -815,9 +844,16 @@
       const pal = this.activePalette;
       const themeRgb = hexToRgb(pal.hex);
 
-      // 1. Always-visible Color Background & Smart Animate Height
+      // 1. Always-visible Color Background & Smart Animate Height + iOS 60% Squircle (R56)
       const H = Math.max(360, lerp(CARD_H_FEED, CARD_H_SUMMARY, e));
       this.shellEl.style.height = H.toFixed(2) + "px";
+      const hKey = Math.round(H * 2);
+      if (this._lastSquircleH !== hKey) {
+        this._lastSquircleH = hKey;
+        const clip = `path('${squirclePath(CARD_W, H, CARD_R, CARD_SMOOTHING)}')`;
+        this.shellEl.style.clipPath = clip;
+        this.shellEl.style.webkitClipPath = clip;
+      }
       this.style.height = Math.round(H * (this.viewportScale || 1)) + "px";
 
       const focalY = lerp(331, 497, e);
@@ -1060,10 +1096,9 @@
           const delay = widgetDelays[idx] ?? idx * 0.07;
           const localT = smoothstep(delay, Math.min(0.98, delay + 0.58), ec);
           const overshoot = Math.max(0, e - 1) * (1 - idx * 0.12);
-          const ty = lerp(18, 0, localT) - overshoot * 8;
-          const sc = lerp(0.82, 1, localT) + overshoot * 0.03;
-          const blurPx = (1 - localT) * 14;
-          const bright = lerp(0.32, 1, localT);
+          const ty = lerp(14, 0, localT) - overshoot * 6;
+          const sc = lerp(0.92, 1, localT) + overshoot * 0.02;
+          const blurPx = (1 - localT) * 6;
 
           const wStart = pillHoldFrac + 0.06 + idx * 0.05;
           const wp = g >= 0.996 ? 1 : clamp((g - wStart) / 0.34);
@@ -1071,7 +1106,7 @@
 
           wEl.style.opacity = localT.toFixed(3);
           wEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
-          wEl.style.filter = blurPx > 0.12 ? `blur(${blurPx.toFixed(1)}px) brightness(${bright.toFixed(2)})` : "";
+          wEl.style.filter = blurPx > 0.12 ? `blur(${blurPx.toFixed(1)}px)` : "";
           wEl.style.setProperty("--skeleton", wSkel.toFixed(3));
         });
       }

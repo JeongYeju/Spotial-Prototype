@@ -17,7 +17,7 @@
   const CARD_W = 384;
   const CARD_H_FEED = 406;
   const CARD_H_SUMMARY = 610;
-  const CARD_R = 54;
+  const CARD_R = 56;
   const PAD_X = 28;
   const ACTIVE_TOP = 32;
   const SVG_NS = "http://www.w3.org/2000/svg";
