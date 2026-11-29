@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>진입 · 스플래시 · Spotial Asset Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="entry-asset/spotial-entry.css">
+  <script defer src="entry-asset/spotial-entry.js"></script>
+  <script defer src="entry-studio.js"></script>
+  <style>
+    .entry-stage{padding:24px 16px 18px;gap:14px;min-height:auto}
+    .entry-artboard{
+      width:min(380px,100%);
+      padding:0;
+      border-radius:54px;
+      background:#000;
+      box-shadow:0 0 0 1px #ffffff24,0 26px 64px #00000080;
+      overflow:hidden;
+    }
+    .entry-artboard spotial-entry{--entry-w:min(380px,100%)}
+    .entry-transport{gap:10px;flex-wrap:wrap}
+    .entry-scrub{min-width:60px;flex:1;accent-color:#525e3e;height:4px}
+    .entry-pct{min-width:38px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:#62675b}
+    .upload-row{display:flex;gap:6px;margin-top:8px}
+    .upload-btn{
+      flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      padding:7px 10px;border:1px solid #d5d8cd;border-radius:8px;background:#fafbf7;
+      font-size:12px;font-weight:600;color:#35392f;cursor:pointer;text-align:center;
+    }
+    .upload-btn:hover{background:#eeefe9}
+    .upload-btn input{display:none}
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="brand">spotial</div>
+      <span class="divider"></span>
+      <span>Asset Studio</span>
+      <nav class="studio-nav" aria-label="에셋 전환">
+        <a href="feed.html">Spotial Feed</a>
+        <a href="entry.html" aria-current="page">진입 · 스플래시</a>
+        <a href="studio.html">카드 피드 (3D)</a>
+        <a href="card.html">개별 카드</a>
+        <a href="context.html">맥락전달</a>
+      </nav>
+      <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=60-77" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <p class="breadcrumb">Spotial Feed <span>/</span> 에셋 스튜디오</p>
+    <h1>진입 · 스플래시 탐색</h1>
+
+    <div class="workbench">
+      <section class="preview panel" aria-label="진입 및 스플래시 미리보기">
+        <header class="panel-head">
+          <div class="head-left">
+            <h2>미리보기</h2>
+            <span id="entry-badge" class="state-badge">① 앱 화면 (비활성)</span>
+          </div>
+          <span class="scale">440 × 956 · Spot → Splash</span>
+        </header>
+
+        <div class="stage entry-stage">
+          <div class="artboard entry-artboard">
+            <spotial-entry></spotial-entry>
+          </div>
+          <p class="gesture-hint">
+            <span><strong>우측 스팟 탭</strong> 활성화 (안쪽 축소 · 위아래 외곽 왜곡·블러·글로우 · 봉긋 포켓)</span>
+            <span aria-hidden="true">·</span>
+            <span><strong>안쪽으로 당기기</strong> 블러 페이드아웃 → 스플래시 전환</span>
+            <span aria-hidden="true">·</span>
+            <span><strong>블럭 탭 / Shift+탭</strong> 자석 핸들 수동 스냅</span>
+          </p>
+        </div>
+
+        <div class="transport entry-transport">
+          <button type="button" id="replay-all" class="replay" aria-label="비활성에서 스플래시까지 전체 시퀀스 재생">
+            <span aria-hidden="true">↻</span> 전체 시퀀스
+          </button>
+          <input id="pull-scrub" class="entry-scrub" type="range" min="0" max="100" step="0.5" value="0" aria-label="안쪽 당기기 전환 진행도">
+          <output id="pull-pct" class="entry-pct" for="pull-scrub">0%</output>
+          <button type="button" id="next-snap" class="pinch-btn">다음 스냅</button>
+          <select id="speed" aria-label="점검용 재생 속도">
+            <option value="1">1×</option>
+            <option value="0.5">0.5×</option>
+            <option value="0.25">0.25×</option>
+          </select>
+        </div>
+      </section>
+
+      <aside class="panel inspector">
+        <header class="panel-head">
+          <h2>인스펙터</h2>
+          <span id="snap-badge" class="state-badge">대기</span>
+        </header>
+
+        <div class="settings">
+          <div class="field-label">진입 단계</div>
+          <div class="segments three" role="group" aria-label="진입 단계 선택">
+            <button type="button" id="phase-idle" aria-pressed="true">① 비활성</button>
+            <button type="button" id="phase-active" aria-pressed="false">② 스팟 활성</button>
+            <button type="button" id="phase-splash" aria-pressed="false">③ 스플래시</button>
+          </div>
+
+          <div class="field-label">앱 스크린샷 이미지</div>
+          <div class="upload-row">
+            <label class="upload-btn">
+              스크린샷 업로드
+              <input id="shot-upload" type="file" accept="image/*">
+            </label>
+            <button type="button" id="shot-reset" class="upload-btn">기본 Todomate</button>
+          </div>
+
+          <details class="inspector-group" open>
+            <summary>스팟 활성화 · 외곽 왜곡·블러·글로우</summary>
+            <div class="tuning-row">
+              <label for="in-scale">안쪽 축소 비율 (Scale)</label>
+              <input id="in-scale" data-cfg="inwardScale" type="number" min="0.9" max="0.995" step="0.002">
+              <input data-cfg-slider="inwardScale" type="range" min="0.9" max="0.995" step="0.002" aria-label="안쪽 축소 비율">
+            </div>
+            <div class="tuning-row">
+              <label for="in-rimblur">위아래 외곽 블러 (px)</label>
+              <input id="in-rimblur" data-cfg="rimBlur" type="number" min="0" max="24" step="0.5">
+              <input data-cfg-slider="rimBlur" type="range" min="0" max="24" step="0.5" aria-label="위아래 외곽 블러">
+            </div>
+            <div class="tuning-row">
+              <label for="in-distort">위아래 외곽 왜곡 강도</label>
+              <input id="in-distort" data-cfg="rimDistort" type="number" min="0" max="40" step="1">
+              <input data-cfg-slider="rimDistort" type="range" min="0" max="40" step="1" aria-label="위아래 외곽 왜곡 강도">
+            </div>
+            <div class="tuning-row">
+              <label for="in-rimglow">외곽 글로우 세기</label>
+              <input id="in-rimglow" data-cfg="rimGlow" type="number" min="0" max="1.6" step="0.05">
+              <input data-cfg-slider="rimGlow" type="range" min="0" max="1.6" step="0.05" aria-label="외곽 글로우 세기">
+            </div>
+            <div class="tuning-row">
+              <label for="in-pocket">스팟 봉긋 돌출 깊이</label>
+              <input id="in-pocket" data-cfg="pocketDepth" type="number" min="0.5" max="1.6" step="0.05">
+              <input data-cfg-slider="pocketDepth" type="range" min="0.5" max="1.6" step="0.05" aria-label="스팟 봉긋 돌출 깊이">
+            </div>
+            <div class="tuning-row">
+              <label for="in-spoty">측면 스팟 세로 위치 (%)</label>
+              <input id="in-spoty" data-cfg="spotY" type="number" min="25" max="78" step="0.2">
+              <input data-cfg-slider="spotY" type="range" min="25" max="78" step="0.2" aria-label="측면 스팟 세로 위치">
+            </div>
+          </details>
+
+          <details class="inspector-group">
+            <summary>안쪽 당기기 페이드아웃 전환</summary>
+            <div class="tuning-row">
+              <label for="in-thresh">전환 임계치 (0–1)</label>
+              <input id="in-thresh" data-cfg="pullThreshold" type="number" min="0.15" max="0.7" step="0.02">
+              <input data-cfg-slider="pullThreshold" type="range" min="0.15" max="0.7" step="0.02" aria-label="전환 임계치">
+            </div>
+            <div class="tuning-row">
+              <label for="in-exitblur">퇴장 블러 강도 (px)</label>
+              <input id="in-exitblur" data-cfg="exitBlur" type="number" min="4" max="48" step="1">
+              <input data-cfg-slider="exitBlur" type="range" min="4" max="48" step="1" aria-label="퇴장 블러 강도">
+            </div>
+          </details>
+
+          <details class="inspector-group" open>
+            <summary>스플래시 자석 핸들 · 블럭 탐색</summary>
+            <label class="tuning-toggle">
+              <span>자동 자석 탐색 루프</span>
+              <input id="in-loop" type="checkbox" checked>
+            </label>
+            <div class="tuning-row">
+              <label for="in-interval">스냅 간격 (ms)</label>
+              <input id="in-interval" data-cfg="snapIntervalMs" type="number" min="500" max="2800" step="40">
+              <input data-cfg-slider="snapIntervalMs" type="range" min="500" max="2800" step="40" aria-label="스냅 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="in-stiff">핸들 스프링 강성 (Stiffness)</label>
+              <input id="in-stiff" data-cfg="handleStiffness" type="number" min="60" max="480" step="5">
+              <input data-cfg-slider="handleStiffness" type="range" min="60" max="480" step="5" aria-label="핸들 스프링 강성">
+            </div>
+            <div class="tuning-row">
+              <label for="in-damp">핸들 감쇠 (Damping)</label>
+              <input id="in-damp" data-cfg="handleDamping" type="number" min="8" max="50" step="1">
+              <input data-cfg-slider="handleDamping" type="range" min="8" max="50" step="1" aria-label="핸들 감쇠">
+            </div>
+            <div class="tuning-row">
+              <label for="in-offset">핸들 아웃라인 간격 (px)</label>
+              <input id="in-offset" data-cfg="handleOffset" type="number" min="4" max="22" step="0.5">
+              <input data-cfg-slider="handleOffset" type="range" min="4" max="22" step="0.5" aria-label="핸들 아웃라인 간격">
+            </div>
+            <div class="tuning-row">
+              <label for="in-stroke">핸들 두께 (px)</label>
+              <input id="in-stroke" data-cfg="handleStroke" type="number" min="2" max="9" step="0.2">
+              <input data-cfg-slider="handleStroke" type="range" min="2" max="9" step="0.2" aria-label="핸들 두께">
+            </div>
+            <div class="tuning-row">
+              <label for="in-bgblur">주변 블럭 블러 (px)</label>
+              <input id="in-bgblur" data-cfg="bgBlur" type="number" min="4" max="28" step="0.5">
+              <input data-cfg-slider="bgBlur" type="range" min="4" max="28" step="0.5" aria-label="주변 블럭 블러">
+            </div>
+            <div class="tuning-row">
+              <label for="in-focusblur">스냅된 블럭 블러 (px)</label>
+              <input id="in-focusblur" data-cfg="focusBlur" type="number" min="0" max="10" step="0.2">
+              <input data-cfg-slider="focusBlur" type="range" min="0" max="10" step="0.2" aria-label="스냅된 블럭 블러">
+            </div>
+          </details>
+
+          <details class="inspector-group">
+            <summary>상단 맥락칩 · 하단 문구 (SwapText)</summary>
+            <div class="field-grid">
+              <label>축 라벨<input id="txt-axis" type="text" value="FROM"></label>
+              <label>출처 앱<input id="txt-source" type="text" value="Todomate"></label>
+            </div>
+            <label style="margin-top:12px">하단 탐색 문구 · 한 줄에 하나
+              <textarea id="txt-phrases" rows="4"></textarea>
+            </label>
+          </details>
+
+          <div class="settings-footer">
+            <button class="reset" id="reset" type="button">원본 값 복원</button>
+            <span id="save-status" role="status"></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
