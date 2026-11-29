@@ -54,8 +54,8 @@ spotial-context .sp-pin img{display:block;width:auto;height:auto;max-width:20px;
 spotial-context .sp-intent{background:var(--sp-accent,#ceff5b);color:#000;font-weight:700}
 spotial-context .sp-text{padding:2px 0 0 2px}
 spotial-context .sp-heading{display:flex;align-items:center;gap:2.989px;width:fit-content;max-width:100%;min-height:13.878px;font-weight:500;font-size:18.467px;letter-spacing:-.7387px}
-spotial-context .sp-sigil{position:relative;display:block;flex:none;width:14.399px;height:13.878px}
-spotial-context .sp-sigil img{position:absolute;left:50%;top:50%;translate:-50% -50%;display:block;width:14.399px;height:13.878px;object-fit:contain}
+spotial-context .sp-sigil{position:relative;display:block;flex:none;width:18px;height:18px}
+spotial-context .sp-sigil img{position:absolute;left:50%;top:50%;translate:-50% -50%;display:block;width:28px;height:28px;object-fit:contain}
 spotial-context .sp-caption{width:108px;overflow-wrap:anywhere;color:rgb(255 255 255 / var(--sp-caption-opacity,40%));text-box-trim:trim-both;text-box-edge:cap alphabetic}
 spotial-context .sp-speech{position:relative;width:fit-content;max-width:100%;margin-top:var(--sp-speech-gap,8.122px)}
 spotial-context .sp-copy{margin:0;font-size:var(--sp-text-size,20px);line-height:var(--sp-leading,120%);letter-spacing:var(--sp-tracking,-.8px);color:rgb(255 255 255 / var(--sp-body-opacity,70%));white-space:pre-wrap;overflow-wrap:anywhere}

@@ -99,6 +99,39 @@
   opacity: 0.6;
 }
 
+/* 상위 Feed와 #000 배경을 공유해 검은 박스 덮기 현상을 제거 */
+main[data-embedded] .sf:not(.sf-source):not(.sf-original) {
+  background: transparent;
+}
+
+/* 전환 중에는 상위 Feed의 동일한 .sf-bar가 최상단에 표시되므로 이중 글래스 겹침 방지 */
+main[data-morphing] .sf-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+/* Summary 복귀 시 Full 콘텐츠가 순차 블러와 함께 자연스럽게 물러남 */
+main[data-exiting] .sf-hero {
+  opacity: 0;
+  filter: blur(calc(14 * var(--u)));
+  translate: 0 calc(-10 * var(--u));
+  transition:
+    opacity 460ms cubic-bezier(0.35, 0, 0.65, 1),
+    filter 460ms cubic-bezier(0.35, 0, 0.65, 1),
+    translate 460ms cubic-bezier(0.35, 0, 0.65, 1);
+}
+
+main[data-exiting] .sf-cell {
+  opacity: 0;
+  filter: blur(calc(12 * var(--u)));
+  translate: 0 calc(16 * var(--u));
+  transition:
+    opacity 420ms cubic-bezier(0.35, 0, 0.65, 1) calc(var(--delay, 0ms) * 0.45),
+    filter 420ms cubic-bezier(0.35, 0, 0.65, 1) calc(var(--delay, 0ms) * 0.45),
+    translate 420ms cubic-bezier(0.35, 0, 0.65, 1) calc(var(--delay, 0ms) * 0.45);
+}
+
 /* --- 대표 이미지와 제목 --- */
 
 .sf-hero {
@@ -109,7 +142,7 @@
   height: calc(275.3 * var(--u));
   overflow: hidden;
   will-change: filter;
-  animation: sf-hero 500ms ease-out both;
+  animation: sf-hero 680ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .sf-hero-shade {
@@ -131,7 +164,8 @@
 @keyframes sf-hero {
   from {
     opacity: 0;
-    filter: blur(14px);
+    filter: blur(16px);
+    translate: 0 calc(10 * var(--u));
   }
 }
 
@@ -164,7 +198,7 @@
 
 .sf-cell {
   position: absolute;
-  animation: sf-enter 450ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both;
+  animation: sf-enter 620ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both;
   transition: scale 120ms ease-out;
 }
 
@@ -175,7 +209,8 @@
 @keyframes sf-enter {
   from {
     opacity: 0;
-    translate: 0 calc(16 * var(--u));
+    translate: 0 calc(20 * var(--u));
+    filter: blur(calc(12 * var(--u)));
   }
 }
 

@@ -45,7 +45,7 @@ spotial-card-feed .scf-viewport {
   width: 440px;
   height: 820px;
   overflow: hidden;
-  background: #000000;
+  background: transparent;
   cursor: grab;
   touch-action: none;
 }
@@ -54,16 +54,9 @@ spotial-card-feed .scf-viewport.is-dragging {
   cursor: grabbing;
 }
 
-/* 상단 블랙 페이드 마스크 (3d.html 참조) */
+/* 상단 페이드 마스크 — 엣지 블러 그래픽을 검은 박스로 자르지 않도록 투명 처리 */
 spotial-card-feed .scf-top-fade {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 30px;
-  pointer-events: none;
-  z-index: 42;
-  background: linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%);
+  display: none;
 }
 
 /* 하단 순수 블랙 심리스 페이드 비네트 (4번 카드가 검정으로 완전히 녹아 사라지게 함) */
