@@ -58,27 +58,6 @@ body{display:grid;place-items:center}
 @media (prefers-reduced-motion:reduce){.feed-glow{animation:none}}
 .phone .scf-gesture-pill{display:none}
 
-/* 키보드 활성화 시 배경에 부드러운 블러·페이드아웃 스크림을 깔아 입력 포커스를 정돈 */
-.kb-scrim{
-  position:absolute;
-  inset:0;
-  z-index:6;
-  background:linear-gradient(to bottom,rgb(0 0 0 / 28%) 0%,rgb(0 0 0 / 50%) 56%,rgb(0 0 0 / 76%) 100%);
-  -webkit-backdrop-filter:blur(11px);
-  backdrop-filter:blur(11px);
-  opacity:0;
-  pointer-events:none;
-  transition:opacity 320ms cubic-bezier(.22,.8,.24,1);
-}
-.phone.is-typing .kb-scrim,
-html[data-keyboard] .phone .kb-scrim{opacity:1;pointer-events:auto}
-.phone.is-typing > spotial-context,
-.phone.is-typing > .edge-wrap,
-.phone.is-typing #deck,
-html[data-keyboard] .phone > spotial-context,
-html[data-keyboard] .phone > .edge-wrap,
-html[data-keyboard] .phone #deck{opacity:.64}
-
 /* Summary ⇄ Full 핸들 Smart Animate 전용 최상단 SVG 레이어 */
 .transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
 .transition-handles path{fill:none;stroke:#ffffff;stroke-linecap:round;stroke-linejoin:round}

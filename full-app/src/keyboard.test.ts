@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expectedKeyboard, keyboardCover, park } from './keyboard';
+import { coverInFrame, expectedKeyboard, keyboardCover, park } from './keyboard';
 
 const phone = { layoutHeight: 932, visualHeight: 932, scale: 1 };
 
@@ -15,6 +15,28 @@ describe('키보드', () => {
 
   it('확대해서 보이는 영역이 줄어든 것은 키보드가 아니다', () => {
     expect(keyboardCover({ ...phone, visualHeight: 520, scale: 1.8 })).toBe(0);
+  });
+});
+
+describe('다른 화면 안의 창(Feed 안의 Full)', () => {
+  const full = { bottom: 932, height: 932, innerHeight: 932 };
+
+  it('바깥 화면의 키보드만큼 올린다', () => {
+    expect(coverInFrame({ ...phone, visualHeight: 520 }, full)).toBe(412);
+    expect(coverInFrame(phone, full)).toBe(0);
+  });
+
+  it('창이 화면 아래 끝까지 오지 않으면 가려진 부분만 센다', () => {
+    expect(coverInFrame({ ...phone, visualHeight: 520 }, { bottom: 900, height: 868, innerHeight: 868 })).toBe(380);
+    expect(coverInFrame({ ...phone, visualHeight: 520 }, { bottom: 500, height: 400, innerHeight: 400 })).toBe(0);
+  });
+
+  it('줄여 보이는 창은 창 안의 길이로 바꾼다', () => {
+    expect(coverInFrame({ ...phone, visualHeight: 520 }, { bottom: 932, height: 466, innerHeight: 932 })).toBe(824);
+  });
+
+  it('키보드가 없으면 창이 화면보다 길어도 올리지 않는다', () => {
+    expect(coverInFrame(phone, { bottom: 1030, height: 1030, innerHeight: 1030 })).toBe(0);
   });
 });
 

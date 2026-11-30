@@ -24,6 +24,25 @@ export function keyboardCover({ layoutHeight, visualHeight, scale }: Viewport) {
   return scale <= 1.01 && covered > SMALLEST ? covered : 0;
 }
 
+// 다른 화면(Feed) 안의 창은 키보드가 올라와도 제 보이는 영역이 줄지 않는다. 바깥 화면에서 잰 값으로,
+// 창의 아래쪽이 가려진 높이를 창 안의 길이로 돌려준다. frame은 바깥 화면에서 본 창의 아래 끝과 높이다.
+export function coverInFrame(outer: Viewport, frame: { bottom: number; height: number; innerHeight: number }) {
+  if (!keyboardCover(outer) || frame.height <= 0) return 0;
+  const hidden = frame.bottom - outer.visualHeight;
+  return Math.max(0, Math.round(hidden * (frame.innerHeight / frame.height)));
+}
+
+// 이 창을 담은 같은 출처의 바깥 화면. 담기지 않았거나 볼 수 없으면 자기 자신이다.
+function surroundings(): { host: Window; frame: Element | null } {
+  try {
+    const frame = window.frameElement;
+    if (frame && window.parent.visualViewport) return { host: window.parent, frame };
+  } catch {
+    // 출처가 다르면 바깥을 볼 수 없다.
+  }
+  return { host: window, frame: null };
+}
+
 // iOS의 화면 밀기를 막으려고 입력칸을 잠시 투명하게 해 화면 위쪽에 둔다. 돌려주는 함수를 부르면 제자리로 온다.
 // 투명도는 data-parked(global.css)로 건다. 매 프레임 style.opacity를 쓰는 입력칸(Controls.tsx)이 있다.
 // 그동안 안내 문구와 쓴 글이 사라지지 않게, 같은 모습의 대역을 제자리에 세워 둔다.
@@ -72,12 +91,29 @@ const remember = (covered: number) => {
 
 // <html>에 --keyboard와 data-keyboard를 맞춘다.
 export function watchKeyboard() {
-  const viewport = window.visualViewport;
+  const { host, frame } = surroundings();
+  const viewport = host.visualViewport;
   if (!viewport) return;
   const root = document.documentElement;
   // 화면에 키보드가 올라오는 아이폰·아이패드
   const onScreen = CSS.supports('-webkit-touch-callout', 'none') && window.matchMedia('(pointer: coarse)').matches;
   const layoutHeight = () => Math.max(root.clientHeight, window.innerHeight);
+  // 키보드가 이 창의 아래에서 가린 높이
+  const measure = () => {
+    const seen = {
+      layoutHeight: Math.max(host.document.documentElement.clientHeight, host.innerHeight),
+      visualHeight: viewport.height,
+      scale: viewport.scale,
+    };
+    if (!frame) return keyboardCover(seen);
+    const box = frame.getBoundingClientRect();
+    return coverInFrame(seen, { bottom: box.bottom, height: box.height, innerHeight: window.innerHeight });
+  };
+  // 밀린 화면(바깥 화면 포함)을 제자리로
+  const rewind = () => {
+    host.scrollTo(0, 0);
+    if (frame) window.scrollTo(0, 0);
+  };
   let waiting = 0; // 올라오기를 기다리는 타이머
   let tapped: { on: Element; at: number } | null = null; // 마지막으로 누른 곳
   let unpark: (() => void) | null = null; // 숨겨 둔 입력칸을 제자리로
@@ -100,17 +136,13 @@ export function watchKeyboard() {
   // 그래도 화면이 밀렸으면 바로 되돌린다. 위쪽은 늘 제자리에 있어야 한다.
   const hold = () => {
     if (!onScreen || viewport.scale > 1.01) return;
-    if (window.scrollY || viewport.offsetTop) window.scrollTo(0, 0);
+    if (window.scrollY || host.scrollY || viewport.offsetTop) rewind();
   };
   const apply = () => {
     hold();
     // 입력창에 들어가 있지 않으면 키보드가 내려가는 중이다.
     if (!isTextField(document.activeElement)) return show(0);
-    const covered = keyboardCover({
-      layoutHeight: layoutHeight(),
-      visualHeight: viewport.height,
-      scale: viewport.scale,
-    });
+    const covered = measure();
     if (covered) {
       stopWaiting();
       if (onScreen) remember(covered);
@@ -157,11 +189,20 @@ export function watchKeyboard() {
     stopWaiting();
     release();
     show(0); // 키보드와 함께 내려간다.
-    if (onScreen) window.scrollTo(0, 0); // iOS 26에서 화면이 밀린 채 남는 일이 있다(WebKit 297779).
+    if (onScreen) rewind(); // iOS 26에서 화면이 밀린 채 남는 일이 있다(WebKit 297779).
   });
 
   apply();
   viewport.addEventListener('resize', apply);
   viewport.addEventListener('scroll', apply);
   window.addEventListener('scroll', hold);
+  if (frame) {
+    host.addEventListener('scroll', hold);
+    // 창이 사라지면 바깥 화면에 남긴 것을 거둔다.
+    window.addEventListener('pagehide', () => {
+      viewport.removeEventListener('resize', apply);
+      viewport.removeEventListener('scroll', apply);
+      host.removeEventListener('scroll', hold);
+    });
+  }
 }
