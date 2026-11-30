@@ -1,7 +1,7 @@
 (() => {
   const STORAGE_KEY = "spotial.entry.studio.v1";
 
-  window.addEventListener("DOMContentLoaded", () => {
+  function init() {
     const entry = document.querySelector("spotial-entry");
     if (!entry) return;
 
@@ -170,5 +170,11 @@
     });
 
     syncInspectorFromConfig();
-  });
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();

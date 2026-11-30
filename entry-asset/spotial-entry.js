@@ -187,6 +187,11 @@
       if (this._built) return;
       this._built = true;
       this._render();
+      this._syncUnit();
+      if (typeof ResizeObserver !== "undefined") {
+        this._ro = new ResizeObserver(() => this._syncUnit());
+        this._ro.observe(this);
+      }
       this._bindEvents();
       this._applyConfigStyles();
       this._applyVisuals();
@@ -194,10 +199,16 @@
     }
 
     disconnectedCallback() {
+      this._ro?.disconnect();
       this._stopLoop();
       this._stopScan();
       window.clearTimeout(this.sensingTimer);
       window.clearTimeout(this.swapTimer);
+    }
+
+    _syncUnit() {
+      const w = this.clientWidth;
+      if (w > 0) this.style.setProperty("--eu", `${w / 440}px`);
     }
 
     _rectOfTarget(t) {

@@ -2,7 +2,7 @@
 @font-face{font-family:SpotialSyncopate;src:url("../Font/Syncopate/Syncopate-Bold.ttf");font-weight:700}
 
 spotial-entry{
-  --eu:calc(var(--entry-w,402px) / 440);
+  --eu:calc(var(--entry-w,380px) / 440);
   --act:0;
   --pull:0;
   --splash:0;
@@ -17,8 +17,9 @@ spotial-entry{
   --focus-blur:2.2;
   display:block;
   position:relative;
-  width:var(--entry-w,402px);
-  height:calc(956 * var(--eu));
+  width:var(--entry-w,380px);
+  aspect-ratio:440 / 956;
+  height:auto;
   border-radius:calc(62 * var(--eu));
   overflow:hidden;
   isolation:isolate;
