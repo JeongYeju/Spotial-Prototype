@@ -28,9 +28,8 @@
   const TRAIL_PACE = 0.65;
   // 나가는 카드의 글·그림·알약이 다 걷히는 진행(올라오는 카드 기준)
   const LEAVE_CONTENT = 0.25;
-  // 지나간 카드의 판이 올라가 서는 자리(카드 윗선 기준, 피그마 254:137)와 가장 낮은 높이
+  // 지나간 카드가 올라가 서는 자리(카드 윗선 기준, 피그마 254:137)
   const PAST_TOP = -97;
-  const PAST_MIN_H = 128;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // 6단 스텝 Progressive Blur 비율 곡선 (카드 에셋 레퍼런스/3d.html 동일)
@@ -1736,27 +1735,23 @@
     }
 
     // 위로 넘어가는 카드의 한 순간. up은 올라오는 카드의 진행, u는 그보다 느린 나가는 카드의 진행(0 활성 → 1 다 넘어감).
-    // 카드는 위로 가며 좁은 판이 되어 올라오는 카드 뒤로 들어간다.
+    // 카드는 둥근 모서리를 지킨 채 위로 가며 눕고, 올라오는 카드가 아래부터 가린다.
     pastPose(up, u, exp) {
-      const { PAST, slatAt, mix, pastShape } = window.SpotialWaitSlat;
+      const { PAST } = window.SpotialWaitSlat;
       const full = lerp(CARD_H_FEED, CARD_H_SUMMARY, exp);
       const top = this.cardTop(-u, exp) - ACTIVE_TOP;
-      const nextTop = up < 1 ? this.cardTop(1 - up, exp) - ACTIVE_TOP : 0;
       const t = clamp(u / 0.45); // 눕는 것은 글이 남아 있는 동안 눈에 보이게 앞에서 끝낸다
-      const morph = t * t * (3 - 2 * t);
-      const within = value => Math.min(full, Math.max(PAST_MIN_H, value));
-      const height = within(nextTop - top); // 올라오는 카드의 윗선까지
-      const slabH = within(nextTop - top + 80); // 판은 올라오는 카드의 둥근 모서리 틈까지 채운다
+      const tilt = t * t * (3 - 2 * t);
       return {
         top,
-        nextTop,
-        height,
-        wTop: lerp(CARD_W, PAST.w, morph),
-        wBottom: lerp(CARD_W, PAST.w + 2 * PAST.flare * Math.min(1, height / PAST.h), morph),
-        slab: mix(slatAt(0, { w: CARD_W, h: slabH, r: CARD_R }), pastShape(slabH), morph),
+        full,
+        nextTop: up < 1 ? this.cardTop(1 - up, exp) - ACTIVE_TOP : 0,
+        height: full * lerp(1, PAST.w / CARD_W, tilt),
+        wTop: lerp(CARD_W, PAST.w, tilt),
+        wBottom: lerp(CARD_W, PAST.w + 2 * PAST.flare, tilt),
         contentAlpha: clamp(1 - up / LEAVE_CONTENT),
-        cardAlpha: clamp(1 - (u - 0.1) / 0.45),
-        slabAlpha: clamp((u - 0.08) / 0.35) * clamp((1 - u) / 0.14)
+        cardAlpha: clamp(1 - (u - 0.35) / 0.4), // 색이 걷히며 같은 모양의 회색 판으로 바뀐다
+        slabAlpha: clamp((u - 0.4) / 0.35) * clamp((1 - u) / 0.14)
       };
     }
 
@@ -1801,7 +1796,8 @@
         const d = this.getRelativeOffset(i, this.scrollPos);
         const isActiveCard = Math.abs(d) < 0.5;
         // 활성 자리를 드나드는 카드는 펼친 정도를 함께 가진다. 그래야 넘기는 동안 높이가 튀지 않는다.
-        const cardExp = Math.abs(d) < 0.999 ? exp : 0;
+        // 위로 넘어간 카드는 뒤처져 남아 있는 동안에도 펼친 높이를 지킨다.
+        const cardExp = d < 0.999 ? exp : 0;
         const cardH = lerp(CARD_H_FEED, CARD_H_SUMMARY, cardExp);
 
         let y = ACTIVE_TOP;
@@ -1934,12 +1930,21 @@
           if (leave < 0.999) node.unit.style.setProperty("--sc-leave", leave.toFixed(3));
         }
 
-        // 지나간 카드의 판. 올라오는 다음 카드의 외곽선만큼은 비워, 비치거나 모서리가 겹치지 않는다.
-        if (pose && pose.slabAlpha > 0.005) {
+        // 지나가는 카드: 올라오는 카드의 윗선 위만 남겨 아래부터 가려지게 한다. 판은 카드와 같은 모양으로 눕는다.
+        let cover = "none";
+        if (pose) {
           const next = this.waitShape(clamp(1 + d), exp);
+          cover = `path('${window.SpotialWaitSlat.above(next, next.x, pose.nextTop - pose.top)}')`;
+        }
+        if (wrap.style.clipPath !== cover) {
+          wrap.style.clipPath = cover;
+          wrap.style.webkitClipPath = cover;
+        }
+        if (pose && pose.slabAlpha > 0.005) {
           node.pastGroup.style.visibility = "visible";
           node.pastGroup.style.opacity = pose.slabAlpha.toFixed(3);
-          node.past.draw(pose.slab, window.SpotialWaitSlat.outline(next, next.x - pose.slab.x, pose.nextTop - pose.top));
+          node.pastGroup.style.transform = tiltTransform(CARD_W, pose.full, pose.wTop, pose.wBottom, pose.height);
+          node.past.draw(window.SpotialWaitSlat.slatAt(0, { w: CARD_W, h: pose.full, r: CARD_R }));
         } else {
           node.pastGroup.style.visibility = "hidden";
         }

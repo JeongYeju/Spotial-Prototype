@@ -118,7 +118,7 @@ spotial-card-feed .scf-plb-group {
   opacity: 0;
 }
 
-/* 지나간 카드의 판: 대기 판을 뒤집은 모양 */
+/* 지나간 카드의 판: 카드와 같은 모양의 회색 */
 spotial-card-feed .scf-past-group {
   position: absolute;
   left: 0;
@@ -128,6 +128,7 @@ spotial-card-feed .scf-past-group {
   overflow: visible;
   pointer-events: none;
   visibility: hidden;
+  transform-origin: 0 0;
 }
 
 spotial-card-feed .scf-slat-layer {
