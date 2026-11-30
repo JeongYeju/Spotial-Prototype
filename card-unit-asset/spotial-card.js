@@ -901,7 +901,10 @@
       const ry = lerp(312, 469, e);
       const topRim = pal.topRim || "#BAFF70";
       const outerBottom = pal.outerBottom || pal.hex;
-      this.bgRadialEl.style.background = `radial-gradient(582px ${ry.toFixed(1)}px at 198px ${focalY.toFixed(1)}px, rgba(0,18,255,0.22) 0%, ${topRim} 100%), linear-gradient(180deg, rgba(255,255,255,0.88) 0%, ${outerBottom} 100%)`;
+      // Feed에서는 Full의 타일과 같은 그라디언트(window.spotialCardField)를 쓴다. 없으면(스튜디오) 팔레트 색.
+      const field = this.fieldId ? window.spotialCardField?.(this.fieldId) : null;
+      if (field) this.paintField(this.bgRadialEl, field, H);
+      else this.bgRadialEl.style.background = `radial-gradient(582px ${ry.toFixed(1)}px at 198px ${focalY.toFixed(1)}px, rgba(0,18,255,0.22) 0%, ${topRim} 100%), linear-gradient(180deg, rgba(255,255,255,0.88) 0%, ${outerBottom} 100%)`;
 
       // 비활성(dormant) 카드는 배경 그라디언트만 유지하고 내부 레이아웃/텍스트/위젯 연산을 완전히 건너뜀
       if (this.dormant) return;
@@ -911,10 +914,11 @@
       const panelGrad = `linear-gradient(180deg, rgba(255,255,255,${pal.panelAlpha}) 0%, ${rgba(themeRgb, pal.panelAlpha)} 100%)`;
       this.bgPanelBlurEl.style.top = panelTop.toFixed(2) + "px";
       this.bgPanelBlurEl.style.height = panelH.toFixed(2) + "px";
-      this.bgPanelBlurEl.style.background = panelGrad;
       this.bgPanelSolidEl.style.top = panelTop.toFixed(2) + "px";
       this.bgPanelSolidEl.style.height = panelH.toFixed(2) + "px";
-      this.bgPanelSolidEl.style.background = panelGrad;
+      // 같은 그라디언트 위의 안쪽 판은 흰빛만 옅게 얹어, 색은 그대로 두고 깊이만 남긴다.
+      this.bgPanelBlurEl.style.background = field ? "rgba(255, 255, 255, 0.09)" : panelGrad;
+      this.bgPanelSolidEl.style.background = field ? "rgba(255, 255, 255, 0.08)" : panelGrad;
 
       // 2. Title — Sequential smooth Blur Reveal (펼친 카드 타이틀은 상단 y=24에 정렬, 2줄 자동줄바꿈 지원)
       const hlFeedAlpha = clamp(1 - ec * 2.1);
@@ -1146,6 +1150,17 @@
         this.footerBarEl.style.opacity = footAlpha.toFixed(3);
         this.footerBarEl.style.transform = `translate3d(0, ${lerp(14, 0, footAlpha).toFixed(2)}px, 0)`;
       }
+    }
+
+    // 그라디언트의 그림(412×1100)을 카드에 맞춰 놓는다. 펼친 카드(610)는 Full에서 카드와 타일이 같은 자리에
+    // 같은 색이 되는 배치(그림의 왼쪽이 카드의 -10)이고, 접힌 카드는 같은 흐름을 높이에 맞춰 줄인다.
+    paintField(el, image, height) {
+      if (el.fieldImage !== image) {
+        el.fieldImage = image;
+        el.style.background = `url(${image}) no-repeat`;
+      }
+      el.style.backgroundSize = `412px ${((1100 * height) / CARD_H_SUMMARY).toFixed(2)}px`;
+      el.style.backgroundPosition = "-10px 0px";
     }
 
     // 펼침의 정도를 따라, 알약들을 띄우거나 물린다. 손으로 끌어도 같은 모션이 한 번 재생된다.

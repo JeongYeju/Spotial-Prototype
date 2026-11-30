@@ -43,12 +43,13 @@ export function fieldColor(x: number, y: number, theme: Rgb, lime: Rgb): Rgb {
 
 const cache = new Map<string, string>();
 
-export function themeField(theme: string) {
-  const cached = cache.get(theme);
+export function themeField(theme: string, scale = SCALE) {
+  const key = `${theme}|${scale}`;
+  const cached = cache.get(key);
   if (cached) return cached;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(CANVAS.w * SCALE);
-  canvas.height = Math.round(CANVAS.h * SCALE);
+  canvas.width = Math.round(CANVAS.w * scale);
+  canvas.height = Math.round(CANVAS.h * scale);
   const context = canvas.getContext('2d');
   if (!context) return '';
   const image = context.createImageData(canvas.width, canvas.height);
@@ -56,12 +57,12 @@ export function themeField(theme: string) {
   const limeRgb = rgb(COLORS.lime);
   for (let row = 0, at = 0; row < canvas.height; row += 1) {
     for (let column = 0; column < canvas.width; column += 1, at += 4) {
-      const color = fieldColor((column + 0.5) / SCALE, (row + 0.5) / SCALE, themeRgb, limeRgb);
+      const color = fieldColor((column + 0.5) / scale, (row + 0.5) / scale, themeRgb, limeRgb);
       image.data.set([color[0], color[1], color[2], 255], at);
     }
   }
   context.putImageData(image, 0, 0);
   const url = canvas.toDataURL();
-  cache.set(theme, url);
+  cache.set(key, url);
   return url;
 }

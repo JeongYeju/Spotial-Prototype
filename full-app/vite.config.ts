@@ -7,11 +7,17 @@ export default defineConfig(({ mode }) => ({
   base: './',
   build: {
     rollupOptions: {
-      input: { app: 'index.html', feedKeyboard: 'src/feedKeyboard.ts', feedGlow: 'src/feedGlow.ts' },
+      input: {
+        app: 'index.html',
+        feedKeyboard: 'src/feedKeyboard.ts',
+        feedGlow: 'src/feedGlow.ts',
+        feedField: 'src/feedField.ts',
+      },
       output: {
         // Feed가 불러 쓰는 스크립트는 이름을 고정한다.
         entryFileNames: (chunk) =>
-          ({ feedKeyboard: 'feed-keyboard.js', feedGlow: 'feed-glow.js' })[chunk.name] ?? 'assets/[name]-[hash].js',
+          ({ feedKeyboard: 'feed-keyboard.js', feedGlow: 'feed-glow.js', feedField: 'feed-field.js' })[chunk.name] ??
+          'assets/[name]-[hash].js',
       },
     },
   },

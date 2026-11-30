@@ -25,6 +25,19 @@
     }
   };
 
+  // 카드마다 이어지는 Spotlight. 카드의 바탕색과 Full이 같은 것을 가리킨다.
+  const cardToSpotlightId = card => {
+    const title = (card?.title || "").toLowerCase();
+    if (title.includes("jordan")) return "sp_jordan";
+    if (title.includes("pizza") || title.includes("eat")) return "sp_eat";
+    if (title.includes("bondi")) return "sp_bondi";
+    if (title.includes("harbour") || title.includes("sunset")) return "sp_harbour";
+    if (title.includes("quay") || title.includes("dawn")) return "sp_quay";
+    if (title.includes("kit") || title.includes("beach")) return "sp_kit";
+    if (title.includes("checklist") || title.includes("trip")) return "sp_prep";
+    return "sp_harbour";
+  };
+
   const savedFeed = readSaved("spotial.card-studio.settings.v6");
   const savedUnit = readSaved("spotial.unit-card-studio.v3");
   const savedContext = readSaved("spotial.context-studio.settings.v1");
@@ -86,6 +99,7 @@
     if (savedUnit?.genTuning) Object.assign(unit.genTuning, savedUnit.genTuning);
     if (savedUnit?.spring) unit.setSpring(savedUnit.spring);
     unit.activePaletteId = card.paletteId || "crimson";
+    unit.fieldId = cardToSpotlightId(card);
     unit.content = {
       ...unit.content,
       titleFeed: card.title,
@@ -405,18 +419,6 @@
     return anims;
   }
 
-  const cardToSpotlightId = card => {
-    const title = (card?.title || "").toLowerCase();
-    if (title.includes("jordan")) return "sp_jordan";
-    if (title.includes("pizza") || title.includes("eat")) return "sp_eat";
-    if (title.includes("bondi")) return "sp_bondi";
-    if (title.includes("harbour") || title.includes("sunset")) return "sp_harbour";
-    if (title.includes("quay") || title.includes("dawn")) return "sp_quay";
-    if (title.includes("kit") || title.includes("beach")) return "sp_kit";
-    if (title.includes("checklist") || title.includes("trip")) return "sp_prep";
-    return "sp_harbour";
-  };
-
   let activeOverlay = null;
   let fullFrameWarm = false;
   let fullPreloadStarted = false;
@@ -568,6 +570,7 @@
       return {
         left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
         radius: style.borderRadius, background: style.backgroundImage, filter: style.filter,
+        size: style.backgroundSize, position: style.backgroundPosition, repeat: style.backgroundRepeat,
         opacity: style.opacity, mask: style.maskImage || style.webkitMaskImage || "none"
       };
     });
@@ -657,6 +660,11 @@
         screen.classList.remove("is-full-morphing", "is-merging");
         for (const a of summaryTransAnims) a.cancel();
         summaryTransAnims = [];
+        flow.cardNodes?.[flow.activeIndex]?.wrap
+          ?.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-group")
+          .forEach(repaint);
+        cardBones?.remove();
+        cardBones = null;
         fullFrame.contentWindow?.postMessage({ type: "spotial-hide-full" }, location.origin);
         activeOverlay = null;
         if (typeof flow.setPaused === "function") flow.setPaused(false);
@@ -664,20 +672,81 @@
     );
   }
 
+  // 카드의 글과 칩이 놓일 자리의 뼈대(스켈레톤). 글이 떠오르는 동안 걷힌다(full-app의 bones.ts와 같은 모양).
+  let cardBones = null;
+  function showCardBones(wrap) {
+    const shell = wrap.querySelector(".sc-shell");
+    const box = shell?.getBoundingClientRect();
+    if (!box?.width) return;
+    cardBones?.remove();
+    cardBones = document.createElement("div");
+    cardBones.className = "sc-bones";
+    const share = (value, whole) => `${(value / whole) * 100}%`;
+    let order = 0;
+    const add = (rect, round) => {
+      if (rect.width < 4 || rect.height < 4) return;
+      const height = round ? rect.height : rect.height * 0.66;
+      const bone = document.createElement("i");
+      if (round) bone.dataset.round = "";
+      bone.style.left = share(rect.left - box.left, box.width);
+      bone.style.top = share(rect.top + (rect.height - height) / 2 - box.top, box.height);
+      bone.style.width = share(rect.width, box.width);
+      bone.style.height = share(height, box.height);
+      cardBones.append(bone);
+      const hold = 220 + Math.min(order++, 10) * 28;
+      bone.animate(
+        [{ opacity: 0 }, { opacity: 1, offset: 90 / (hold + 220) }, { opacity: 1, offset: hold / (hold + 220) }, { opacity: 0 }],
+        { duration: hold + 220, fill: "forwards" }
+      );
+    };
+    for (const chip of wrap.querySelectorAll(".sc-chips-row .sc-chip")) {
+      if (chip.style.display !== "none") add(chip.getBoundingClientRect(), true);
+    }
+    const texts = ".sc-headline-summary, .sc-w-title, .sc-w-meta, .sc-w-quote, .sc-w-action, [data-bind='distance']";
+    for (const el of wrap.querySelectorAll(texts)) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = [];
+      for (const r of range.getClientRects()) {
+        if (!r.width || !r.height) continue;
+        const middle = r.top + r.height / 2;
+        const line = lines.find(it => middle > it.top && middle < it.bottom);
+        if (!line) lines.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+        else {
+          line.left = Math.min(line.left, r.left);
+          line.right = Math.max(line.right, r.right);
+          line.top = Math.min(line.top, r.top);
+          line.bottom = Math.max(line.bottom, r.bottom);
+        }
+      }
+      for (const line of lines) {
+        add({ left: line.left, top: line.top, width: line.right - line.left, height: line.bottom - line.top }, false);
+      }
+    }
+    shell.append(cardBones);
+  }
+
+  // 흐림과 투명에서 올라온 층이 화면에 다시 그려지지 않는 일이 있어, 한 프레임 건드려 그리게 한다.
+  function repaint(el) {
+    el.style.translate = "0.01px 0px";
+    requestAnimationFrame(() => requestAnimationFrame(() => (el.style.translate = "")));
+  }
+
   function riseCardParts() {
     const wrap = flow.cardNodes?.[flow.activeIndex]?.wrap;
     if (!wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    showCardBones(wrap); // 글이 올라오기 전에 자리를 먼저 보인다.
     // 겹쳐 쌓인 이미지들은 한 덩어리(sc-media-group)로 떠오른다. 따로 떠오르면 서로 비쳐 보인다.
     const parts = wrap.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-group");
     for (const el of parts) {
-      summaryTransAnims.push(
-        el.animate(
-          [{ opacity: 0, filter: "blur(10px) brightness(0.6)" }, { opacity: 0.5, filter: "blur(5px) brightness(0.75)", offset: 0.35 }, {}],
-          { delay: Math.random() * 140, duration: 380 + Math.random() * 100, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
-        )
+      const rise = el.animate(
+        [{ opacity: 0, filter: "blur(10px) brightness(0.6)" }, { opacity: 0.5, filter: "blur(5px) brightness(0.75)", offset: 0.35 }, {}],
+        { delay: 160 + Math.random() * 140, duration: 380 + Math.random() * 100, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
       );
+      rise.addEventListener("finish", () => repaint(el));
+      summaryTransAnims.push(rise);
     }
-    wrap.querySelector("spotial-card")?.resurface?.([0, 180]);
+    wrap.querySelector("spotial-card")?.resurface?.([150, 320]);
   }
 
   function restoreTakenCard() {
