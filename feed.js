@@ -594,42 +594,41 @@
   let merging = false;
   let revealedAt = 0; // 모이는 타일 위로 카드를 올리기 시작한 때(0이면 아직)
   let deckHold = null;
-  const REVEAL_MS = 160; // 타일 위로 카드가 겹쳐 올라오는 시간
+  const REVEAL_MS = 160; // 위에 있는 Full의 조각이 걷히며 카드가 드러나는 시간
 
   function closeFullByMerge() {
     if (activeOverlay !== "full" || merging) return;
     merging = true;
     revealedAt = 0;
     clearFullMorphTimers();
-    screen.classList.add("is-merging"); // Full을 카드 더미 아래에 둔다.
+    screen.classList.add("is-merging");
     flow.setExpanded(true, true);
     screen.classList.remove("is-full-open");
     screen.classList.add("is-full-morphing");
     if (!input.value) swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
-    // 카드의 배경은 모이는 타일들이 만든다. 다 모일 때까지 Feed의 카드는 숨겨 둔다.
-    const shell = activeShell();
-    if (shell) {
-      shell.style.visibility = "hidden";
-      takenShell = shell;
-    }
+    // 갈라져 들어갈 때 숨긴 카드 바탕을 되돌린다.
+    if (takenShell) takenShell.style.visibility = "";
+    takenShell = null;
     playSummaryFullChoreography(false, true);
-    // 카드 더미는 타일이 거의 모일 때까지 숨겨 둔다.
-    deckHold = deck.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "forwards" });
+    // 카드의 배경은 위에 있는 Full의 조각들이 만든다. 조각이 거의 모일 때까지 카드 더미는 안 보이게 둔다.
+    // 0이 아니라 0.001인 것은, 아이폰이 완전히 투명한 층을 그려 두지 않아 드러나는 순간 비어 보이지 않게 하려는 것이다.
+    deckHold = deck.animate([{ opacity: 0.001 }, { opacity: 0.001 }], { duration: 1, fill: "forwards" });
     summaryTransAnims.push(deckHold);
     // Full이 알려 주지 못해도 카드가 돌아오게 한다.
     fullMorphTimers.push(window.setTimeout(finishMerge, 1200));
   }
 
-  // 타일이 거의 모였을 때: 같은 카드를 그 위에 겹쳐 올리고, 카드의 글과 알약이 바로 떠오른다.
+  // 타일이 거의 모였을 때: 아래에 카드를 놓고 위의 Full을 걷으며, 카드의 글과 알약이 바로 떠오른다.
+  // 겹치는 순서(z-index)는 바꾸지 않는다. 아래의 카드를 빠르게 채우고 위의 Full은 늦게 걷어야, 틈이 갑자기 메워지지도 어두워지지도 않는다.
   function revealMergedCard() {
     if (!merging || revealedAt) return;
     revealedAt = performance.now();
-    if (takenShell) takenShell.style.visibility = "";
-    takenShell = null;
-    summaryTransAnims.push(
-      deck.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REVEAL_MS, easing: "ease-out", fill: "forwards" })
-    );
+    deckHold?.cancel();
     riseCardParts();
+    summaryTransAnims.push(
+      deck.animate([{ opacity: 0.001 }, { opacity: 1 }], { duration: 100, easing: "ease-out", fill: "forwards" }),
+      fullOverlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL_MS, easing: "ease-in", fill: "forwards" })
+    );
   }
 
   // 타일이 다 모인 뒤: 카드가 다 올라와 있으면 Full을 걷고 마무리한다.
