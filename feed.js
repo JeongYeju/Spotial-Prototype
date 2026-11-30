@@ -899,6 +899,12 @@
 
     playFeedDepthTransition(true, kind);
     overlay.hidden = false;
+    // 미리 읽어 둔 바이브토크는 새로 읽지 않고 바로 시작한다.
+    if (kind === "vibe" && vibeWarm && frame.contentWindow) {
+      overlay.classList.add("is-open");
+      frame.contentWindow.postMessage({ type: "spotial-vibe-show" }, location.origin);
+      return;
+    }
     frame.onload = () => {
       if (activeOverlay !== kind) return;
       const remain = Math.max(0, minLeadMs - (performance.now() - openedAt));
@@ -958,33 +964,30 @@
       return;
     }
 
-    const settle = () => {
-      overlay.classList.remove("is-open");
-      overlay.hidden = true;
-      overlay.style.pointerEvents = "";
-      frame.src = "about:blank";
-      activeOverlay = null;
-      vibeLeaving = false;
-      if (typeof flow.setPaused === "function") flow.setPaused(false);
-    };
-    // 창이 걷히는 모션을 마치고 닫아 달라고 한 경우: Feed는 이미 돌아오는 중이다.
-    if (vibeLeaving) {
-      settle();
-      return;
-    }
+    // 바이브토크: 창을 먼저 닫고 Feed의 모듈을 불러온다. 창이 덮고 있는 동안의 모션은 아이폰이 그리지 않아,
+    // 다 걷힌 뒤 한 번에 켜진 것처럼 보였다.
     overlay.classList.remove("is-open");
+    overlay.hidden = true;
+    overlay.style.pointerEvents = "";
+    if (vibeWarm && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: "spotial-vibe-hide" }, location.origin);
+    } else {
+      frame.src = "about:blank";
+      window.setTimeout(warmVibe, 600);
+    }
+    activeOverlay = null;
+    if (typeof flow.setPaused === "function") flow.setPaused(false);
     playFeedDepthTransition(false, kind);
-    window.setTimeout(settle, 460);
   }
 
-  // 바이브토크가 걷히기 시작하면 Feed의 모듈도 함께 앞으로 돌아온다.
-  let vibeLeaving = false;
-  function beginVibeExit() {
-    if (activeOverlay !== "vibe" || vibeLeaving) return;
-    vibeLeaving = true;
-    vibeOverlay.style.pointerEvents = "none";
-    playFeedDepthTransition(false, "vibe");
+  // 바이브토크의 창을 미리 읽어 둔다.
+  let vibeWarm = false;
+  function warmVibe() {
+    if (vibeWarm || activeOverlay === "vibe") return;
+    vibeFrame.onload = null;
+    vibeFrame.src = "full-app/dist/index.html#/vibe?standby";
   }
+  window.setTimeout(warmVibe, 1600);
 
   flow.addEventListener("enter-full", e => {
     e.preventDefault(); // 카드의 화살표는 Full이 열리지 않는 곳(카드 스튜디오)에서만 접는다.
@@ -1018,8 +1021,10 @@
       revealMergedCard();
     } else if (msg.type === "spotial-merged") {
       finishMerge();
+    } else if (msg.type === "spotial-vibe-ready") {
+      if (e.source === vibeFrame.contentWindow) vibeWarm = true;
     } else if (msg.type === "spotial-vibe-closing") {
-      beginVibeExit();
+      vibeOverlay.style.pointerEvents = "none";
     } else if (msg.type === "spotial-vibe-close") {
       closeOverlay("vibe");
     } else if (msg.type === "spotial-vibe-match") {
@@ -1056,7 +1061,8 @@
       return;
     }
     hideResults();
-    openOverlay("vibe", "full-app/dist/index.html#/vibe");
+    // 미리 읽기가 끝나기 전에 누르면 새로 읽는다. 주소의 ?open이 없으면 # 뒤만 바뀌어 다시 읽지 않는다.
+    openOverlay("vibe", "full-app/dist/index.html?open#/vibe");
   });
 
   // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복 + Full 백그라운드 프리로드

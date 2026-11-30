@@ -93,6 +93,7 @@ function play(
   seen = new Map<Element, Keyframe>(),
   only?: Element[], // 없으면 화면의 모든 단위(VIBE_PARTS)
   timing: Timing = away ? RECEDE : EMERGE,
+  light?: (element: Element) => boolean, // 흐림·어둡기 없이 크기와 옅기만 움직일 것(폰에서 무거운 층)
 ) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
   const sheet = root.querySelector('.sf') ?? root;
@@ -120,6 +121,7 @@ function play(
     const { delay, duration, scale } = poses[i];
     const style = getComputedStyle(element);
     const filter = style.filter === 'none' ? '' : `${style.filter} `;
+    const plain = light?.(element) ?? false;
     // 화면 가운데를 소실점으로 삼아, 작아지는 만큼 가운데로 모인다.
     // depth는 물러난 정도(0~1)만큼의 자세. 이미 translate로 자리를 잡은 요소는 크기만 바꾼다.
     const pose = (depth: number, opacity: number, blur: number, brightness: number): Keyframe => {
@@ -128,7 +130,7 @@ function play(
       const y = (height / 2 - (box.top + box.height / 2)) * (1 - size);
       return {
         opacity,
-        filter: `${filter}blur(${BLUR * u * blur}px) brightness(${brightness})`,
+        ...(!plain && { filter: `${filter}blur(${BLUR * u * blur}px) brightness(${brightness})` }),
         scale: String(size),
         ...(style.translate === 'none' && { translate: `${x}px ${y}px` }),
       };
@@ -162,10 +164,20 @@ export const surface = (root: HTMLElement, tiles: Element[]) => play(root, false
 export const recede = (root: HTMLElement) => play(root, true);
 
 // 정한 모듈만 뒤로 보낸다(Feed·Summary, feedVibe.ts).
-export const recedeThese = (root: HTMLElement, parts: Element[]) => play(root, true, new Map(), parts);
+export const recedeThese = (root: HTMLElement, parts: Element[], light?: (element: Element) => boolean) =>
+  play(root, true, new Map(), parts, RECEDE, light);
+
+// Feed·Summary로 돌아올 때의 박자. 바이브토크의 창이 걷힌 뒤에 시작하므로 바로, 짧게 떠오른다.
+export const RETURN_TO_FEED: Timing = { delay: [0, 180], duration: [420, 560] };
 
 // 뒤에서 앞으로 돌아온다. 물러나던 도중에 닫으면 지금 보이는 모습에서 출발한다. only가 없으면 화면의 모든 단위.
-export function emerge(root: HTMLElement, receding: Animation[], only?: Element[]) {
+export function emerge(
+  root: HTMLElement,
+  receding: Animation[],
+  only?: Element[],
+  timing: Timing = EMERGE,
+  light?: (element: Element) => boolean,
+) {
   const seen = new Map<Element, Keyframe>();
   receding.forEach((animation) => {
     const element = (animation.effect as KeyframeEffect).target;
@@ -174,5 +186,5 @@ export function emerge(root: HTMLElement, receding: Animation[], only?: Element[
     seen.set(element, { opacity, filter, scale, translate });
   });
   receding.forEach((animation) => animation.cancel());
-  return play(root, false, seen, only);
+  return play(root, false, seen, only, timing, light);
 }
