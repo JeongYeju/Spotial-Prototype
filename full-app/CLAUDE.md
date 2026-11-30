@@ -102,6 +102,7 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 - 누르자마자 화면은 가볍게 어두워지기 시작하고, 테두리 빛은 어느 순간에도 확 켜지지 않게 고르게 차오른다.
 - 인사말이 올라오는 동안 가장자리는 말할 때의 절반 세기로 브리딩한다.
 - 바이브토크는 시작 화면에서든 Spotlight 위에서든 같은 모양이다.
+- Feed·Summary에서 열 때에도 같다. Feed의 모듈(머리글 칩, 가장자리 빛, 카드 한 장씩, 핸들, 입력창, 버튼)은 `feedVibe.ts`가 Full과 같은 `vibeTransition.ts`로 물리고, 창 안의 바이브토크는 `.sf-vibe`로 감싸 바탕과 테두리 빛이 서서히 들어온다. 이 감싸개가 없으면 처음부터 불투명한 화면이 덮여 깊이 전환이 보이지 않는다. 닫힐 때에는 창이 `spotial-vibe-closing`을 먼저 알려 Feed가 함께 돌아오고, 다 걷힌 뒤에 닫는다.
 
 ## 화면 대화 (입력창의 Ask or rearrange, `src/detail/ask.ts`)
 - 바이브토크와의 구분: 입력창은 **지금 보는 화면을 다루고**(이 Spotlight의 저장, Source View에서는 그 저장), 바이브토크는 전체에서 **다른 것을 찾아온다**.

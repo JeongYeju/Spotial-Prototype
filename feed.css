@@ -126,6 +126,8 @@ html[data-keyboard] .phone .feed-glow{opacity:0}
 #full-overlay.is-open{
   opacity:1;
 }
+/* 바이브토크의 창은 흐림·크기 전환 없이 그대로 놓는다. 나타나고 걷히는 모션은 창 안(.sf-vibe)이 맡는다. */
+#vibe-overlay{filter:none;transform:none;transition:none}
 /* 카드가 갈라지며 들어올 때에는 Full이 카드와 같은 모습에서 시작하므로 바로 보인다. */
 #full-overlay.is-split{transition:none}
 /* 타일이 모여 카드가 될 때, 글이 놓일 자리의 뼈대(full-app의 .sf-bones와 같은 모양). 바탕을 밝히는 옅은 흰색이라 카드의 색을 따른다. */

@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => ({
         feedGlow: 'src/feedGlow.ts',
         feedField: 'src/feedField.ts',
         feedInput: 'src/feedInput.ts',
+        feedVibe: 'src/feedVibe.ts',
       },
       output: {
         // Feed가 불러 쓰는 스크립트는 이름을 고정한다.
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => ({
             feedGlow: 'feed-glow.js',
             feedField: 'feed-field.js',
             feedInput: 'feed-input.js',
+            feedVibe: 'feed-vibe.js',
           })[chunk.name] ?? 'assets/[name]-[hash].js',
       },
     },

@@ -332,6 +332,17 @@
 
   function playFeedDepthTransition(away, kind = "vibe") {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+    // 바이브토크는 Full과 같은 깊이 전환을 쓴다(full-app의 feedVibe.ts).
+    const depth = kind === "vibe" && window.spotialVibeDepth;
+    if (depth) {
+      if (away) {
+        recedingAnims = depth.recede();
+      } else {
+        depth.emerge(recedingAnims);
+        recedingAnims = [];
+      }
+      return recedingAnims;
+    }
     const selector = kind === "full" ? RECEDE_PARTS_FULL : RECEDE_PARTS_VIBE;
     const sRect = screen.getBoundingClientRect();
     const parts = Array.from(document.querySelectorAll(selector)).filter(el => {
@@ -882,7 +893,8 @@
     if (typeof flow.setPaused === "function") flow.setPaused(true);
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
-    const minLeadMs = kind === "vibe" ? 140 : 0;
+    // 바이브토크의 창은 투명하게 시작하므로 읽히는 대로 바로 둔다. 어두워지는 것은 창 안의 모션이 한다.
+    const minLeadMs = 0;
     const openedAt = performance.now();
 
     playFeedDepthTransition(true, kind);
@@ -946,14 +958,32 @@
       return;
     }
 
-    overlay.classList.remove("is-open");
-    playFeedDepthTransition(false, kind);
-    window.setTimeout(() => {
+    const settle = () => {
+      overlay.classList.remove("is-open");
       overlay.hidden = true;
+      overlay.style.pointerEvents = "";
       frame.src = "about:blank";
       activeOverlay = null;
+      vibeLeaving = false;
       if (typeof flow.setPaused === "function") flow.setPaused(false);
-    }, 460);
+    };
+    // 창이 걷히는 모션을 마치고 닫아 달라고 한 경우: Feed는 이미 돌아오는 중이다.
+    if (vibeLeaving) {
+      settle();
+      return;
+    }
+    overlay.classList.remove("is-open");
+    playFeedDepthTransition(false, kind);
+    window.setTimeout(settle, 460);
+  }
+
+  // 바이브토크가 걷히기 시작하면 Feed의 모듈도 함께 앞으로 돌아온다.
+  let vibeLeaving = false;
+  function beginVibeExit() {
+    if (activeOverlay !== "vibe" || vibeLeaving) return;
+    vibeLeaving = true;
+    vibeOverlay.style.pointerEvents = "none";
+    playFeedDepthTransition(false, "vibe");
   }
 
   flow.addEventListener("enter-full", e => {
@@ -988,6 +1018,8 @@
       revealMergedCard();
     } else if (msg.type === "spotial-merged") {
       finishMerge();
+    } else if (msg.type === "spotial-vibe-closing") {
+      beginVibeExit();
     } else if (msg.type === "spotial-vibe-close") {
       closeOverlay("vibe");
     } else if (msg.type === "spotial-vibe-match") {

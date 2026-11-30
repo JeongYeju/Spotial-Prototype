@@ -1,0 +1,1 @@
+import{i as e,n as t}from"./assets/vibeTransition-BAk-Ffei.js";var n=`spotial-context .sp-group, .edge-wrap, .feed-glow, .scf-card-wrap, .scf-handle-layer, .sf-input .sf-field, .sf-input button`,r=document.querySelector(`.phone`);if(r){let i=()=>Array.from(r.querySelectorAll(n));Object.assign(window,{spotialVibeDepth:{recede:()=>e(r,i()),emerge:e=>t(r,e,i())}})}

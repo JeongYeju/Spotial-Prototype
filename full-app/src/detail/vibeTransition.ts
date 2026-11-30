@@ -95,10 +95,10 @@ function play(
   timing: Timing = away ? RECEDE : EMERGE,
 ) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
-  const sheet = root.querySelector('.sf');
+  const sheet = root.querySelector('.sf') ?? root;
   const width = document.documentElement.clientWidth;
-  const height = sheet?.clientHeight ?? document.documentElement.clientHeight;
-  const u = (sheet?.clientWidth ?? width) / 440;
+  const height = sheet.clientHeight || document.documentElement.clientHeight;
+  const u = (sheet.clientWidth || width) / 440;
 
   // 화면 밖에 있는 것은 움직일 필요가 없다.
   const found = only ?? Array.from(root.querySelectorAll(VIBE_PARTS));
@@ -161,8 +161,11 @@ export const surface = (root: HTMLElement, tiles: Element[]) => play(root, false
 // 모듈을 뒤로 보낸다. 돌려주는 애니메이션을 취소할 때까지 사라진 채로 있다.
 export const recede = (root: HTMLElement) => play(root, true);
 
-// 뒤에서 앞으로 돌아온다. 물러나던 도중에 닫으면 지금 보이는 모습에서 출발한다.
-export function emerge(root: HTMLElement, receding: Animation[]) {
+// 정한 모듈만 뒤로 보낸다(Feed·Summary, feedVibe.ts).
+export const recedeThese = (root: HTMLElement, parts: Element[]) => play(root, true, new Map(), parts);
+
+// 뒤에서 앞으로 돌아온다. 물러나던 도중에 닫으면 지금 보이는 모습에서 출발한다. only가 없으면 화면의 모든 단위.
+export function emerge(root: HTMLElement, receding: Animation[], only?: Element[]) {
   const seen = new Map<Element, Keyframe>();
   receding.forEach((animation) => {
     const element = (animation.effect as KeyframeEffect).target;
@@ -171,5 +174,5 @@ export function emerge(root: HTMLElement, receding: Animation[]) {
     seen.set(element, { opacity, filter, scale, translate });
   });
   receding.forEach((animation) => animation.cancel());
-  return play(root, false, seen);
+  return play(root, false, seen, only);
 }
