@@ -99,7 +99,7 @@
     genDurationMs: 920,
     skeletonColor: "#30322f", // 모든 스켈레톤(Pill·맥락칩·요약바·인라인칩) 동일 고정 색
     summaryBarHeight: 12.6, // 요약문 스켈레톤 바 두께 (기존 7px × 1.8)
-    chipGap: 6, // 맥락칩 간 고정 간격 (px)
+    chipGap: 2, // 맥락칩 간 고정 간격 (px)
     chipHold: 16, // 맥락칩 스켈레톤 유지 (%)
     chipOffset: 5, // 맥락칩 사이 등장 시차 (%)
     chipInitialWidth: 44, // 맥락칩 시작 너비 (px)
@@ -317,14 +317,19 @@
 
             <div class="sc-footer-bar">
               <button type="button" class="sc-footer-btn" data-action="collapse" aria-label="카드 접기">
-                <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
-                  <path d="M21 7L7 21M7 21H19M7 21V9" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="scBackShade" x1="0" y1="27" x2="27" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="white"/>
+                      <stop offset="1" stop-color="#DBFF86" stop-opacity="0.4"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M21.06 27C21.91 27 22.6 26.31 22.6 25.45C22.6 24.6 21.91 23.91 21.06 23.91H5.3L26.53 2.68C27.15 2.06 27.15 1.07 26.53 0.46C25.92-0.15 24.93-0.15 24.31 0.46L3.08 21.69V5.93C3.08 5.08 2.39 4.39 1.54 4.39C0.69 4.39 0 5.08 0 5.93V25.45C0 26.31 0.69 27 1.54 27H21.06Z" fill="url(#scBackShade)"/>
                 </svg>
               </button>
               <button type="button" class="sc-footer-btn" data-action="refresh" aria-label="생성 애니메이션 재생">
-                <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-                  <path d="M16 4.5C9.65 4.5 4.5 9.65 4.5 16C4.5 22.35 9.65 27.5 16 27.5C22.35 27.5 27.5 22.35 27.5 16C27.5 15.1 27.4 14.2 27.2 13.4" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-                  <path d="M25.5 4.5V10.5H19.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+                  <path d="M15 2.5C8.09 2.5 2.5 8.09 2.5 15C2.5 21.9 8.09 27.5 15 27.5C21.9 27.5 27.5 21.9 27.5 15C27.5 14.37 27.45 13.75 27.36 13.15C27.25 12.39 27.8 11.66 28.57 11.66C29.18 11.66 29.73 12.09 29.82 12.7C29.94 13.45 30 14.21 30 15C30 23.28 23.28 30 15 30C6.71 30 0 23.28 0 15C0 6.71 6.71 0 15 0C18.84 0 22.34 1.44 25 3.81V2.08C25 1.39 25.55 0.83 26.25 0.83C26.94 0.83 27.5 1.39 27.5 2.08V7.08C27.5 7.77 26.94 8.33 26.25 8.33H21.25C20.55 8.33 20 7.77 20 7.08C20 6.39 20.55 5.83 21.25 5.83H23.49C21.26 3.76 18.28 2.5 15 2.5Z" fill="white"/>
                 </svg>
               </button>
             </div>
@@ -453,7 +458,7 @@
       }
 
       // 2. Measure context chips natural widths in Feed (18px) and Summary (13px) sizes
-      const measureChip = (chipEl, fontSize, padX) => {
+      const measureChip = (chipEl, fontSize, padX, weight) => {
         const prevDisp = chipEl.style.display;
         const prevW = chipEl.style.width;
         const prevFs = chipEl.style.fontSize;
@@ -461,27 +466,37 @@
         chipEl.style.display = "inline-grid";
         chipEl.style.width = "auto";
         chipEl.style.fontSize = fontSize + "px";
+        const prevWeight = chipEl.style.fontWeight;
+        chipEl.style.fontWeight = String(weight);
         chipEl.firstElementChild.style.paddingInline = padX + "px";
         const w = chipEl.getBoundingClientRect().width / sc;
         chipEl.style.display = prevDisp;
         chipEl.style.width = prevW;
         chipEl.style.fontSize = prevFs;
+        chipEl.style.fontWeight = prevWeight;
         chipEl.firstElementChild.style.paddingInline = prevPad;
         return Math.max(36, w);
       };
 
       this.chipMetrics = {
-        source1Feed: measureChip(this.chipSource1, 18, 15),
-        source1Summary: measureChip(this.chipSource1, 13, 11),
-        source2Summary: measureChip(this.chipSource2, 13, 11),
-        intentFeed: measureChip(this.chipIntent, 18, 14),
-        intentSummary: measureChip(this.chipIntent, 13, 11)
+        source1Feed: measureChip(this.chipSource1, 20, 15, 700),
+        source1Summary: measureChip(this.chipSource1, 14, 11, 600),
+        source2Summary: measureChip(this.chipSource2, 14, 11, 600),
+        intentFeed: measureChip(this.chipIntent, 20, 13.5, 700),
+        intentSummary: measureChip(this.chipIntent, 14, 10, 600)
       };
 
       // 2.5 Measure expanded summary title rendered height (supports 1~2 lines without pushing media/widgets)
       if (this.hlSummaryEl) {
         const prevTf = this.hlSummaryEl.style.transform;
         this.hlSummaryEl.style.transform = "none";
+        // 펼친 제목은 34에서 한 줄. 길면 24까지 줄이고, 그래도 넘치면 두 줄로 둔다.
+        this.hlSummaryEl.style.fontSize = "";
+        this.hlSummaryEl.style.whiteSpace = "nowrap";
+        const room = this.hlSummaryEl.clientWidth;
+        const need = this.hlSummaryEl.scrollWidth;
+        if (room > 0 && need > room) this.hlSummaryEl.style.fontSize = Math.max(24, Math.floor((34 * room * 10) / need) / 10) + "px";
+        this.hlSummaryEl.style.whiteSpace = "";
         const th = this.hlSummaryEl.getBoundingClientRect().height / sc;
         this.hlSummaryEl.style.transform = prevTf;
         if (th > 10) this.summaryTitleHeight = clamp(th, 22, 54);
@@ -884,7 +899,7 @@
       this.hlFeedEl.style.opacity = hlFeedAlpha.toFixed(3);
       this.hlFeedEl.style.transform = `translate3d(0, ${(e * -4).toFixed(2)}px, 0) scale(${lerp(1, 0.94, ec).toFixed(3)})`;
       this.hlSummaryEl.style.opacity = hlSumAlpha.toFixed(3);
-      this.hlSummaryEl.style.transform = `translate3d(0, ${lerp(-2, -10, e).toFixed(2)}px, 0) scale(${lerp(0.95, 1, e).toFixed(3)})`;
+      this.hlSummaryEl.style.transform = `translate3d(0, ${lerp(8, 0, e).toFixed(2)}px, 0) scale(${lerp(0.95, 1, e).toFixed(3)})`;
 
       const applyBlurRevealTitle = segs => {
         for (const seg of segs) {
@@ -920,7 +935,7 @@
       const chipInitW = this.genTuning.chipInitialWidth;
 
       // 타이틀이 1줄이든 2줄이든 맥락칩은 항상 타이틀 바로 아래에 위치하며, 아래 미디어/위젯(y=120/260)은 밀리지 않음
-      const summaryChipsY = clamp(24 + (this.summaryTitleHeight || 26) + 8, 56, 84);
+      const summaryChipsY = clamp(34 + (this.summaryTitleHeight || 33) + 11, 66, 88);
       this.chipsRowEl.style.transform = `translate3d(${lerp(18, 20, e).toFixed(2)}px, ${lerp(119, summaryChipsY, e).toFixed(2)}px, 0)`;
 
       const renderContextChip = (chipEl, idx, targetW, targetH, fontSize, padX, visibilityScale = 1, marginLeft = 0) => {
@@ -944,6 +959,8 @@
         chipEl.style.height = targetH.toFixed(2) + "px";
         chipEl.style.marginLeft = (marginLeft * visibilityScale).toFixed(2) + "px";
         chipEl.style.fontSize = fontSize.toFixed(2) + "px";
+        chipEl.style.fontWeight = String(Math.round(lerp(700, 600, ec)));
+        chipEl.style.borderWidth = chipEl.classList.contains("sc-chip-source") ? lerp(1.4, 1, ec).toFixed(2) + "px" : "";
         chipEl.style.opacity = visibilityScale.toFixed(3);
         chipEl.style.setProperty("--skeleton", skelVal.toFixed(3));
         chipEl.style.setProperty("--border-alpha", revealAlpha.toFixed(3));
@@ -961,14 +978,14 @@
 
       const m = this.chipMetrics;
       const mapReveal = smoothstep(0.15, 0.85, ec);
-      const chipH = lerp(35, 25, e);
-      const chipFs = lerp(18, 13, ec);
+      const chipH = lerp(36, 26, e);
+      const chipFs = lerp(20, 14, ec);
       const chipPad = lerp(15, 11, ec);
 
       // Chip 0: Messages (always first, marginLeft = 0)
       renderContextChip(this.chipSource1, 0, lerp(m.source1Feed, m.source1Summary, e), chipH, chipFs, chipPad, 1, 0);
       // Chip 1: Map (expands smoothly between Messages & Eat with exact constant gap)
-      renderContextChip(this.chipSource2, 1, m.source2Summary, chipH, 13, 11, mapReveal, chipGap);
+      renderContextChip(this.chipSource2, 1, m.source2Summary, chipH, 14, 11, mapReveal, chipGap);
       // Chip 2: Eat (pushed seamlessly by Messages & Map with constant gap at every single frame!)
       renderContextChip(
         this.chipIntent,
@@ -976,14 +993,14 @@
         lerp(m.intentFeed, m.intentSummary, e),
         lerp(36, 26, e),
         chipFs,
-        lerp(14, 11, ec),
+        lerp(13.5, 10, ec),
         1,
         chipGap
       );
 
       // 4. Media Pills — 신규 컬러베리 A/B/C와 동일하게 4개의 140x140 원형 미디어 균등 겹침!
       const pillHoldFrac = this.genTuning.pillHold / 100;
-      const mediaY = lerp(165, 120, e);
+      const mediaY = lerp(172, 120, e);
 
       const mediaConfigs = [
         { x: 18, w: 140, z: 8, baseOp: 1, stagger: 0 },
@@ -1013,7 +1030,7 @@
         ec > 0.52 ? this.content.media3Summary : this.content.media3Feed;
 
       const plusScale = 1 + Math.max(0, e - 1) * 0.25;
-      this.mediaPlusEl.style.transform = `translate3d(324px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
+      this.mediaPlusEl.style.transform = `translate3d(322.5px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
       this.mediaPlusEl.style.opacity = smoothstep(0.55, 0.88, g).toFixed(3);
 
       // 5. Bottom Summary Copy — Line Skeleton Bars + BlurReveal + Context-Chip Inline Highlight Pills!

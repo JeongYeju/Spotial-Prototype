@@ -42,9 +42,9 @@
   // Exact default tokens locked from user's finalized Studio configuration
   const defaultTokens = Object.freeze({
     spacing: Object.freeze({
-      gap12Px: 38,
-      pitch23Px: 76,
-      pitch34Px: 67,
+      gap12Px: 29.6,
+      pitch23Px: 90.25,
+      pitch34Px: 72.2,
       clipGapPx: 0,
       perspectivePx: 870
     }),
@@ -115,9 +115,9 @@
   const presets = Object.freeze({
     spotialFeed: {
       name: "Spotial 기본값",
-      gap12: 38,
-      pitch23: 76,
-      pitch34: 67,
+      gap12: 29.6,
+      pitch23: 90.25,
+      pitch34: 72.2,
       clipGap: 0,
       perspective: 870,
       slots: [
@@ -175,9 +175,11 @@
   const defaultSpring = Object.freeze({ stiffness: 120, damping: 20, mass: 1.0 });
 
   const defaultHandleConfig = Object.freeze({
+    // 피그마 "1130 정헌 개발 명령": 두께 8, 카드에서 11 밖. 모서리 곡률은 카드(56)보다 조여 44.
     handleOffset: 11,
-    handleThickness: 7,
-    handleLength: 84,
+    handleThickness: 8,
+    handleLength: 82,
+    handleRadius: 44,
     handleIntroMs: 640,
     expandDurationMs: 520,
     clockwiseFlow: true,
@@ -746,16 +748,10 @@
 
         el.append(content, pblurStack, waitSlat, bottomFade, grainDisperse, grainStipple, depthDim, rim, editIndicator);
 
-        // 깔끔한 경량 2레이어 Progressive Blur 슬랫 (0 backdrop-filter → iOS Safari GPU OOM 방지)
+        // 대기 카드: 피그마의 판 모양 (card-asset/wait-slat.js). backdrop-filter를 쓰지 않는다.
         const plbGroup = document.createElement("div");
         plbGroup.className = "scf-plb-group";
-        const plbShape = document.createElement("div");
-        plbShape.className = "scf-plb-shape";
-        const plbShapeBlur = document.createElement("div");
-        plbShapeBlur.className = "scf-plb-shape-blur";
-        const plbRim = document.createElement("div");
-        plbRim.className = "scf-plb-rim";
-        plbGroup.append(plbShapeBlur, plbShape, plbRim);
+        const slat = window.SpotialWaitSlat.create(plbGroup);
 
         // 레거시 호환용 비어 있는 플레이스홀더 (DOM 레이어 0개)
         const bgBlurSheet = document.createElement("div");
@@ -802,9 +798,7 @@
           unit,
           waitSlat,
           plbGroup,
-          plbShape,
-          plbShapeBlur,
-          plbRim,
+          slat,
           bgBlurSheet,
           bgBlurSteps,
           pblurStack,
@@ -818,8 +812,7 @@
           editPill,
           lastBlurKey: "",
           lastFadeKey: "",
-          lastSatKey: "",
-          lastPlbKey: ""
+          lastSatKey: ""
         };
       });
 
@@ -1735,9 +1728,7 @@
           el,
           content,
           plbGroup,
-          plbShape,
-          plbShapeBlur,
-          plbRim,
+          slat,
           bottomFade,
           grainDisperse,
           grainStipple,
@@ -1758,28 +1749,20 @@
         let zIndex = 30;
         let yCut = cardH;
         let bottomInset = 0;
-        let maxBlur = 0;
-        let clearZone = 100;
-        let fillTop = 66;
-        let fillMid = 28;
         let fadeStart = 100;
         let fadeEnd = 100;
-        let slatOpacity = 100;
         let dimAmount = 0;
         let saturation = 100;
         let rimOpacity = 0;
 
         if (d >= 0) {
           const sample = this.sampleSlotAt(d);
-          y = sample.y + (isActiveCard ? 0 : exp * 220);
+          // 펼치면 1번 대기 카드는 Summary 아래에 남고(피그마), 나머지는 아래로 빠진다.
+          const first = isActiveCard ? 0 : clamp(1 - Math.abs(d - 1) * 2);
+          y = isActiveCard ? sample.y : sample.y + exp * lerp(220, ACTIVE_TOP + window.SpotialWaitSlat.PEEK.y - sample.y, first);
           rotX = -sample.angle;
-          maxBlur = sample.maxBlur;
-          clearZone = sample.clearZone;
-          fillTop = sample.fillTop;
-          fillMid = sample.fillMid;
           fadeStart = sample.fadeStart;
           fadeEnd = sample.fadeEnd;
-          slatOpacity = sample.slatOpacity;
           dimAmount = sample.dimAmount;
           saturation = sample.saturation;
 
@@ -1815,7 +1798,7 @@
 
           // 활성 카드 펼침 시 대기 카드들은 부드럽게 아래로 페이드아웃
           if (!isActiveCard) {
-            opacity *= clamp(1 - exp * 1.75, 0, 1);
+            opacity *= lerp(clamp(1 - exp * 1.75, 0, 1), 1, first);
           }
 
           const depthRimFade = clamp(1 - Math.max(0, d - 1) * 0.38, 0.1, 1);
@@ -1831,8 +1814,6 @@
           y = ACTIVE_TOP - up * (CARD_H_FEED * 0.76);
           rotX = Math.min(1.1, up) * 26;
           opacity = clamp(1 - up * 1.4, 0, 1) * (isActiveCard ? 1 : clamp(1 - exp * 1.75, 0, 1));
-          maxBlur = Math.min(16, up * 14);
-          clearZone = Math.max(20, 100 - up * 70);
           fadeStart = 100;
           dimAmount = Math.min(45, up * 42);
           saturation = lerp(this.slots[0].saturation, 60, clamp(up, 0, 1));
@@ -1898,63 +1879,16 @@
           }
         }
 
-        // 3. 대기 카드(2·3·4번): 경량 2레이어 Progressive Blur 슬랫 (0 backdrop-filter → iOS Safari 크래시 완전 방지)
+        // 3. 대기 카드(2·3·4번): 자리 사이를 넘어갈 때는 외곽선·흐림·투명도를 함께 섞는다
         if (waitBlend > 0.005) {
-          const finalSlatAlpha = waitBlend * clamp(slatOpacity / 100, 0, 1) * clamp(1 - dimAmount / 100, 0.04, 1);
+          const { slatAt, mix, PEEK } = window.SpotialWaitSlat;
+          let shape = slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R });
+          const peek = clamp(exp) * clamp(1 - Math.abs(d - 1) * 2);
+          if (peek > 0.001) shape = mix(shape, PEEK, peek);
           plbGroup.style.visibility = "visible";
-          plbGroup.style.opacity = finalSlatAlpha.toFixed(3);
-          plbGroup.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
-          plbRim.style.opacity = (rimOpacity * 0.8).toFixed(3);
-
-          // 투시 보정 라운드 R값: rotateX(-angle)로 눕혀도 정면에서 보는 것처럼 둥글게 Ry = Rx / cos(angle) 보정
-          const angleRad = (Math.abs(finalRotX) * Math.PI) / 180;
-          const cosA = Math.max(0.38, Math.cos(angleRad));
-          const rx = CARD_R;
-          const ry = Math.min(110, Math.round(rx / cosA));
-          const slatH = Math.max(88, Math.min(220, yCut * 1.15));
-          const cornerBlurEnabled = this.getAttribute("data-corner-blur") === "true";
-
-          const plbKey = `${Math.round(slatH / 2) * 2}_${ry}_${Math.round(maxBlur)}_${Math.round(clearZone)}_${Math.round(fillTop)}_${Math.round(fillMid)}_${Math.round(fadeStart)}_${Math.round(fadeEnd)}_${cornerBlurEnabled ? Math.round(d * 4) : 0}`;
-          if (node.lastPlbKey !== plbKey) {
-            node.lastPlbKey = plbKey;
-            const topA = clamp(fillTop / 100, 0, 1);
-            const midA = clamp(fillMid / 100, 0, 1);
-            const fStart = clamp(fadeStart, 0, 95);
-            const fEnd = Math.max(fStart + 8, clamp(fadeEnd, 10, 100));
-            const shapeFill = `linear-gradient(to bottom, rgba(255,255,255,${topA.toFixed(3)}) 0%, rgba(212,216,222,${midA.toFixed(3)}) ${fStart.toFixed(1)}%, rgba(212,216,222,0) ${fEnd.toFixed(1)}%, rgba(0,0,0,0) 100%)`;
-            const radCss = `${rx}px ${rx}px 14px 14px / ${ry}px ${ry}px 14px 14px`;
-            const clearPct = clamp(clearZone, 0, 96);
-            const safeBlur = clamp(maxBlur * 0.48, 0, 14);
-            const topCornerBlur = cornerBlurEnabled ? clamp(Math.max(0, (d - 0.6) * 2.4), 0, 7) : 0;
-
-            plbShape.style.height = slatH.toFixed(1) + "px";
-            plbShape.style.background = shapeFill;
-            plbShape.style.borderRadius = radCss;
-            plbShape.style.filter = topCornerBlur > 0.2 ? `blur(${topCornerBlur.toFixed(1)}px)` : "none";
-            plbRim.style.borderRadius = `${rx}px ${rx}px 0 0 / ${ry}px ${ry}px 0 0`;
-
-            if (safeBlur > 0.3) {
-              const sharpFadeEnd = Math.min(98, clearPct + 42);
-              const sharpMask = `linear-gradient(to bottom, #000 0%, #000 ${clearPct.toFixed(1)}%, rgba(0,0,0,0) ${sharpFadeEnd.toFixed(1)}%)`;
-              plbShape.style.maskImage = sharpMask;
-              plbShape.style.webkitMaskImage = sharpMask;
-
-              const blurMaskStart = Math.max(0, clearPct - 10);
-              const blurMaskPeak = Math.min(92, clearPct + 28);
-              const blurMask = `linear-gradient(to bottom, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.35) ${blurMaskStart.toFixed(1)}%, #000 ${blurMaskPeak.toFixed(1)}%, #000 100%)`;
-              plbShapeBlur.style.visibility = "visible";
-              plbShapeBlur.style.height = slatH.toFixed(1) + "px";
-              plbShapeBlur.style.background = shapeFill;
-              plbShapeBlur.style.borderRadius = radCss;
-              plbShapeBlur.style.filter = `blur(${safeBlur.toFixed(1)}px)`;
-              plbShapeBlur.style.maskImage = blurMask;
-              plbShapeBlur.style.webkitMaskImage = blurMask;
-            } else {
-              plbShape.style.maskImage = "none";
-              plbShape.style.webkitMaskImage = "none";
-              plbShapeBlur.style.visibility = "hidden";
-            }
-          }
+          plbGroup.style.opacity = (waitBlend * shape.opacity).toFixed(3);
+          // 위 테두리는 1번 대기에만 있다.
+          node.slat.draw(shape, clamp(1 - Math.abs(d - 1) * 2) * (1 - peek));
         } else {
           plbGroup.style.visibility = "hidden";
           plbGroup.style.opacity = "0";
@@ -2047,7 +1981,7 @@
 
       const ox = PAD_X;
       const oy = scrollPresence > 0 ? activeY : ACTIVE_TOP;
-      const geom = getPerimeterSegments(CARD_W, activeH, CARD_R, d, ox, oy);
+      const geom = getPerimeterSegments(CARD_W, activeH, h.handleRadius ?? CARD_R, d, ox, oy);
 
       this.trackPathEl.setAttribute("d", buildClosedTrackPath(geom));
 
@@ -2095,7 +2029,9 @@
 
         pathEl.setAttribute("d", pathD);
         pathEl.setAttribute("stroke-width", String(strokeW));
-        pathEl.style.opacity = handleOpacity.toFixed(3);
+        // 접힌 카드의 핸들은 오른쪽 아래 하나다. 첫 핸들은 펼치면서 왼쪽 위에서 나타나 오른쪽 위로 간다.
+        const opacity = i === 0 ? handleOpacity * clamp(exp * 2.4) : handleOpacity;
+        pathEl.style.opacity = opacity.toFixed(3);
         pathEl.style.filter = dissolveBlur > 0.15 ? `blur(${dissolveBlur.toFixed(2)}px)` : "";
 
         glowEl.setAttribute("d", pathD);
@@ -2105,7 +2041,7 @@
         const hitBtn = this.handleHits[i];
         hitBtn.style.left = midPt.x.toFixed(2) + "px";
         hitBtn.style.top = midPt.y.toFixed(2) + "px";
-        hitBtn.style.pointerEvents = handleOpacity > 0.25 ? "auto" : "none";
+        hitBtn.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
       }
     }
 

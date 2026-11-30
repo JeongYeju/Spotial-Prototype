@@ -101,8 +101,8 @@ spotial-card-feed .scf-card-wrap {
 }
 
 /* =====================================================================
-   대기 카드(2·3·4번) 경량 Progressive Blur 슬랫 (GPU 메모리 안전, 0 backdrop-filter)
-   - 상단(선명) → 하단(부드러운 블러+페이드) 2레이어 합성으로 iOS Safari OOM 크래시 완전 방지
+   대기 카드(2·3·4번): 피그마의 판 모양. 또렷한 층과 흐린 층을 겹쳐 아래로 갈수록 흐려진다
+   (모양·수치는 wait-slat.js, backdrop-filter 0)
    ===================================================================== */
 spotial-card-feed .scf-plb-group {
   position: absolute;
@@ -110,43 +110,24 @@ spotial-card-feed .scf-plb-group {
   top: 0;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 0%;
   overflow: visible;
   pointer-events: none;
   z-index: 2;
   opacity: 0;
 }
 
-spotial-card-feed .scf-plb-shape {
+spotial-card-feed .scf-slat-layer {
   position: absolute;
   left: 0;
-  right: 0;
   top: 0;
-  height: 140px;
-  border-radius: 54px 54px 12px 12px;
+  padding: 30px;
+  box-sizing: border-box;
   pointer-events: none;
 }
 
-spotial-card-feed .scf-plb-shape-blur {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 140px;
-  border-radius: 54px 54px 12px 12px;
-  pointer-events: none;
-}
-
-spotial-card-feed .scf-plb-rim {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 60px;
-  border-radius: 54px 54px 0 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
-  pointer-events: none;
-  opacity: 0;
+spotial-card-feed .scf-slat-svg {
+  display: block;
+  overflow: visible;
 }
 
 /* 레거시 2D backdrop-filter 시트 비활성화 (iOS Safari GPU OOM 크래시 원인 제거) */
