@@ -541,6 +541,10 @@
 
     // Pointer / Pinch / Wheel gesture state
     activePointers = new Map();
+    pinchPointers = new Map(); // 핀치를 받는 면에 닿은 손가락들
+    pinchSurface = null;
+    pinchOff = null;
+    pinchedAt = 0; // 핀치가 끝난 때. 직후에 손가락을 떼며 생기는 누름은 버린다.
     gesture = null;
     lastWheelAt = 0;
     wheelRun = { sum: 0, locked: false, steppedAt: 0, floor: Infinity, at: 0 };
@@ -981,11 +985,7 @@
           e.stopPropagation();
           btn.setPointerCapture(e.pointerId);
           this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-          if (this.activePointers.size === 2) {
-            this.beginPinchGesture();
-            return;
-          }
+          if (this.pinchPointers.size >= 2) return; // 두 번째 손가락은 핀치다.
 
           this.expandAnim = null;
           this.dataset.draggingHandle = "true";
@@ -1016,20 +1016,12 @@
         btn.addEventListener("pointermove", e => {
           if (!this.activePointers.has(e.pointerId)) return;
           this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (this.gesture?.type === "pinch") {
-            this.updatePinchGesture();
-            return;
-          }
           if (this.gesture?.type !== "handle" || this.gesture.pointerId !== e.pointerId) return;
           this.updateHandleDrag(e);
         });
 
         const endHandle = e => {
           this.activePointers.delete(e.pointerId);
-          if (this.gesture?.type === "pinch") {
-            if (this.activePointers.size < 2) this.endPinchGesture();
-            return;
-          }
           if (this.gesture?.type !== "handle" || this.gesture.pointerId !== e.pointerId) return;
           const g = this.gesture;
           this.gesture = null;
@@ -1061,10 +1053,7 @@
         this.viewport.setPointerCapture(e.pointerId);
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-        if (this.activePointers.size === 2) {
-          this.beginPinchGesture();
-          return;
-        }
+        if (this.pinchPointers.size >= 2) return; // 두 번째 손가락은 핀치다.
 
         this.viewport.classList.add("is-dragging");
         this.gesture = {
@@ -1084,11 +1073,6 @@
       this.viewport.addEventListener("pointermove", e => {
         if (!this.activePointers.has(e.pointerId)) return;
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (this.gesture?.type === "pinch") {
-          this.updatePinchGesture();
-          return;
-        }
 
         if (this.gesture?.type === "scroll" && this.gesture.pointerId === e.pointerId) {
           const now = performance.now();
@@ -1124,10 +1108,6 @@
 
       const endViewportPointer = e => {
         this.activePointers.delete(e.pointerId);
-        if (this.gesture?.type === "pinch") {
-          if (this.activePointers.size < 2) this.endPinchGesture();
-          return;
-        }
         if (this.gesture?.type === "scroll" && this.gesture.pointerId === e.pointerId) {
           const g = this.gesture;
           this.viewport.classList.remove("is-dragging");
@@ -1191,33 +1171,7 @@
         "wheel",
         e => {
           e.preventDefault();
-          const isPinch = e.ctrlKey || e.metaKey;
-          if (isPinch) {
-            this.expandAnim = null;
-            const delta = -e.deltaY * 0.0085;
-            // 트랙패드의 벌리기는 잘게 나뉘어 오므로 모아서 본다.
-            if (this.expandProgress >= 0.98 && delta > 0) {
-              this.fullPinch = (this.fullPinch || 0) + delta;
-              clearTimeout(this.fullPinchTimer);
-              this.fullPinchTimer = setTimeout(() => (this.fullPinch = 0), 200);
-              if (this.fullPinch > 0.25) {
-                this.fullPinch = 0;
-                this.requestFull();
-              }
-              return;
-            }
-            this.expandProgress = clamp(this.expandProgress + delta);
-            this.expandTarget = this.expandProgress;
-            this.dataset.draggingHandle = "true";
-            this.showGesturePill(delta >= 0 ? "핀치줌 · 카드 펼치는 중" : "핀치아웃 · 카드 접는 중");
-
-            clearTimeout(this.wheelPinchTimer);
-            this.wheelPinchTimer = setTimeout(() => {
-              this.dataset.draggingHandle = "false";
-              this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
-            }, 130);
-            return;
-          }
+          if (e.ctrlKey || e.metaKey) return; // 핀치(ctrl+휠)는 핀치를 받는 면에서 처리한다.
 
           if (this.expanded) {
             this.summaryWheel(e);
@@ -1233,18 +1187,68 @@
         { passive: false }
       );
 
+      this.setPinchSurface(this.pinchSurface || this.viewport);
+    }
+
+    // 핀치를 받는 면. Feed에서는 화면 전체라, 카드 밖(머리글, 대기 카드, 입력창 둘레)에서도 벌리고 오므릴 수 있다.
+    setPinchSurface(surface) {
+      this.pinchOff?.();
+      this.pinchSurface = surface;
+      const off = [];
+      const on = (type, listener, options) => {
+        surface.addEventListener(type, listener, options);
+        off.push(() => surface.removeEventListener(type, listener, options));
+      };
+      this.pinchOff = () => off.forEach(remove => remove());
+
+      // 손가락은 가장 먼저 받는다(capture). 핸들처럼 알림을 멈추는 곳에 닿아도 센다.
+      const early = { capture: true };
+      on("pointerdown", e => {
+        if (this.paused) return;
+        if (e.isPrimary) this.pinchPointers.clear(); // 첫 손가락이면 남은 기록은 놓친 것이다.
+        this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.pinchPointers.size === 2) this.beginPinchGesture();
+      }, early);
+      on("pointermove", e => {
+        if (!this.pinchPointers.has(e.pointerId)) return;
+        this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.gesture?.type === "pinch") this.updatePinchGesture();
+      }, early);
+      const lift = e => {
+        if (!this.pinchPointers.delete(e.pointerId)) return;
+        if (this.pinchPointers.size >= 2) return;
+        if (this.gesture?.type === "pinch") {
+          this.pinchedAt = performance.now();
+          this.endPinchGesture();
+        }
+      };
+      on("pointerup", lift, early);
+      on("pointercancel", lift, early);
+      on("click", e => {
+        if (performance.now() - this.pinchedAt > 400) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }, early);
+
+      on("wheel", e => {
+        if (!(e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        if (!this.paused) this.wheelPinch(e);
+      }, { passive: false });
+
       // Safari native trackpad / touch gesture events
       let safariStartExpand = 0;
-      this.viewport.addEventListener("gesturestart", e => {
+      on("gesturestart", e => {
         e.preventDefault();
+        if (this.paused) return;
         safariStartExpand = this.expandProgress;
         this.gestureEntered = false;
         this.expandAnim = null;
         this.dataset.draggingHandle = "true";
       });
-      this.viewport.addEventListener("gesturechange", e => {
+      on("gesturechange", e => {
         e.preventDefault();
-        if (this.gestureEntered) return;
+        if (this.paused || this.gestureEntered) return;
         // 펼친 카드를 더 벌리면 Full로(앱의 핀치와 같은 1.25배, full-app/src/detail/pinch.ts)
         if (safariStartExpand >= 0.9 && e.scale >= 1.25) {
           this.gestureEntered = true;
@@ -1255,12 +1259,39 @@
         this.expandTarget = this.expandProgress;
         this.showGesturePill(e.scale >= 1 ? "핀치줌 · 펼치는 중" : "핀치아웃 · 접는 중");
       });
-      this.viewport.addEventListener("gestureend", e => {
+      on("gestureend", e => {
         e.preventDefault();
-        if (this.gestureEntered) return;
+        if (this.paused || this.gestureEntered) return;
         this.dataset.draggingHandle = "false";
         this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
       });
+    }
+
+    // 트랙패드의 핀치(ctrl+휠)
+    wheelPinch(e) {
+      this.expandAnim = null;
+      const delta = -e.deltaY * 0.0085;
+      // 트랙패드의 벌리기는 잘게 나뉘어 오므로 모아서 본다.
+      if (this.expandProgress >= 0.98 && delta > 0) {
+        this.fullPinch = (this.fullPinch || 0) + delta;
+        clearTimeout(this.fullPinchTimer);
+        this.fullPinchTimer = setTimeout(() => (this.fullPinch = 0), 200);
+        if (this.fullPinch > 0.25) {
+          this.fullPinch = 0;
+          this.requestFull();
+        }
+        return;
+      }
+      this.expandProgress = clamp(this.expandProgress + delta);
+      this.expandTarget = this.expandProgress;
+      this.dataset.draggingHandle = "true";
+      this.showGesturePill(delta >= 0 ? "핀치줌 · 카드 펼치는 중" : "핀치아웃 · 카드 접는 중");
+
+      clearTimeout(this.wheelPinchTimer);
+      this.wheelPinchTimer = setTimeout(() => {
+        this.dataset.draggingHandle = "false";
+        this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
+      }, 130);
     }
 
     updateHandleDrag(e) {
@@ -1293,10 +1324,12 @@
     }
 
     beginPinchGesture() {
-      const pts = [...this.activePointers.values()];
+      const pts = [...this.pinchPointers.values()];
       if (pts.length < 2) return;
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       this.expandAnim = null;
+      // 한 손가락으로 끌던 중이면 보던 카드로 되돌린다.
+      if (this.gesture?.type === "scroll") this.scrollTarget = this.gesture.baseCard;
       this.viewport.classList.remove("is-dragging");
       this.dataset.draggingHandle = "true";
       this.gesture = {
@@ -1308,7 +1341,7 @@
     }
 
     updatePinchGesture() {
-      const pts = [...this.activePointers.values()];
+      const pts = [...this.pinchPointers.values()];
       if (pts.length < 2 || !this.gesture) return;
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const deltaPx = dist - this.gesture.startDist;

@@ -2,7 +2,7 @@
 :root{color-scheme:dark;font-family:SpotialFamiljen,system-ui,sans-serif;background:#191a18;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{display:grid;place-items:center}
-.phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px)}
+.phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px);touch-action:none}
 .edge,.edge-wrap,.floor{position:absolute;pointer-events:none}
 /* 좌상단의 빛(feed-edge.js가 캔버스로 그린다): 가장자리는 또렷하고 봉우리(y=167.72)로 갈수록 흐려지며 연기처럼 번진다. 봉우리 끝이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬 */
 .edge-wrap{
@@ -108,7 +108,7 @@ html[data-keyboard] .phone .feed-glow{opacity:0}
   to{opacity:0;transform:translateY(-.85em);filter:blur(10px);color:#6a9fd4}
 }
 
-.results{position:absolute;z-index:7;bottom:94px;left:31px;right:31px;max-height:245px;overflow:auto;background:#242625;color:white;border:1px solid #fff3;border-radius:24px;padding:16px 18px}
+.results{position:absolute;z-index:7;bottom:94px;left:31px;right:31px;max-height:245px;overflow:auto;touch-action:pan-y;background:#242625;color:white;border:1px solid #fff3;border-radius:24px;padding:16px 18px}
 .results p{margin:0 22px 4px 0;font-size:14px}
 .results button{cursor:pointer;border:0;background:transparent;color:inherit;font:inherit}
 .dismiss{position:absolute;right:10px;top:6px;font-size:24px!important}

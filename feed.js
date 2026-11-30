@@ -150,6 +150,7 @@
   };
 
   deck.append(flow);
+  flow.setPinchSurface(screen); // Full처럼 화면 어디서나 벌리고 오므린다.
   function applyUnit(config) {
     if (!config) return;
     for (const {unit,card} of flow.cardNodes) {
