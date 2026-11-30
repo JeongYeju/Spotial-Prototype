@@ -1,4 +1,9 @@
 // Move the card's actual paths between the deck, the transition surface and Full.
+
+// Full ⇄ Source View의 핸들과 같은 시간·곡선(full-app/src/detail/handles.ts의 HANDLE_MS, easeOut).
+// 빠르게 출발해 부드럽게 멈춘다.
+const SOURCE_HANDLE = { ms: 620, ease: t => 1 - (1 - t) ** 4 };
+
 function createFeedHandles(flow, phone, frame) {
   const layer = phone.querySelector(".transition-handles");
   const paths = flow.handlePathEls;
@@ -52,7 +57,7 @@ function createFeedHandles(flow, phone, frame) {
     });
   }
 
-  function move(toFull, duration, done) {
+  function move(toFull, duration, done, easing = t => t * t * (3 - 2 * t)) {
     cancelAnimationFrame(raf);
     if (phase === "summary") ordered = flow.handleConfig.clockwiseFlow ? paths : [...paths].reverse();
     const from = ordered.map(geometry);
@@ -73,7 +78,7 @@ function createFeedHandles(flow, phone, frame) {
     const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
     function draw(now) {
       const t = instant ? 1 : Math.min(1, (now-start)/duration);
-      const ease = t*t*(3-2*t);
+      const ease = easing(t);
       ordered.forEach((path,i) => {
         const outline = from[i].points.map(([x,y],j) => {
           const [u,v] = to[i].points[j];

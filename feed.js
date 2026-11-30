@@ -538,6 +538,14 @@
     await Promise.allSettled(fullOverlay.getAnimations().map(animation => animation.finished));
     if (activeOverlay !== "full" || !handles.atFull()) return;
     fullFrame.contentWindow?.postMessage({ type: "spotial-handles-landed" }, location.origin);
+    // 하단 입력창은 Full의 것이 나타난 뒤에 넘긴다. 핸들이 먼저 도착해도 입력창이 비지 않는다.
+    fullMorphTimers.push(
+      window.setTimeout(() => {
+        if (activeOverlay !== "full" || !fullFrameWarm) return;
+        screen.classList.remove("is-full-morphing");
+        screen.classList.add("is-full-open");
+      }, 40)
+    );
   }
 
   function revealFullOverlay() {
@@ -567,22 +575,13 @@
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
     playSummaryFullChoreography(true);
 
-    // 2) 핸들 Smart Animate (Summary 카드 TR/BL → Full 스크린 모서리 TR/BL, 1200ms)
-    handles.move(true, 1200, () => {
+    // 2) 핸들 Smart Animate (Summary 카드 TR/BL → Full 스크린 모서리 TR/BL). Source View와 같은 시간·곡선
+    handles.move(true, SOURCE_HANDLE.ms, () => {
       if (activeOverlay !== "full") return;
       if (fullFrameWarm && fullFrame.contentWindow) {
         landFullHandles();
       }
-      fullMorphTimers.push(
-        window.setTimeout(() => {
-          if (activeOverlay !== "full") return;
-          if (fullFrameWarm) {
-            screen.classList.remove("is-full-morphing");
-            screen.classList.add("is-full-open");
-          }
-        }, 40)
-      );
-    });
+    }, SOURCE_HANDLE.ease);
 
     // 3) 440ms 시점에 투명 배경 Full 스크린 진입 → Hero·타일이 순차 블러 리빌 (전체 ~1.6초)
     fullMorphTimers.push(
@@ -657,8 +656,8 @@
         swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
       }
 
-      // 1) 핸들 Smart Animate 역전환 (Full 모서리 → Summary 카드 모서리, 1080ms)
-      handles.move(false, 1080);
+      // 1) 핸들 Smart Animate 역전환 (Full 모서리 → Summary 카드 모서리). Source View에서 돌아올 때와 같다.
+      handles.move(false, SOURCE_HANDLE.ms, undefined, SOURCE_HANDLE.ease);
 
       // 2) Full 콘텐츠가 순차 블러 퇴장하는 동안 340ms부터 Summary·맥락칩이 순차 블러 복귀
       fullMorphTimers.push(
@@ -713,8 +712,6 @@
         fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id }, "*");
         if (handles.atFull()) {
           landFullHandles();
-          screen.classList.remove("is-full-morphing");
-          screen.classList.add("is-full-open");
         }
         revealFullOverlay();
       }
