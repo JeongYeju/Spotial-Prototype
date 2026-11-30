@@ -21,6 +21,9 @@
   const CARD_SMOOTHING = 0.6; // spotial-card.js의 카드 모서리와 같은 값
   const PAD_X = 28;
   const ACTIVE_TOP = 32;
+  // 한 장을 넘기는 손가락의 거리(스테이지 좌표가 아닌 화면 px)
+  const DRAG_STEP_FEED = 180;
+  const DRAG_STEP_SUMMARY = 260;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // 6단 스텝 Progressive Blur 비율 곡선 (카드 에셋 레퍼런스/3d.html 동일)
@@ -748,7 +751,7 @@
           }
           if (this.gesture?.moved) return;
           const rel = this.getRelativeOffset(index, this.scrollTarget);
-          if (Math.abs(rel) > 0.15 && this.expandProgress < 0.2) {
+          if (Math.abs(rel) > 0.15) {
             this.scrollBySteps(Math.round(rel));
           }
         });
@@ -1066,14 +1069,9 @@
 
           if (Math.abs(dyTotal) > 6) this.gesture.moved = true;
 
-          if (this.expandProgress > 0.15) {
-            if (Math.abs(dyTotal) > 24) {
-              this.showGesturePill("핸들 또는 핀치아웃으로 접은 뒤 스크롤하세요");
-            }
-            return;
-          }
-
-          let nextProgress = this.gesture.startScroll - dyTotal / 180;
+          // 펼친 카드는 한 장의 거리가 길어, 손가락을 더 움직여야 한 장이 넘어간다.
+          const stepPx = lerp(DRAG_STEP_FEED, DRAG_STEP_SUMMARY, this.expandProgress);
+          let nextProgress = this.gesture.startScroll - dyTotal / stepPx;
           if (!this.options.infiniteLoop) {
             const maxIdx = this.cards.length - 1;
             if (nextProgress < 0) nextProgress *= 0.28;
@@ -1118,7 +1116,7 @@
                     })
                   );
                 }
-              } else if (!this.expanded) {
+              } else {
                 this.scrollToCard(index);
               }
             }
@@ -1127,9 +1125,14 @@
             this.viewport.releasePointerCapture(e.pointerId);
           } catch (_) {}
 
-          if (g.moved && this.expandProgress <= 0.15) {
+          if (g.moved) {
             const flickBoost = -g.dragVelocityY * 0.4;
             let snapped = Math.round(this.scrollPos + flickBoost);
+            // 펼친 Summary는 읽는 화면이라 세게 넘겨도 한 장씩만 간다.
+            if (this.expanded) {
+              const from = Math.round(g.startScroll);
+              snapped = clamp(snapped, from - 1, from + 1);
+            }
             if (!this.options.infiniteLoop) {
               snapped = clamp(snapped, 0, this.cards.length - 1);
             }
@@ -1176,11 +1179,6 @@
               this.dataset.draggingHandle = "false";
               this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
             }, 130);
-            return;
-          }
-
-          if (this.expandProgress > 0.2) {
-            this.showGesturePill("핀치(Ctrl+휠) 또는 핸들로 카드를 접어주세요");
             return;
           }
 
@@ -1379,7 +1377,6 @@
     }
 
     scrollBySteps(delta) {
-      if (this.expandProgress > 0.1) this.setExpanded(false);
       let next = Math.round(this.scrollTarget) + delta;
       if (!this.options.infiniteLoop) {
         next = clamp(next, 0, this.cards.length - 1);
@@ -1388,7 +1385,6 @@
     }
 
     scrollToCard(index) {
-      if (this.expandProgress > 0.1) this.setExpanded(false);
       const n = this.cards.length;
       if (!this.options.infiniteLoop) {
         this.scrollTarget = clamp(index, 0, n - 1);
@@ -1684,6 +1680,28 @@
       this.rafId = requestAnimationFrame(tick);
     }
 
+    // d는 활성 자리에서 몇 번째인지(0 = 활성, 1 = 첫 대기, 음수 = 위로 빠져나간 카드). 카드의 위쪽 위치를 준다.
+    cardTop(d, exp) {
+      if (d < 0) return ACTIVE_TOP + d * (lerp(CARD_H_FEED, CARD_H_SUMMARY, exp) + this.spacing.gap12);
+      const rest = this.sampleSlotAt(d).y;
+      // 펼치면 1번 대기 카드는 Summary 아래에 남고(피그마), 그 뒤의 카드는 아래로 빠져 있다가 넘길 때 그 자리로 올라온다.
+      const peekTop = ACTIVE_TOP + window.SpotialWaitSlat.PEEK.y;
+      const open = d <= 1 ? lerp(ACTIVE_TOP, peekTop, d) : lerp(rest + 220, peekTop, clamp(2 - d));
+      return lerp(rest, open, exp);
+    }
+
+    // 대기 자리(d > 0)의 외곽선. 펼친 상태에서는 첫 대기가 Summary 아래의 판(PEEK)이고, 올라오며 Summary 카드의 모양이 된다.
+    waitShape(d, exp) {
+      const { SLATS, PEEK, slatAt, mix } = window.SpotialWaitSlat;
+      if (d < 1) {
+        const front = slatAt(0, { w: CARD_W, h: lerp(CARD_H_FEED, CARD_H_SUMMARY, exp), r: CARD_R });
+        return mix(front, mix(SLATS[0], PEEK, exp), d);
+      }
+      const shape = slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R });
+      const peek = exp * clamp(2 - d);
+      return peek > 0.001 ? mix(shape, PEEK, peek) : shape;
+    }
+
     // ------------------------------------------------------------------
     // Core 3D Accordion Renderer (Per-Slot Interpolation + Zero-Overlap + 6-Step Blur + Bottom Fade)
     // ------------------------------------------------------------------
@@ -1711,8 +1729,9 @@
 
         const d = this.getRelativeOffset(i, this.scrollPos);
         const isActiveCard = Math.abs(d) < 0.5;
-        const localExp = isActiveCard ? exp : 0;
-        const cardH = isActiveCard ? activeH : CARD_H_FEED;
+        // 활성 자리를 드나드는 카드는 펼친 정도를 함께 가진다. 그래야 넘기는 동안 높이가 튀지 않는다.
+        const cardExp = Math.abs(d) < 0.999 ? exp : 0;
+        const cardH = lerp(CARD_H_FEED, CARD_H_SUMMARY, cardExp);
 
         let y = ACTIVE_TOP;
         let rotX = 0;
@@ -1720,6 +1739,7 @@
         let zIndex = 30;
         let yCut = cardH;
         let outlineShape = null;
+        let tuck = 0; // 위로 빠지는 Summary 카드에서 윗선 위로 넘어가 걷히는 높이
         let fadeStart = 100;
         let fadeEnd = 100;
         let dimAmount = 0;
@@ -1728,9 +1748,7 @@
 
         if (d >= 0) {
           const sample = this.sampleSlotAt(d);
-          // 펼치면 1번 대기 카드는 Summary 아래에 남고(피그마), 나머지는 아래로 빠진다.
-          const first = isActiveCard ? 0 : clamp(1 - Math.abs(d - 1) * 2);
-          y = isActiveCard ? sample.y : sample.y + exp * lerp(220, ACTIVE_TOP + window.SpotialWaitSlat.PEEK.y - sample.y, first);
+          y = this.cardTop(d, exp);
           rotX = -sample.angle;
           fadeStart = sample.fadeStart;
           fadeEnd = sample.fadeEnd;
@@ -1738,7 +1756,7 @@
           saturation = sample.saturation;
 
           // 올라오는 중인 카드는 눕히지 않고, 대기 판과 같은 외곽선으로 자른다.
-          outlineShape = d > 0.002 ? window.SpotialWaitSlat.slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R }) : null;
+          outlineShape = d > 0.002 ? this.waitShape(d, exp) : null;
           rotX = 0;
           yCut = outlineShape ? Math.min(cardH, outlineShape.h) : cardH;
 
@@ -1751,13 +1769,11 @@
             opacity = 0;
           }
 
-          // 활성 카드 펼침 시 대기 카드들은 부드럽게 아래로 페이드아웃
-          if (!isActiveCard) {
-            opacity *= lerp(clamp(1 - exp * 1.75, 0, 1), 1, first);
-          }
+          // 활성 카드 펼침 시 첫 대기 뒤의 카드들은 부드럽게 아래로 페이드아웃
+          opacity *= lerp(clamp(1 - exp * 1.75, 0, 1), 1, clamp(2 - d));
 
           const depthRimFade = clamp(1 - Math.max(0, d - 1) * 0.38, 0.1, 1);
-          rimOpacity = (isActiveCard ? clamp(sample.angle / 30, 0, 1) * (1 - localExp) : clamp(sample.angle / 30, 0, 1)) * depthRimFade;
+          rimOpacity = clamp(sample.angle / 30, 0, 1) * (1 - cardExp) * depthRimFade;
           // 카드 사이 2D Background Blur 시트(zIndex + 1)를 끼워 넣기 위해 슬롯 간 z-index 간격을 10씩 확보!
           zIndex = Math.max(2, 40 - Math.round(d * 10));
 
@@ -1767,15 +1783,18 @@
           // 위로 빠져나가는 이전 카드 (d < 0)
           const up = Math.abs(d);
           // 올라오는 카드와 늘 gap12만큼 떨어져 함께 올라간다. 모서리가 겹치지 않는다.
-          y = ACTIVE_TOP - up * (CARD_H_FEED + this.spacing.gap12);
+          y = this.cardTop(d, exp);
           rotX = Math.min(1.1, up) * 26;
-          opacity = clamp(1 - up * 1.4, 0, 1) * (isActiveCard ? 1 : clamp(1 - exp * 1.75, 0, 1));
+          // 펼친 카드는 줄어들며 비키므로 조금 더 늦게 옅어져, 넘기는 중간이 비어 보이지 않는다.
+          opacity = clamp(1 - up * lerp(1.4, 1.1, cardExp), 0, 1) * (Math.abs(d) < 0.999 ? 1 : clamp(1 - exp * 1.75, 0, 1));
           fadeStart = 100;
           dimAmount = Math.min(45, up * 42);
           saturation = lerp(this.slots[0].saturation, 60, clamp(up, 0, 1));
           yCut = cardH;
           rimOpacity = 0;
           zIndex = Math.max(1, 32 - Math.round(up * 8));
+          // 펼친 카드는 길어서 화면 위에 반듯하게 잘린다. 윗선을 제자리에 두고 둥근 모서리를 지키며 줄어들게 한다.
+          if (cardExp > 0.002) tuck = Math.min(cardH - 120, Math.max(0, ACTIVE_TOP - y) * cardExp);
 
           el.style.transformOrigin = "50% 100%";
           el.style.pointerEvents = up > 0.45 ? "none" : "auto";
@@ -1824,6 +1843,13 @@
             const clipVal = `path('${window.SpotialWaitSlat.outline(outlineShape, outlineShape.x)}')`;
             el.style.clipPath = clipVal;
             el.style.webkitClipPath = clipVal;
+          } else if (tuck > 0.5) {
+            const { slatAt, outline } = window.SpotialWaitSlat;
+            const rest = cardH - tuck;
+            const shape = slatAt(0, { w: CARD_W, h: rest, r: Math.min(CARD_R, rest / 3.4) });
+            const clipVal = `path('${outline(shape, 0, tuck)}')`;
+            el.style.clipPath = clipVal;
+            el.style.webkitClipPath = clipVal;
           } else if (el.style.clipPath !== "none") {
             el.style.clipPath = "none";
             el.style.webkitClipPath = "none";
@@ -1838,16 +1864,13 @@
 
         // 3. 대기 카드(2·3·4번): 자리 사이를 넘어갈 때는 외곽선·흐림·투명도를 함께 섞는다
         if (waitBlend > 0.005) {
-          const { slatAt, mix, PEEK } = window.SpotialWaitSlat;
-          let shape = slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R });
-          const peek = clamp(exp) * clamp(1 - Math.abs(d - 1) * 2);
-          if (peek > 0.001) shape = mix(shape, PEEK, peek);
+          const shape = this.waitShape(d, exp);
           plbGroup.style.visibility = "visible";
           plbGroup.style.opacity = (waitBlend * shape.opacity).toFixed(3);
           // 위 테두리는 1번 대기에만 있다.
-          node.slat.draw(shape, clamp(1 - Math.abs(d - 1) * 2) * (1 - peek));
-          // 접힌 상태에서 다 자리 잡은 대기 카드만 누를 수 있다.
-          node.slat.target(shape, d > 0.55 && d < 3.4 && exp < 0.1);
+          node.slat.draw(shape, clamp(1 - Math.abs(d - 1) * 2) * (1 - exp));
+          // 다 자리 잡은 대기 카드만 누를 수 있다. 펼친 상태에서는 아래에 남은 첫 대기뿐이다.
+          node.slat.target(shape, d > 0.55 && d < 3.4 && (exp < 0.1 || (exp > 0.9 && d < 1.2)));
         } else {
           plbGroup.style.visibility = "hidden";
           plbGroup.style.opacity = "0";
@@ -1900,19 +1923,19 @@
         }
 
         // 8. Morph between collapsed (406px) & expanded (610px) PNG/SVG/Live GUI
-        node.liveCard.style.setProperty("--expand", localExp.toFixed(4));
-        if (node.unit?.shellEl && node.unit.expandValue !== clamp(localExp)) node.unit.seekExpand(localExp);
+        node.liveCard.style.setProperty("--expand", cardExp.toFixed(4));
+        if (node.unit?.shellEl && node.unit.expandValue !== clamp(cardExp)) node.unit.seekExpand(cardExp);
         if (node.unit) node.unit.inert = !isActiveCard;
         if (node.assetCollapsed && node.assetExpanded) {
           content.style.background =
             `radial-gradient(151% 77% at 51.5% 81.5%, color-mix(in srgb, ${node.card.theme} 60%, transparent) 0%, #baff71 100%), #000`;
-          const expAlpha = clamp(localExp * 1.35);
-          const colAlpha = clamp(1 - Math.max(0, localExp - 0.16) / 0.56);
+          const expAlpha = clamp(cardExp * 1.35);
+          const colAlpha = clamp(1 - Math.max(0, cardExp - 0.16) / 0.56);
           node.assetCollapsed.style.opacity = colAlpha.toFixed(3);
           node.assetExpanded.style.opacity = expAlpha.toFixed(3);
-          node.assetExpanded.style.transform = `translateY(${((1 - localExp) * -8).toFixed(2)}px)`;
+          node.assetExpanded.style.transform = `translateY(${((1 - cardExp) * -8).toFixed(2)}px)`;
           node.assetActions.style.opacity = expAlpha.toFixed(3);
-          node.assetActions.style.pointerEvents = localExp > 0.6 ? "auto" : "none";
+          node.assetActions.style.pointerEvents = cardExp > 0.6 ? "auto" : "none";
         }
       }
 
@@ -1934,10 +1957,7 @@
 
       const activeRel = this.getRelativeOffset(this.activeIndex, this.scrollPos);
       const scrollPresence = clamp(1 - Math.abs(activeRel) * 2.2);
-      const activeY =
-        activeRel >= 0
-          ? this.sampleSlotAt(activeRel).y
-          : ACTIVE_TOP - Math.abs(activeRel) * (CARD_H_FEED + this.spacing.gap12);
+      const activeY = this.cardTop(activeRel, exp);
 
       const ox = PAD_X;
       const oy = scrollPresence > 0 ? activeY : ACTIVE_TOP;

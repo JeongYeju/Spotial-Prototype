@@ -123,8 +123,8 @@
     return mix(SLATS[i], SLATS[i + 1], d - Math.floor(d));
   }
 
-  /** 외곽선의 path. shift만큼 옆으로 옮긴다. br은 아래 모서리의 둥글기다. */
-  function outline(s, shift = 0) {
+  /** 외곽선의 path. shift만큼 옆으로, drop만큼 아래로 옮긴다. br은 아래 모서리의 둥글기다. */
+  function outline(s, shift = 0, drop = 0) {
     const n = v => v.toFixed(2);
     const len = Math.hypot(s.inset, s.h) || 1;
     const left = [];
@@ -134,7 +134,7 @@
       left.push([(u * s.inset) / len + v, (u * s.h) / len]);
     }
     const right = [...left].reverse().map(([x, y]) => [s.w - x, y]);
-    const at = ([x, y]) => `${n(x + shift)} ${n(y)}`;
+    const at = ([x, y]) => `${n(x + shift)} ${n(y + drop)}`;
     const curves = p => [1, 4, 7].map(i => `C ${at(p[i])} ${at(p[i + 1])} ${at(p[i + 2])}`).join(" ");
     const top = `M ${at(left[0])} ${curves(left)} L ${at(right[0])} ${curves(right)}`;
     const rx = s.w - s.inset;
