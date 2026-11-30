@@ -431,7 +431,8 @@
   // Summary ⇄ Full 1.6초 공유 배경·순차 블러·핸들 Smart Animate 전환 엔진
   const handles = createFeedHandles(flow, screen, fullFrame);
   let summaryTransAnims = [];
-  function playSummaryFullChoreography(away) {
+  // split: 카드의 배경은 남겨 두고 글과 그림만 빠르게 비킨다. 배경은 Full이 넘겨받아 타일로 가른다.
+  function playSummaryFullChoreography(away, split = false) {
     for (const a of summaryTransAnims) a.cancel();
     summaryTransAnims = [];
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -474,11 +475,20 @@
               { opacity: 1, filter: "blur(0px)" },
               { opacity: 0, filter: "blur(12px)" }
             ],
-            { delay: 40 + idx * 32, duration: 480, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
+            split
+              ? { delay: idx * 6, duration: SPLIT_AT_MS - 40, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
+              : { delay: 40 + idx * 32, duration: 480, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
           )
         );
       });
-      if (shellBg) {
+      // 뒤의 카드 더미는 Full이 투명해 비치지 않게 걷는다.
+      const deckEl = document.getElementById("deck");
+      summaryTransAnims.push(
+        deckEl.animate([{ opacity: 1 }, { opacity: 0 }], {
+          delay: SPLIT_AT_MS + 20, duration: 320, easing: "ease-out", fill: "forwards"
+        })
+      );
+      if (shellBg && !split) {
         summaryTransAnims.push(
           shellBg.animate(
             [
@@ -502,6 +512,11 @@
           )
         );
       });
+      summaryTransAnims.push(
+        document.getElementById("deck").animate([{ opacity: 0 }, { opacity: 1 }], {
+          delay: 120, duration: 420, easing: "ease-out", fill: "backwards"
+        })
+      );
       if (shellBg) {
         summaryTransAnims.push(
           shellBg.animate(
@@ -525,6 +540,51 @@
         );
       });
     }
+  }
+
+  // --- 카드가 타일로 갈라지는 진입 ---
+  const SPLIT_AT_MS = 170; // 카드의 글과 그림이 비킨 뒤, Full이 배경을 넘겨받는 때
+  let splitPending = false;
+  let takenShell = null;
+
+  // Full이 새 타일을 놓은 바로 그때 부른다. 카드의 배경을 알려 주고 카드를 숨겨, 같은 프레임에서 바꿔 끼운다.
+  window.takeFeedCard = () => {
+    if (!splitPending) return null;
+    splitPending = false;
+    const shell = flow.cardNodes?.[flow.activeIndex]?.wrap?.querySelector(".sc-shell");
+    if (!shell) return null;
+    const frame = fullFrame.getBoundingClientRect();
+    const factor = frame.width / fullFrame.clientWidth || 1; // 데스크톱 미리보기의 배율
+    const rect = shell.getBoundingClientRect();
+    const box = {
+      left: (rect.left - frame.left) / factor,
+      top: (rect.top - frame.top) / factor,
+      width: rect.width / factor,
+      height: rect.height / factor
+    };
+    const layers = [".sc-bg-radial", ".sc-bg-panel-blur", ".sc-bg-panel-solid"].map(name => {
+      const el = shell.querySelector(name);
+      const style = getComputedStyle(el);
+      return {
+        left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
+        radius: style.borderRadius, background: style.backgroundImage, filter: style.filter,
+        opacity: style.opacity, mask: style.maskImage || style.webkitMaskImage || "none"
+      };
+    });
+    const radius = (parseFloat(getComputedStyle(shell).borderRadius) || 0) * (box.width / shell.offsetWidth);
+    const card = { box, width: shell.offsetWidth, height: shell.offsetHeight, radius, layers };
+    shell.style.visibility = "hidden";
+    takenShell = shell;
+    fullOverlay.classList.add("is-split", "is-open");
+    landFullHandles();
+    return card;
+  };
+
+  function restoreTakenCard() {
+    splitPending = false;
+    if (takenShell) takenShell.style.visibility = "";
+    takenShell = null;
+    fullOverlay.classList.remove("is-split");
   }
 
   let fullMorphTimers = [];
@@ -572,8 +632,12 @@
       swapPlaceholder(FEED_PLACEHOLDER, FULL_PLACEHOLDER);
     }
 
+    // 펼친 카드에서 들어가고 Full이 준비되어 있으면, 카드가 타일로 갈라진다.
+    const split = fullFrameWarm && Boolean(fullFrame.contentWindow) && flow.expandProgress > 0.9 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
-    playSummaryFullChoreography(true);
+    playSummaryFullChoreography(true, split);
 
     // 2) 핸들 Smart Animate (Summary 카드 TR/BL → Full 스크린 모서리 TR/BL). Source View와 같은 시간·곡선
     handles.move(true, SOURCE_HANDLE.ms, () => {
@@ -590,8 +654,20 @@
         fullOverlay.hidden = false;
         if (fullFrameWarm && fullFrame.contentWindow) {
           pendingFullSpotId = null;
-          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId }, "*");
-          revealFullOverlay();
+          splitPending = split;
+          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId, split }, "*");
+          if (split) {
+            // 넘겨받지 못하면 전처럼 나타난다.
+            fullMorphTimers.push(
+              window.setTimeout(() => {
+                if (!splitPending) return;
+                splitPending = false;
+                revealFullOverlay();
+              }, 240)
+            );
+          } else {
+            revealFullOverlay();
+          }
         } else {
           pendingFullSpotId = spotId;
           if (!fullPreloadStarted) {
@@ -602,7 +678,7 @@
             fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`;
           }
         }
-      }, 440)
+      }, split ? SPLIT_AT_MS : 440)
     );
 
     // 4) 콜드 스타트 안전망: 1600ms 시점까지 하단 바 제어권이 넘어가지 않았으면 강제 정리
@@ -662,6 +738,7 @@
       // 2) Full 콘텐츠가 순차 블러 퇴장하는 동안 340ms부터 Summary·맥락칩이 순차 블러 복귀
       fullMorphTimers.push(
         window.setTimeout(() => {
+          restoreTakenCard();
           fullOverlay.classList.remove("is-open");
           playSummaryFullChoreography(false);
         }, 320)
@@ -697,6 +774,7 @@
   }
 
   flow.addEventListener("enter-full", e => {
+    e.preventDefault(); // 카드의 화살표는 Full이 열리지 않는 곳(카드 스튜디오)에서만 접는다.
     const spotId = cardToSpotlightId(e.detail?.card);
     openFullOverlay(spotId);
   });

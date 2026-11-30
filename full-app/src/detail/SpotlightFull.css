@@ -768,6 +768,15 @@ main[data-exiting] .sf-cell {
   will-change: transform;
 }
 
+/* Feed의 카드가 갈라지는 동안 타일마다 덮는 카드의 배경(cardSplit.ts) */
+.sf-split {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Feed 안에서는 Feed의 빛(feedGlow.ts)이 뒤에서 그대로 비친다. */
 main[data-host-glow] .sf-glow {
   display: none;

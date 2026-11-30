@@ -610,7 +610,10 @@
       this.shellEl.addEventListener("click", e => {
         const btn = e.target.closest("[data-action]");
         if (!btn) return;
-        if (btn.dataset.action === "collapse") this.setExpanded(false);
+        // Feed 안(embedded)에서는 Feed가 화살표를 받아 Full로 들어간다.
+        if (btn.dataset.action === "collapse") {
+          if (!this.hasAttribute("embedded")) this.setExpanded(false);
+        }
         else if (btn.dataset.action === "refresh") {
           btn.classList.remove("spinning");
           void btn.offsetWidth;

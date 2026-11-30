@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { askScreen } from './ask';
+import { splitCard, type CardSnapshot } from './cardSplit';
 import { arrangeChunks, composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
 import { entryOf } from './entry';
@@ -54,6 +55,7 @@ export function DetailRoute() {
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
+  const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
   const feedPair = window.frameElement?.id === 'full-frame';
   const [handlesHiddenForMorph, setHandlesHiddenForMorph] = useState(feedPair);
   const isEmbedded = window.parent !== window;
@@ -229,6 +231,7 @@ export function DetailRoute() {
         setLead(undefined);
         setExitingToSummary(false);
         setHandlesHiddenForMorph(true);
+        splitWanted.current = Boolean(msg.split);
         // Feed의 안내 문구("Ask Spotial anything...")에서 Full 문구로 SwapText 모션이 자연스럽게 이어지도록 트리거
         setFromFeedPrompt(true);
         setExternalCard((prev) => ({
@@ -259,6 +262,14 @@ export function DetailRoute() {
       document.documentElement.style.colorScheme = prevColorScheme;
     };
   }, []);
+
+  // 새 타일이 놓인 바로 그때 Feed의 카드를 넘겨받아, 같은 모습에서 갈라지기 시작한다(cardSplit.ts).
+  useLayoutEffect(() => {
+    if (!splitWanted.current) return;
+    splitWanted.current = false;
+    const card = (window.parent as Window & { takeFeedCard?: () => CardSnapshot | null }).takeFeedCard?.();
+    if (card) return splitCard(stage.current!, card);
+  }, [externalCard?.run]);
 
   const exitToSummary = () => {
     if (exitingToSummary || openKey || view.vibe || typing) return;

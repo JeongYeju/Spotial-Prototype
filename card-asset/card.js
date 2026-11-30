@@ -771,7 +771,8 @@
           if (btn) {
             e.stopPropagation();
             if (btn.dataset.action === "collapse") {
-              this.setExpanded(false);
+              // 펼친 카드의 화살표는 Full로 들어간다. 받아 주는 곳이 없으면 접는다.
+              if (this.requestFull()) this.setExpanded(false);
             } else if (btn.dataset.action === "refresh") {
               if (unit) { unit.replayGeneration(); return; }
               btn.classList.remove("spinning");
@@ -1193,12 +1194,15 @@
           if (isPinch) {
             this.expandAnim = null;
             const delta = -e.deltaY * 0.0085;
-            if (this.expandProgress >= 0.98 && delta > 0.12) {
-              this.dispatchEvent(
-                new CustomEvent("enter-full", {
-                  detail: { card: this.cards[this.activeIndex], index: this.activeIndex }
-                })
-              );
+            // 트랙패드의 벌리기는 잘게 나뉘어 오므로 모아서 본다.
+            if (this.expandProgress >= 0.98 && delta > 0) {
+              this.fullPinch = (this.fullPinch || 0) + delta;
+              clearTimeout(this.fullPinchTimer);
+              this.fullPinchTimer = setTimeout(() => (this.fullPinch = 0), 200);
+              if (this.fullPinch > 0.25) {
+                this.fullPinch = 0;
+                this.requestFull();
+              }
               return;
             }
             this.expandProgress = clamp(this.expandProgress + delta);
@@ -1233,17 +1237,26 @@
       this.viewport.addEventListener("gesturestart", e => {
         e.preventDefault();
         safariStartExpand = this.expandProgress;
+        this.gestureEntered = false;
         this.expandAnim = null;
         this.dataset.draggingHandle = "true";
       });
       this.viewport.addEventListener("gesturechange", e => {
         e.preventDefault();
+        if (this.gestureEntered) return;
+        // 펼친 카드를 더 벌리면 Full로(앱의 핀치와 같은 1.25배, full-app/src/detail/pinch.ts)
+        if (safariStartExpand >= 0.9 && e.scale >= 1.25) {
+          this.gestureEntered = true;
+          this.requestFull();
+          return;
+        }
         this.expandProgress = clamp(safariStartExpand + (e.scale - 1) * 1.45);
         this.expandTarget = this.expandProgress;
         this.showGesturePill(e.scale >= 1 ? "핀치줌 · 펼치는 중" : "핀치아웃 · 접는 중");
       });
       this.viewport.addEventListener("gestureend", e => {
         e.preventDefault();
+        if (this.gestureEntered) return;
         this.dataset.draggingHandle = "false";
         this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
       });
@@ -1386,6 +1399,19 @@
         elapsed: 0,
         duration: Math.max(120, this.handleConfig.handleIntroMs)
       };
+    }
+
+    // Full로 들어가 달라고 알린다. 아무도 받지 않았으면 true.
+    requestFull() {
+      this.gesture = null;
+      this.expandAnim = null;
+      this.dataset.draggingHandle = "false";
+      return this.dispatchEvent(
+        new CustomEvent("enter-full", {
+          cancelable: true,
+          detail: { card: this.cards[this.activeIndex], index: this.activeIndex }
+        })
+      );
     }
 
     scrollBySteps(delta) {

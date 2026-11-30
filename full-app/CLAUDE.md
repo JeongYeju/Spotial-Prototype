@@ -44,6 +44,8 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 
 ## Feed 안의 Full (`feed.html`)
 - Feed·Summary·Full의 바닥 흰 빛은 한 겹이다. Feed가 띄우고(`feedGlow.ts`), 안에서 열린 Full은 그리지 않는다. 전환 중에 빛을 새로 켜면 번쩍인다.
+- 펼친 Summary 카드에서는 핸들 당기기, 카드의 ↙ 화살표, 벌리는 핀치(1.25배)가 모두 Full로 들어간다. 접힌 카드의 핀치는 카드를 펼치기만 한다.
+- Full로 들어갈 때에는 카드의 배경이 타일들로 갈라진다(`cardSplit.ts`). 타일은 카드의 배경 조각을 지닌 채 제자리로 가고, 위의 라임에서 아래 색까지의 흐름이 이어진다. Feed는 카드의 글과 그림만 먼저 비키고, 배경은 Full이 같은 프레임에서 넘겨받는다(`takeFeedCard`).
 - Summary ⇄ Full의 핸들은 Source View와 같은 시간·곡선으로 평면에서만 옮긴다. 핸들에 라임빛을 두지 않는다.
 
 ## 타일 내용과 넘기기
