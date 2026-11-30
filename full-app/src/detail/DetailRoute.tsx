@@ -398,7 +398,6 @@ export function DetailRoute() {
       data-host-glow={hostGlow || undefined}
       data-exiting={exitingToSummary || undefined}
       data-morphing={handlesHiddenForMorph || undefined}
-      data-typing={typing || undefined}
       // 대화의 그늘 안에서 화면을 누르면 대화만 걷는다. 그늘은 손길을 통과시키므로 스크롤은 그대로 된다.
       onClickCapture={(event) => {
         if (!talk || !(event.target as Element).closest('.sf-scroll, .sf-source')) return;
@@ -449,16 +448,6 @@ export function DetailRoute() {
           onBack={goBack}
         />
       )}
-      {/* 키보드 활성화 시 배경에 부드러운 블러·페이드아웃 스크림을 깔고 탭하면 입력 종료 */}
-      <div
-        className="sf-kb-scrim"
-        aria-hidden="true"
-        onPointerDown={(event) => {
-          if (!typing) return;
-          event.preventDefault();
-          (document.activeElement as HTMLElement | null)?.blur();
-        }}
-      />
       <InputRow
         hidden={originalOpen}
         placeholder={
