@@ -456,6 +456,12 @@ spotial-card .sc-widget {
   transition: filter 140ms ease-out;
 }
 
+/* Feed의 알약은 부드러운 그라디언트 위에 있어 뒤를 흐려도 달라지지 않는다. 끄면 흐림에서 떠오를 때 폰이 덜 무겁다. */
+spotial-card[embedded] .sc-widget {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* Full 스크린(SpotlightFull.css .sf-cell / @keyframes sf-enter)과 100% 동일한 기술적 구현 */
 @keyframes sc-sf-enter {
   from {

@@ -31,9 +31,10 @@ const RISE_EASE = 'cubic-bezier(0.16, 0.84, 0.3, 1)'; // .vt-rise와 같은 곡�
 
 // 줄어드는 타일의 왼쪽 위에 글이 붙어 끌려오지 않게, 자리를 잡아 갈 때 아래에서 살짝 올라오며 선명해진다.
 // startAt: 첫 덩어리가 올라오기 시작하는 때. 갈라질 때에는 뼈대를 먼저 보이려고 늦춘다.
-export function landText(cell: HTMLElement, startAt = SOFT_RISE.startAt) {
+export function landText(cell: HTMLElement, startAt = SOFT_RISE.startAt, skip = '') {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
-  return Array.from(cell.querySelectorAll<HTMLElement>(LANDING)).map((element, i) => {
+  const parts = Array.from(cell.querySelectorAll<HTMLElement>(LANDING)).filter((it) => !skip || !it.matches(skip));
+  return parts.map((element, i) => {
     const size = parseFloat(getComputedStyle(element).fontSize) || 16;
     return element.animate(
       [{ opacity: 0, translate: `0 ${size * SOFT_RISE.lift}px`, filter: `blur(${SOFT_RISE.blur}px)`, offset: 0 }],

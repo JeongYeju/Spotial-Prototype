@@ -169,6 +169,9 @@
     leave: { delay: [0, 70], duration: [180, 240] },
     scale: [0.86, 0.93],
     lift: 16, // 아래에서 올라오는 거리(px)
+    // 정해 준 박자(beats)로 띄울 때: 짧고, 살짝 넘쳤다가 앉는다("툭").
+    beatDuration: [380, 430],
+    beatEase: "cubic-bezier(0.2, 0.8, 0.25, 1.16)",
     ease: "cubic-bezier(0.2, 0.7, 0.2, 1)",
     leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)"
   };
@@ -1183,13 +1186,13 @@
       return [...this.widgetEls, ...this.footerBarEl.querySelectorAll(".sc-footer-btn")];
     }
 
-    // light: 흐림과 밝기 없이 투명도·크기·자리만(다른 전환과 겹칠 때, 폰의 끊김을 줄인다).
-    setSurfaced(shown, animate, delay, light) {
+    // beats: 부분마다 떠오를 때(ms). 없으면 SURFACE의 범위에서 무작위로 고른다.
+    setSurfaced(shown, animate, beats) {
       this.surfaced = shown;
       const parts = this.surfaceParts();
       const moving = animate && !this.reduced.matches;
       const middle = CARD_W / 2;
-      parts.forEach(el => {
+      parts.forEach((el, index) => {
         // 지금 보이는 모습에서 출발하도록, 값을 읽은 다음 이전 움직임을 지운다.
         const now = moving ? getComputedStyle(el) : null;
         const from = now && { opacity: now.opacity, filter: now.filter, scale: now.scale, translate: now.translate };
@@ -1206,20 +1209,19 @@
         const frames = shown
           ? [far, { opacity: 0.45, filter: "blur(7px) brightness(0.68)", offset: 0.3 }, near]
           : [{ ...near, ...from, filter: from.filter === "none" ? near.filter : from.filter, scale: from.scale === "none" ? "1" : from.scale, translate: from.translate === "none" ? "0px 0px" : from.translate }, far];
-        if (light) frames.forEach(frame => delete frame.filter);
         el.surfacing = el.animate(frames, {
-          delay: between(delay ?? timing.delay),
-          duration: between(timing.duration),
-          easing: shown ? SURFACE.ease : SURFACE.leaveEase,
+          delay: beats ? beats[index] : between(timing.delay),
+          duration: between(beats ? SURFACE.beatDuration : timing.duration),
+          easing: beats ? SURFACE.beatEase : shown ? SURFACE.ease : SURFACE.leaveEase,
           fill: "backwards"
         });
       });
     }
 
     // 다른 화면에서 카드로 돌아올 때, 알약들을 다시 띄운다.
-    resurface(delay, light) {
+    resurface(beats) {
       if (this.getAttribute("data-pill-enter") === "sf") return;
-      this.setSurfaced(true, true, delay, light);
+      this.setSurfaced(true, true, beats);
     }
 
     emitFrame() {

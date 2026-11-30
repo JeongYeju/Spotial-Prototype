@@ -5,7 +5,7 @@
 // 글과 이미지가 든 실제 타일은 자리를 다시 계산하지 않고 transform으로 조각을 따라가며 겹쳐 바뀐다.
 // 카드의 배경을 조각마다 복사하거나 타일의 크기를 매 프레임 바꾸면 폰에서 끊긴다.
 // 시간과 곡선은 핸들(handles.ts)과 같아, 핸들과 함께 움직인다.
-import { boneLayer } from './bones';
+import { boneLayer, CHIPS } from './bones';
 import { easeOut, HANDLE_MS } from './handles';
 import { GRID_LEFT, GRID_TOP } from './layout';
 import { landText, morphShape, type Shape } from './sourceMorph';
@@ -36,8 +36,9 @@ export const SPLIT = {
   loose: 0.3, // 조각이 고른 격자에서 제 박자대로 벗어나는 만큼. 0이면 틈이 모두 같고, 1이면 제각각이다.
   text: 460, // 타일의 글이 올라오기 시작하는 때. 그 전에는 뼈대(bones.ts)가 자리를 보인다.
   bone: { in: 120, after: 80, out: 220, step: 70 }, // 뼈대가 나타나고, 글을 따라 걷히는 시간
-  show: 0.35, // 갈라지는 시간 가운데 이때부터 실제 타일이 조각 아래에 놓인다.
-  fade: [0.4, 0.85], // 조각의 그라디언트가 걷혀 타일이 드러나는 구간
+  chip: { delay: [150, 340], duration: 340, lift: 12 }, // 분류칩과 알약은 글보다 먼저, 제각각의 때에 올라온다.
+  show: 0.12, // 갈라지는 시간 가운데 이때부터 실제 타일이 조각 아래에 놓인다.
+  fade: [0.15, 0.5], // 조각의 그라디언트가 걷혀 타일(과 칩)이 드러나는 구간
   smoothing: { card: 0.6, tile: 0.6 },
   bleed: 0.75, // 맞붙은 조각 사이에 실금이 보이지 않게, 처음에는 이만큼 겹친다(px).
   pill: 27, // 구성 설명 알약의 모서리(440폭 단위)
@@ -244,7 +245,19 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
   };
 
   let frameId = 0;
-  const rising = pieces.flatMap(({ cell }) => landText(cell, SPLIT.text));
+  // 분류칩이 먼저 제각각 올라오고, 글은 뼈대 자리에 뒤따라 올라온다.
+  const { chip } = SPLIT;
+  const rising = pieces.flatMap(({ cell }) => [
+    ...Array.from(cell.querySelectorAll<HTMLElement>(CHIPS)).map((element) =>
+      element.animate([{ opacity: 0, translate: `0 ${chip.lift * unit}px`, scale: '0.9', offset: 0 }], {
+        delay: chip.delay[0] + random() * (chip.delay[1] - chip.delay[0]),
+        duration: chip.duration,
+        easing: 'cubic-bezier(0.16, 0.84, 0.3, 1)',
+        fill: 'backwards',
+      }),
+    ),
+    ...landText(cell, SPLIT.text, CHIPS),
+  ]);
   const finish = () => {
     cancelAnimationFrame(frameId);
     pieces.forEach(({ cell, fill }) => {
@@ -283,12 +296,12 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
 // --- 갈라짐의 역순: Full의 타일들이 모여 Feed의 Summary 카드가 된다 ---
 
 export const MERGE = {
-  handover: 0.75, // 진행이 이만큼이면 Feed가 카드를 겹쳐 올리고, 카드의 글과 알약이 떠오르기 시작한다.
+  handover: 0.6, // 조각이 서로 붙는 때. Feed가 카드를 겹쳐 올리고, 알약이 바로 떠오르기 시작한다.
   cover: 0.35, // 이만큼 가는 동안 조각이 타일(글과 이미지) 위를 덮는다. 다 덮으면 타일은 그리지 않는다.
   gap: 4, // 모이는 동안 타일 사이의 틈(440폭 단위). 진행을 따라 0까지 닫힌다.
   even: 0.35, // 진행이 이만큼이면 어긋나 있던 타일이 두 열의 고른 격자가 된다.
-  bone: 0.25, // 뼈대가 이만큼 가는 동안 나타난다.
-  bones: [0.45, 0.72], // 뼈대가 걷히는 구간. 카드의 뼈대와 겹치지 않게 handover 전에 걷는다.
+  bone: 0.15, // 뼈대가 이만큼 가는 동안 나타난다.
+  bones: [0.5, 0.66], // 뼈대가 걷히는 구간. 카드가 올라오며 카드의 뼈대가 이어받는다.
   others: 0.35, // 대표 이미지와 제목이 걷히는 구간
 };
 // 타일 밖에서 함께 걷히는 것
