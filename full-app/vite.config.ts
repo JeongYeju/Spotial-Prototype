@@ -12,12 +12,17 @@ export default defineConfig(({ mode }) => ({
         feedKeyboard: 'src/feedKeyboard.ts',
         feedGlow: 'src/feedGlow.ts',
         feedField: 'src/feedField.ts',
+        feedInput: 'src/feedInput.ts',
       },
       output: {
         // Feed가 불러 쓰는 스크립트는 이름을 고정한다.
         entryFileNames: (chunk) =>
-          ({ feedKeyboard: 'feed-keyboard.js', feedGlow: 'feed-glow.js', feedField: 'feed-field.js' })[chunk.name] ??
-          'assets/[name]-[hash].js',
+          ({
+            feedKeyboard: 'feed-keyboard.js',
+            feedGlow: 'feed-glow.js',
+            feedField: 'feed-field.js',
+            feedInput: 'feed-input.js',
+          })[chunk.name] ?? 'assets/[name]-[hash].js',
       },
     },
   },

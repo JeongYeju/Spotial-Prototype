@@ -14,17 +14,17 @@ if (phone) {
   glow.style.setProperty('--glow-tail', `url(${tail})`);
   phone.prepend(glow);
 
-  // 키보드가 올라오면 함께 올라간다. Feed의 입력창과 안에서 열린 Full의 입력창 어느 쪽이든 따른다.
+  // 안에서 열린 Full의 키보드가 올라오면 함께 올라간다. Feed의 입력창에서는 올리지 않고 거둔다(feed.css).
+  // 그때에는 어두운 그라디언트(feedShade.ts)가 키보드 뒤를 받친다.
   const frame = document.querySelector<HTMLIFrameElement>('#full-frame');
   const height = (root?: HTMLElement | null) =>
     root?.hasAttribute('data-keyboard') ? parseFloat(root.style.getPropertyValue('--keyboard')) || 0 : 0;
   const follow = () => {
     const inner = frame?.contentDocument?.documentElement;
-    glow.style.setProperty('--lift', `${Math.max(height(document.documentElement), height(inner))}px`);
+    glow.style.setProperty('--lift', `${height(inner)}px`);
   };
   const watch = (root: HTMLElement) =>
     new MutationObserver(follow).observe(root, { attributes: true, attributeFilter: ['data-keyboard', 'style'] });
-  watch(document.documentElement);
   const watchFrame = () => {
     const inner = frame?.contentDocument?.documentElement;
     if (inner) watch(inner);

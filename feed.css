@@ -52,7 +52,7 @@ body{display:grid;place-items:center}
 /* 바닥의 흰 빛. Full(SpotlightFull.css의 .sf-glow)과 같은 그림·자리·브리딩이며, Feed·Summary·Full에서 계속 켜져 있다.
    그림은 full-app/src/feedGlow.ts가 넣는다. --lift는 키보드가 올라온 높이.
    카드 더미의 검은 바닥 그늘(.scf-bottom-glow) 위, 입력창과 Full 화면 아래에 놓는다. */
-.feed-glow{position:absolute;left:calc(var(--art-left,0px) - 100.41 * var(--u));bottom:calc(var(--lift,0px) - 65 * var(--u));width:calc(640.82 * var(--u));height:calc(249.33 * var(--u));z-index:4;background-size:100% 100%;pointer-events:none;transform-origin:50% 100%;animation:feed-drift 9s ease-in-out infinite;will-change:transform;transition:bottom 400ms cubic-bezier(.22,.8,.24,1)}
+.feed-glow{position:absolute;left:calc(var(--art-left,0px) - 100.41 * var(--u));bottom:calc(var(--lift,0px) - 65 * var(--u));width:calc(640.82 * var(--u));height:calc(249.33 * var(--u));z-index:4;background-size:100% 100%;pointer-events:none;transform-origin:50% 100%;animation:feed-drift 9s ease-in-out infinite;will-change:transform;transition:bottom 400ms cubic-bezier(.22,.8,.24,1),opacity 400ms cubic-bezier(.22,.8,.24,1) 90ms}
 .feed-glow::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 1px);height:var(--lift,0px);background:var(--glow-tail) 0 0 / 100% 100%;transition:height 400ms cubic-bezier(.22,.8,.24,1)}
 @keyframes feed-drift{0%,100%{transform:translate(0,0) scale(1,1)}30%{transform:translate(calc(44 * var(--u)),calc(-6 * var(--u))) scale(1.02,1.12)}65%{transform:translate(calc(-38 * var(--u)),calc(4 * var(--u))) scale(1.05,.92)}}
 @media (prefers-reduced-motion:reduce){.feed-glow{animation:none}}
@@ -62,11 +62,25 @@ body{display:grid;place-items:center}
 .transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
 .transition-handles path{fill:none;stroke:#ffffff;stroke-linecap:round;stroke-linejoin:round}
 
+/* 입력하는 동안의 입력 행은 Full과 같다(SpotlightFull.css): 키보드가 없으면 x35~406에서 4.5 아래,
+   키보드 위에서는 아이폰의 입력 보조 막대와 같은 너비(좌우 20pt)로 막대 바로 위에 앉는다. */
+.phone.is-typing .sf-input{left:calc(var(--art-left,0px) + 35 * var(--u));width:calc(371 * var(--u));bottom:calc(max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px)) - 4.5 * var(--u))}
+html[data-keyboard] .phone .sf-input{bottom:calc(var(--keyboard) + 4px)}
+html[data-keyboard] .phone.is-typing .sf-input{left:20px;width:calc(100% - 40px)}
+html[data-keyboard] .phone.is-typing .sf-field{width:calc(100% - 54 * var(--u))}
+.feed-input-handles{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;fill:none;stroke-linecap:round;overflow:hidden}
+.phone.is-full-open .feed-input-handles{opacity:0}
+/* 키보드 뒤의 어두운 그라디언트(피그마 260:1487, feedShade.ts). 바닥의 흰 빛은 그동안 거둔다.
+   그림의 y391이 키보드 윗선이다(높이 818 가운데 아래 427은 키보드 뒤). */
+.feed-kb-shade{position:absolute;left:0;width:100%;height:calc(818 * var(--u));bottom:calc(var(--keyboard,0px) - 427 * var(--u));z-index:6;pointer-events:none;background-size:100% 100%;opacity:0;transition:opacity 400ms cubic-bezier(.22,.8,.24,1) 90ms,bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms}
+html[data-keyboard] .feed-kb-shade{opacity:1}
+html[data-keyboard] .phone .feed-glow{opacity:0}
+
 /* Full 스크린(SpotlightFull.css .sf-bar/.sf-input + SendMark.css + VibeTalk.css SwapText)과 100% 동일한 하단 입력·음성 에셋 */
 .phone .sf-bar{position:absolute;inset:0;z-index:8;pointer-events:none;color:#fff;font-family:SpotialFamiljen,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .phone.is-full-morphing .sf-bar{z-index:32}
 .phone.is-full-open .sf-bar{opacity:0;pointer-events:none}
-.phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto;transition:bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms}
+.phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto;transition:bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms,left 400ms cubic-bezier(.22,.8,.24,1) 90ms,width 400ms cubic-bezier(.22,.8,.24,1) 90ms}
 .phone .sf-field{position:relative;flex:none;width:calc(317 * var(--u));height:calc(46 * var(--u));border-radius:calc(22.81 * var(--u));background:rgb(255 255 255 / 70%);-webkit-backdrop-filter:blur(calc(6.4 * var(--u)));backdrop-filter:blur(calc(6.4 * var(--u)));font-size:calc(15 * var(--u));font-weight:500;letter-spacing:-.03em;transition:width 600ms cubic-bezier(.25,.75,.15,1)}
 .phone .sf-field input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 calc(14 * var(--u)) 0 calc(16.59 * var(--u));border:0;outline:0;border-radius:inherit;background:transparent;color:#212224;font:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
 .phone .sf-field input::-webkit-search-cancel-button{display:none}
@@ -131,6 +145,5 @@ body{display:grid;place-items:center}
 
 @media (max-width:540px),(pointer:coarse){
   .phone .sf-field input{font-size:max(16px,calc(15 * var(--u)))}
-  html[data-keyboard] .phone .sf-input{bottom:calc(var(--keyboard) + 8 * var(--u))}
   .phone .sf-field input[data-parked]{opacity:0!important}
 }
