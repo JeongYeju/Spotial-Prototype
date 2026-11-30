@@ -8,6 +8,6 @@ export function Photo({ path, className = '', label }: { path: Save['image'] | u
     return <span className={`sf-photo sf-photo-empty ${className}`}>{label && <em>{label}</em>}</span>;
   }
   return (
-    <img className={`sf-photo ${className}`} src={`/${path}`} alt="" draggable={false} onError={() => setFailed(true)} />
+    <img className={`sf-photo ${className}`} src={`${import.meta.env.BASE_URL}${path}`} alt="" draggable={false} onError={() => setFailed(true)} />
   );
 }
