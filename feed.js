@@ -683,11 +683,14 @@
     cardBones.className = "sc-bones";
     const share = (value, whole) => `${(value / whole) * 100}%`;
     let order = 0;
-    const add = (rect, round) => {
+    const scale = box.width / shell.offsetWidth || 1; // 좁은 폰에서 카드가 줄어든 배율
+    // 막대는 글자를 살짝 덮는 높이다(full-app의 barHeight와 같은 규칙).
+    const add = (rect, round, tall, small) => {
       if (rect.width < 4 || rect.height < 4) return;
-      const height = round ? rect.height : rect.height * 0.66;
+      const height = round ? rect.height : tall;
       const bone = document.createElement("i");
       if (round) bone.dataset.round = "";
+      else if (small) bone.dataset.small = "";
       bone.style.left = share(rect.left - box.left, box.width);
       bone.style.top = share(rect.top + (rect.height - height) / 2 - box.top, box.height);
       bone.style.width = share(rect.width, box.width);
@@ -719,8 +722,12 @@
           line.bottom = Math.max(line.bottom, r.bottom);
         }
       }
+      const size = (parseFloat(getComputedStyle(el).fontSize) || 16) * scale;
+      const pitch = lines.length > 1 ? lines[1].top - lines[0].top : Infinity;
+      const tall = Math.min(size * 1.02, pitch - 2);
       for (const line of lines) {
-        add({ left: line.left, top: line.top, width: line.right - line.left, height: line.bottom - line.top }, false);
+        const rect = { left: line.left, top: line.top, width: line.right - line.left, height: line.bottom - line.top };
+        add(rect, false, tall, el.matches(".sc-w-meta"));
       }
     }
     shell.append(cardBones);

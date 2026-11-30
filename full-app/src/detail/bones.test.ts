@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineBoxes } from './bones';
+import { barHeight, lineBoxes } from './bones';
 
 const box = (left: number, top: number, width: number, height = 20) => ({ left, top, width, height });
 
@@ -13,5 +13,16 @@ describe('뼈대의 줄', () => {
 
   it('크기가 없는 조각은 뺀다', () => {
     expect(lineBoxes([box(10, 0, 0), box(10, 0, 12, 0)])).toEqual([]);
+  });
+});
+
+describe('막대의 높이', () => {
+  it('글자를 살짝 덮는다', () => {
+    expect(barHeight(18)).toBeGreaterThan(18);
+    expect(barHeight(13, 17)).toBeCloseTo(13.26, 2);
+  });
+
+  it('줄이 붙어 있으면 막대 사이에 틈을 남긴다', () => {
+    expect(barHeight(18, 18)).toBe(16);
   });
 });
