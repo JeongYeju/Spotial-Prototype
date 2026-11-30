@@ -704,20 +704,12 @@ spotial-card-feed .scf-handle-glow {
   transition: opacity 0.2s ease;
 }
 
-spotial-card-feed[data-dragging-handle="true"] .scf-handle-glow {
-  opacity: 0.85;
-}
-
 spotial-card-feed .scf-handle-path {
   fill: none;
   stroke: #ffffff;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: stroke 0.18s ease;
-}
-
-spotial-card-feed[data-dragging-handle="true"] .scf-handle-path {
-  stroke: #f3ffdb;
 }
 
 /* Interactive grab targets tracking each handle's exact midpoint */
@@ -736,25 +728,6 @@ spotial-card-feed .scf-handle-hit {
   touch-action: none;
   display: grid;
   place-items: center;
-}
-
-spotial-card-feed .scf-handle-hit::after {
-  content: "";
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(206, 255, 91, 0.22), transparent 72%);
-  opacity: 0;
-  transform: scale(0.7);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  pointer-events: none;
-}
-
-spotial-card-feed .scf-handle-hit:hover::after,
-spotial-card-feed .scf-handle-hit:focus-visible::after,
-spotial-card-feed[data-dragging-handle="true"] .scf-handle-hit::after {
-  opacity: 1;
-  transform: scale(1);
 }
 
 spotial-card-feed .scf-handle-hit:active {

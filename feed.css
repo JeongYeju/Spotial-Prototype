@@ -26,6 +26,13 @@ body{display:grid;place-items:center}
 #deck{position:absolute;top:116px;width:100%;z-index:2;outline-offset:-3px;transition:opacity 320ms cubic-bezier(.22,.8,.24,1)}
 .phone #deck{top:calc(var(--safe-top) + 118px * var(--art-scale))}
 .floor{display:none}
+/* 바닥의 흰 빛. Full(SpotlightFull.css의 .sf-glow)과 같은 그림·자리·브리딩이며, Feed·Summary·Full에서 계속 켜져 있다.
+   그림은 full-app/src/feedGlow.ts가 넣는다. --lift는 키보드가 올라온 높이.
+   카드 더미의 검은 바닥 그늘(.scf-bottom-glow) 위, 입력창과 Full 화면 아래에 놓는다. */
+.feed-glow{position:absolute;left:calc(var(--art-left,0px) - 100.41 * var(--u));bottom:calc(var(--lift,0px) - 65 * var(--u));width:calc(640.82 * var(--u));height:calc(249.33 * var(--u));z-index:4;background-size:100% 100%;pointer-events:none;transform-origin:50% 100%;animation:feed-drift 9s ease-in-out infinite;will-change:transform;transition:bottom 400ms cubic-bezier(.22,.8,.24,1)}
+.feed-glow::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 1px);height:var(--lift,0px);background:var(--glow-tail) 0 0 / 100% 100%;transition:height 400ms cubic-bezier(.22,.8,.24,1)}
+@keyframes feed-drift{0%,100%{transform:translate(0,0) scale(1,1)}30%{transform:translate(calc(44 * var(--u)),calc(-6 * var(--u))) scale(1.02,1.12)}65%{transform:translate(calc(-38 * var(--u)),calc(4 * var(--u))) scale(1.05,.92)}}
+@media (prefers-reduced-motion:reduce){.feed-glow{animation:none}}
 .phone .scf-gesture-pill{display:none}
 
 /* 키보드 활성화 시 배경에 부드러운 블러·페이드아웃 스크림을 깔아 입력 포커스를 정돈 */

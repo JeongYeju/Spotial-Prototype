@@ -57,6 +57,8 @@ export function DetailRoute() {
   const feedPair = window.frameElement?.id === 'full-frame';
   const [handlesHiddenForMorph, setHandlesHiddenForMorph] = useState(feedPair);
   const isEmbedded = window.parent !== window;
+  // Feed가 바닥의 흰 빛을 띄우고 있으면 그리지 않는다. 같은 빛이 전환 중에 새로 켜지면 번쩍인다.
+  const [hostGlow] = useState(() => feedPair && Boolean(window.parent.document.querySelector('.feed-glow')));
   const base =
     (asked && rearrange(asked.cardId)) ||
     (externalCard && data.spotlights.find((item) => item.id === externalCard.id)) ||
@@ -309,6 +311,7 @@ export function DetailRoute() {
     <main
       ref={stage}
       data-embedded={isEmbedded || undefined}
+      data-host-glow={hostGlow || undefined}
       data-exiting={exitingToSummary || undefined}
       data-morphing={handlesHiddenForMorph || undefined}
       data-typing={typing || undefined}

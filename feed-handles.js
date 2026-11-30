@@ -70,9 +70,11 @@ function createFeedHandles(flow, phone, frame) {
       path.style.removeProperty("opacity");
       path.removeAttribute("opacity");
       path.removeAttribute("stroke");
-      const [x,y] = from[i].points[0];
-      const distance = ([a,b]) => Math.hypot(a-x,b-y);
-      if (distance(to[i].points.at(-1)) < distance(to[i].points[0])) to[i].points.reverse();
+      // 두 모양의 점 순서를 맞춘다. 자리가 아니라 모양의 방향(첫 점 → 끝 점)을 견준다.
+      // 자리로 견주면 멀리 옮기는 핸들의 순서가 뒤집혀, 접혔다가 돌아 펴지는 것처럼 보인다.
+      const chord = ({ points }) => [points.at(-1)[0]-points[0][0], points.at(-1)[1]-points[0][1]];
+      const [a, b] = [chord(from[i]), chord(to[i])];
+      if (a[0]*b[0] + a[1]*b[1] < 0) to[i].points.reverse();
     });
     const start = performance.now();
     const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;

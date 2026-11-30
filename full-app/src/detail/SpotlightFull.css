@@ -768,6 +768,11 @@ main[data-exiting] .sf-cell {
   will-change: transform;
 }
 
+/* Feed 안에서는 Feed의 빛(feedGlow.ts)이 뒤에서 그대로 비친다. */
+main[data-host-glow] .sf-glow {
+  display: none;
+}
+
 /* 좌우로 흐르며 높이가 조금 달라진다. */
 @keyframes sf-drift {
   0%,
