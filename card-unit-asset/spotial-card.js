@@ -917,7 +917,9 @@
       this.bgPanelSolidEl.style.top = panelTop.toFixed(2) + "px";
       this.bgPanelSolidEl.style.height = panelH.toFixed(2) + "px";
       // 같은 그라디언트 위의 안쪽 판은 흰빛만 옅게 얹어, 색은 그대로 두고 깊이만 남긴다.
-      this.bgPanelBlurEl.style.background = field ? "rgba(255, 255, 255, 0.09)" : panelGrad;
+      // Feed에서는 흐린 판을 끈다. 옅어 보이지 않으면서 펼칠 때마다 큰 흐림을 다시 계산한다.
+      this.bgPanelBlurEl.style.display = field ? "none" : "";
+      this.bgPanelBlurEl.style.background = panelGrad;
       this.bgPanelSolidEl.style.background = field ? "rgba(255, 255, 255, 0.08)" : panelGrad;
 
       // 2. Title — Sequential smooth Blur Reveal (펼친 카드 타이틀은 상단 y=24에 정렬, 2줄 자동줄바꿈 지원)
@@ -1181,7 +1183,8 @@
       return [...this.widgetEls, ...this.footerBarEl.querySelectorAll(".sc-footer-btn")];
     }
 
-    setSurfaced(shown, animate, delay) {
+    // light: 흐림과 밝기 없이 투명도·크기·자리만(다른 전환과 겹칠 때, 폰의 끊김을 줄인다).
+    setSurfaced(shown, animate, delay, light) {
       this.surfaced = shown;
       const parts = this.surfaceParts();
       const moving = animate && !this.reduced.matches;
@@ -1203,6 +1206,7 @@
         const frames = shown
           ? [far, { opacity: 0.45, filter: "blur(7px) brightness(0.68)", offset: 0.3 }, near]
           : [{ ...near, ...from, filter: from.filter === "none" ? near.filter : from.filter, scale: from.scale === "none" ? "1" : from.scale, translate: from.translate === "none" ? "0px 0px" : from.translate }, far];
+        if (light) frames.forEach(frame => delete frame.filter);
         el.surfacing = el.animate(frames, {
           delay: between(delay ?? timing.delay),
           duration: between(timing.duration),
@@ -1213,9 +1217,9 @@
     }
 
     // 다른 화면에서 카드로 돌아올 때, 알약들을 다시 띄운다.
-    resurface(delay) {
+    resurface(delay, light) {
       if (this.getAttribute("data-pill-enter") === "sf") return;
-      this.setSurfaced(true, true, delay);
+      this.setSurfaced(true, true, delay, light);
     }
 
     emitFrame() {

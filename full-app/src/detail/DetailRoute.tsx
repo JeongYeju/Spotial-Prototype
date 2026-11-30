@@ -314,7 +314,6 @@ export function DetailRoute() {
         if (done) {
           // 입력창은 Feed의 것으로 넘기고, 맥락칩과 카드 더미를 불러온다.
           setHandlesHiddenForMorph(true);
-          setFromFeedPrompt(true);
           window.parent.postMessage({ type: 'spotial-exit-full', merge: true }, '*');
           going = true;
           seek(progress); // 이미 거의 모인 채로 놓았으면 바로 알린다.

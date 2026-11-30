@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evenOut, MERGE, partition, slice } from './cardSplit';
+import { cardField, evenOut, followCell, MERGE, partition } from './cardSplit';
 
 const card = { left: 20, top: 100, width: 360, height: 600 };
 const tile = (left: number, top: number, height: number) => ({ left, top, width: 200, height });
@@ -27,16 +27,31 @@ describe('카드를 타일 조각으로 나누기', () => {
   });
 });
 
-describe('조각이 지니는 배경', () => {
-  const from = { left: 200, top: 500, width: 180, height: 200 };
+describe('조각을 따라가는 타일', () => {
+  const rest = { left: 18, top: 400, width: 200, height: 300 };
 
-  it('처음에는 카드의 제자리를 비춘다', () => {
-    expect(slice(card, from, from)).toEqual({ left: -180, top: -400, x: 1, y: 1 });
+  it('가로 비율로만 줄이고, 넘치는 아래는 잘라 낸다', () => {
+    expect(followCell(rest, { left: 28, top: 500, width: 100, height: 100 })).toEqual({ x: 10, y: 100, scale: 0.5, cut: 100 });
   });
 
-  it('조각이 커지면 맡은 부분이 함께 늘어난다', () => {
-    const part = slice(card, from, { ...from, left: 224, width: 198, height: 100 });
-    expect([part.left, part.top, part.x, part.y].map((it) => Math.round(it * 100) / 100)).toEqual([-198, -200, 1.1, 0.5]);
+  it('조각이 더 크면 자르지 않는다', () => {
+    expect(followCell(rest, { left: 18, top: 400, width: 200, height: 360 }).cut).toBe(0);
+  });
+});
+
+describe('카드의 그라디언트 자리', () => {
+  it('펼친 카드에서는 카드의 왼쪽 10pt 밖에서 시작하고 카드 높이를 따른다', () => {
+    expect(cardField({ box: { left: 28, top: 212, width: 384, height: 610 }, width: 384, height: 610 })).toEqual({
+      left: 18,
+      top: 212,
+      width: 412,
+      height: 1100,
+    });
+  });
+
+  it('좁은 화면에서는 카드와 같은 배율로 줄어든다', () => {
+    const field = cardField({ box: { left: 14, top: 100, width: 192, height: 305 }, width: 384, height: 610 });
+    expect(field).toEqual({ left: 9, top: 100, width: 206, height: 550 });
   });
 });
 

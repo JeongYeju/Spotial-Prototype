@@ -461,10 +461,12 @@
       ctxEls.forEach((el, idx) => {
         summaryTransAnims.push(
           el.animate(
-            [
-              { opacity: 1, filter: "blur(0px)", translate: "0px 0px" },
-              { opacity: 0, filter: "blur(14px)", translate: "0px -16px" }
-            ],
+            split
+              ? [{ opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: "0px -16px" }]
+              : [
+                  { opacity: 1, filter: "blur(0px)", translate: "0px 0px" },
+                  { opacity: 0, filter: "blur(14px)", translate: "0px -16px" }
+                ],
             { delay: idx * 50, duration: 540, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
           )
         );
@@ -473,10 +475,7 @@
       cardParts.forEach((el, idx) => {
         summaryTransAnims.push(
           el.animate(
-            [
-              { opacity: 1, filter: "blur(0px)" },
-              { opacity: 0, filter: "blur(12px)" }
-            ],
+            split ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(12px)" }],
             split
               ? { delay: idx * 6, duration: SPLIT_AT_MS - 40, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
               : { delay: 40 + idx * 32, duration: 480, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
@@ -506,10 +505,12 @@
       ctxEls.forEach((el, idx) => {
         summaryTransAnims.push(
           el.animate(
-            [
-              { opacity: 0, filter: "blur(14px)", translate: "0px -16px" },
-              { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
-            ],
+            split
+              ? [{ opacity: 0, translate: "0px -16px" }, { opacity: 1, translate: "0px 0px" }]
+              : [
+                  { opacity: 0, filter: "blur(14px)", translate: "0px -16px" },
+                  { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
+                ],
             { delay: (split ? 220 : 420) + idx * 60, duration: 640, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
           )
         );
@@ -553,7 +554,7 @@
   // Full이 새 타일을 놓은 바로 그때 부른다. 카드의 배경을 알려 주고 카드를 숨겨, 같은 프레임에서 바꿔 끼운다.
   const activeShell = () => flow.cardNodes?.[flow.activeIndex]?.wrap?.querySelector(".sc-shell");
 
-  // 카드의 자리와 배경 층을 Full의 좌표로 알려 준다.
+  // 카드의 자리를 Full의 좌표로 알려 준다. 배경은 Full이 같은 그라디언트로 그린다.
   function snapshotCard(shell) {
     const frame = fullFrame.getBoundingClientRect();
     const factor = frame.width / fullFrame.clientWidth || 1; // 데스크톱 미리보기의 배율
@@ -564,18 +565,8 @@
       width: rect.width / factor,
       height: rect.height / factor
     };
-    const layers = [".sc-bg-radial", ".sc-bg-panel-blur", ".sc-bg-panel-solid"].map(name => {
-      const el = shell.querySelector(name);
-      const style = getComputedStyle(el);
-      return {
-        left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
-        radius: style.borderRadius, background: style.backgroundImage, filter: style.filter,
-        size: style.backgroundSize, position: style.backgroundPosition, repeat: style.backgroundRepeat,
-        opacity: style.opacity, mask: style.maskImage || style.webkitMaskImage || "none"
-      };
-    });
     const radius = (parseFloat(getComputedStyle(shell).borderRadius) || 0) * (box.width / shell.offsetWidth);
-    return { box, width: shell.offsetWidth, height: shell.offsetHeight, radius, layers };
+    return { box, width: shell.offsetWidth, height: shell.offsetHeight, radius };
   }
 
   window.takeFeedCard = () => {
@@ -746,14 +737,15 @@
     // 겹쳐 쌓인 이미지들은 한 덩어리(sc-media-group)로 떠오른다. 따로 떠오르면 서로 비쳐 보인다.
     const parts = wrap.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-group");
     for (const el of parts) {
+      // 모일 때에는 흐림 없이 투명도와 자리만 움직인다(폰의 끊김).
       const rise = el.animate(
-        [{ opacity: 0, filter: "blur(10px) brightness(0.6)" }, { opacity: 0.5, filter: "blur(5px) brightness(0.75)", offset: 0.35 }, {}],
+        [{ opacity: 0, translate: "0px 12px" }, { opacity: 0.55, offset: 0.35 }, { opacity: 1, translate: "0px 0px" }],
         { delay: 160 + Math.random() * 140, duration: 380 + Math.random() * 100, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
       );
       rise.addEventListener("finish", () => repaint(el));
       summaryTransAnims.push(rise);
     }
-    wrap.querySelector("spotial-card")?.resurface?.([150, 320]);
+    wrap.querySelector("spotial-card")?.resurface?.([150, 320], true);
   }
 
   function restoreTakenCard() {

@@ -1,33 +1,43 @@
-// Feed의 Summary 카드가 타일들로 갈라지며 Full이 된다.
-// 카드의 배경(그라디언트 층)을 타일마다 한 장씩 그대로 비추고, 처음에는 조각들이 빈틈없이 맞붙어 카드 한 장으로 보인다.
-// 조각이 타일의 자리·크기·모서리로 갈라져 가는 동안 카드의 배경은 걷히고 타일의 바탕과 글이 드러난다.
+// Feed의 Summary 카드가 타일들로 갈라지며 Full이 되고(splitCard), 타일들이 모여 다시 카드가 된다(mergeCard).
+//
+// 움직이는 것은 속이 빈 "조각"이다. 조각마다 화면에 고정된 한 장의 그라디언트(field.ts)를 제 모양만큼 비춘다.
+// 카드와 타일은 같은 그라디언트이므로, 조각은 어느 순간에도 둘과 이어진다.
+// 글과 이미지가 든 실제 타일은 자리를 다시 계산하지 않고 transform으로 조각을 따라가며 겹쳐 바뀐다.
+// 카드의 배경을 조각마다 복사하거나 타일의 크기를 매 프레임 바꾸면 폰에서 끊긴다.
 // 시간과 곡선은 핸들(handles.ts)과 같아, 핸들과 함께 움직인다.
 import { boneLayer } from './bones';
 import { easeOut, HANDLE_MS } from './handles';
-import { LANDING, landText, morphShape, type Shape } from './sourceMorph';
+import { GRID_LEFT, GRID_TOP } from './layout';
+import { landText, morphShape, type Shape } from './sourceMorph';
 import { squirclePath } from './squircle';
 
 type Box = { left: number; top: number; width: number; height: number };
-type Layer = Box & {
-  radius: string;
-  background: string;
-  size: string;
-  position: string;
-  repeat: string;
-  filter: string;
-  opacity: string;
-  mask: string;
-};
 
-// Feed의 takeFeedCard()가 주는 카드. box는 화면 좌표, width·height와 층의 자리는 카드를 그린 좌표다.
-export type CardSnapshot = { box: Box; width: number; height: number; radius: number; layers: Layer[] };
+// Feed의 takeFeedCard()가 주는 카드. box는 화면 좌표, width·height는 카드를 그린 좌표다.
+export type CardSnapshot = { box: Box; width: number; height: number; radius: number };
+
+// 그라디언트 그림(412×1100)이 화면에 놓인 자리
+export type Field = Box;
+const FIELD = { w: 412, h: 1100, card: { w: 384, h: 610, left: -10 } };
+
+// Feed의 카드에 그라디언트가 놓인 자리(spotial-card.js의 paintField와 같은 배치)
+export function cardField(card: Pick<CardSnapshot, 'box' | 'width' | 'height'>): Field {
+  const scale = card.box.width / card.width;
+  return {
+    left: card.box.left + FIELD.card.left * scale,
+    top: card.box.top,
+    width: FIELD.w * scale,
+    height: (FIELD.h * scale * card.height) / FIELD.card.h,
+  };
+}
 
 export const SPLIT = {
   delay: 90, // 조각마다 0에서 이만큼까지 늦게, 무작위로 갈라진다.
   loose: 0.3, // 조각이 고른 격자에서 제 박자대로 벗어나는 만큼. 0이면 틈이 모두 같고, 1이면 제각각이다.
   text: 460, // 타일의 글이 올라오기 시작하는 때. 그 전에는 뼈대(bones.ts)가 자리를 보인다.
   bone: { in: 120, after: 80, out: 220, step: 70 }, // 뼈대가 나타나고, 글을 따라 걷히는 시간
-  fade: [0.3, 0.85], // 갈라지는 시간 가운데 카드의 배경이 걷히는 구간
+  show: 0.35, // 갈라지는 시간 가운데 이때부터 실제 타일이 조각 아래에 놓인다.
+  fade: [0.4, 0.85], // 조각의 그라디언트가 걷혀 타일이 드러나는 구간
   smoothing: { card: 0.6, tile: 0.6 },
   bleed: 0.75, // 맞붙은 조각 사이에 실금이 보이지 않게, 처음에는 이만큼 겹친다(px).
   pill: 27, // 구성 설명 알약의 모서리(440폭 단위)
@@ -73,89 +83,128 @@ export function partition(card: Box, radius: number, tiles: Box[], middle: numbe
   return result;
 }
 
-// 조각이 지금 비출 카드 배경의 자리. 조각은 처음에 맡은 부분을 계속 지니고, 크기를 따라 함께 늘어난다.
-export function slice(card: Box, from: Box, now: Box) {
-  const x = now.width / from.width;
-  const y = now.height / from.height;
-  return { left: (card.left - from.left) * x, top: (card.top - from.top) * y, x, y };
+// 조각이 놓이는 층과, 타일이 지금 비추는 그라디언트의 자리
+function stage(root: HTMLElement) {
+  const screen = root.querySelector<HTMLElement>('.sf')!;
+  const frame = screen.getBoundingClientRect();
+  const unit = screen.clientWidth / 440;
+  const scrolled = screen.querySelector<HTMLElement>('.sf-scroll')?.scrollTop ?? 0;
+  const field: Field = {
+    left: frame.left + GRID_LEFT * unit,
+    top: frame.top + GRID_TOP * unit - scrolled,
+    width: FIELD.w * unit,
+    height: FIELD.h * unit,
+  };
+  const layer = document.createElement('div');
+  layer.className = 'sf-ghosts';
+  screen.append(layer);
+  const middle = frame.left + screen.clientWidth / 2;
+  return { screen, frame, unit, field, layer, middle };
 }
 
-// 카드의 배경을 그대로 그린 한 장
-function sheet(card: CardSnapshot) {
-  const element = document.createElement('div');
-  Object.assign(element.style, {
-    position: 'absolute',
-    width: `${card.width}px`,
-    height: `${card.height}px`,
-    transformOrigin: '0 0',
-    background: '#000',
-  });
-  card.layers.forEach((layer) => {
-    const part = document.createElement('div');
-    Object.assign(part.style, {
-      position: 'absolute',
-      left: `${layer.left}px`,
-      top: `${layer.top}px`,
-      width: `${layer.width}px`,
-      height: `${layer.height}px`,
-      borderRadius: layer.radius,
-      backgroundImage: layer.background,
-      backgroundSize: layer.size,
-      backgroundPosition: layer.position,
-      backgroundRepeat: layer.repeat,
-      filter: layer.filter,
-      opacity: layer.opacity,
-    });
-    part.style.setProperty('-webkit-mask-image', layer.mask);
-    part.style.setProperty('mask-image', layer.mask);
-    element.append(part);
-  });
-  return element;
+function measure(element: HTMLElement, unit: number) {
+  const rect = element.getBoundingClientRect();
+  const radii = element.dataset.radii
+    ? (element.dataset.radii.split(',').map((it) => Number(it) * unit) as Shape['radii'])
+    : (new Array(4).fill(SPLIT.pill * unit) as Shape['radii']);
+  const shape: Shape = {
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+    radii,
+    smoothing: SPLIT.smoothing.tile,
+  };
+  return shape;
 }
+
+// 타일 하나를 따라가는 조각. 안에는 그라디언트(fill)와 뼈대가 들어간다.
+function ghost(layer: HTMLElement) {
+  const element = document.createElement('div');
+  element.className = 'sf-ghost';
+  const fill = document.createElement('div');
+  fill.className = 'sf-ghost-fill';
+  element.append(fill);
+  layer.append(element);
+  return { element, fill };
+}
+
+// 조각과 타일을 shape의 자리에 둔다. 타일은 처음 자리(rest)에서 transform으로만 옮긴다.
+function place(
+  piece: { element: HTMLElement; fill: HTMLElement },
+  cell: HTMLElement,
+  rest: Box,
+  shape: Shape,
+  field: Field,
+  frame: Box,
+  bleed: number,
+) {
+  const left = shape.left - bleed;
+  const top = shape.top - bleed;
+  const width = shape.width + bleed * 2;
+  const height = shape.height + bleed * 2;
+  piece.element.style.transform = `translate(${left - frame.left}px, ${top - frame.top}px)`;
+  piece.element.style.width = `${width}px`;
+  piece.element.style.height = `${height}px`;
+  piece.element.style.clipPath = `path('${squirclePath(width, height, shape.radii, shape.smoothing)}')`;
+  piece.fill.style.backgroundPosition = `${field.left - left}px ${field.top - top}px`;
+  piece.fill.style.backgroundSize = `${field.width}px ${field.height}px`;
+  // 가로 비율로만 줄여 글과 그림이 눌리지 않게 하고, 조각보다 아래로 넘치는 부분은 잘라 낸다.
+  const follow = followCell(rest, shape);
+  cell.style.transform = `translate(${follow.x}px, ${follow.y}px) scale(${follow.scale})`;
+  cell.style.clipPath = follow.cut > 0.5 ? `inset(0 0 ${follow.cut}px 0 round ${shape.radii[2] / follow.scale}px)` : '';
+}
+
+// 처음 자리(rest)의 타일이 shape을 따라갈 때의 이동, 배율, 아래에서 잘라 낼 높이(타일의 좌표)
+export function followCell(rest: Box, shape: Box) {
+  const scale = shape.width / rest.width;
+  return {
+    x: shape.left - rest.left,
+    y: shape.top - rest.top,
+    scale,
+    cut: Math.max(0, rest.height - shape.height / scale),
+  };
+}
+
+const rest = (cell: HTMLElement) => {
+  cell.removeAttribute('data-gliding');
+  cell.style.removeProperty('transform');
+  cell.style.removeProperty('transform-origin');
+  cell.style.removeProperty('clip-path');
+  cell.style.removeProperty('visibility');
+  cell.style.removeProperty('opacity');
+};
+
+const glideCell = (cell: HTMLElement) => {
+  cell.setAttribute('data-gliding', '');
+  cell.style.transformOrigin = '0 0';
+};
 
 // root는 화면, card는 Feed가 넘긴 카드. 돌려주는 함수를 부르면 타일을 원래대로 둔다.
 export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => number = Math.random) {
-  const screen = root.querySelector<HTMLElement>('.sf')!;
-  const unit = screen.clientWidth / 440;
-  const all = Array.from(screen.querySelectorAll<HTMLElement>('.sf-cell'));
+  const all = Array.from(root.querySelectorAll<HTMLElement>('.sf .sf-cell'));
   // 타일의 등장 모션은 이 전환이 대신한다. 화면 밖의 타일도 나중에 튀어나오지 않게 끈다.
   all.forEach((cell) => (cell.style.animation = 'none'));
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
+  const { screen, frame, unit, field, layer, middle } = stage(root);
   const cells = all
-    .map((element) => ({ element, rect: element.getBoundingClientRect() }))
-    .filter(({ rect }) => rect.height > 0 && rect.top < screen.clientHeight);
-  const middle = screen.getBoundingClientRect().left + screen.clientWidth / 2;
-  const starts = partition(card.box, card.radius, cells.map(({ rect }) => rect), middle);
+    .map((cell) => ({ cell, to: measure(cell, unit) }))
+    .filter(({ to }) => to.height > 0 && to.top < screen.clientHeight);
+  const starts = partition(card.box, card.radius, cells.map(({ to }) => to), middle);
+  const from = cardField(card);
 
-  const pieces = cells.map(({ element, rect }, i) => {
-    const radii = element.dataset.radii
-      ? (element.dataset.radii.split(',').map((it) => Number(it) * unit) as Shape['radii'])
-      : (new Array(4).fill(SPLIT.pill * unit) as Shape['radii']);
-    const to: Shape = {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-      radii,
-      smoothing: SPLIT.smoothing.tile,
-    };
+  const pieces = cells.map(({ cell, to }, i) => {
+    const piece = ghost(layer);
     // 뼈대는 타일이 제자리에 있을 때의 글 자리를 잰다.
-    const skeleton = boneLayer(element);
-    const cover = document.createElement('div');
-    cover.className = 'sf-split';
-    const picture = sheet(card);
-    cover.append(picture);
-    element.append(cover);
-    const { left, top, width, height } = element.style;
-    const offset = { left: element.offsetLeft - rect.left, top: element.offsetTop - rect.top };
-    element.setAttribute('data-morphing', '');
-    return { element, cover, picture, skeleton, from: starts[i], to, offset, delay: random() * SPLIT.delay, kept: { left, top, width, height } };
+    const skeleton = boneLayer(cell, piece.element);
+    glideCell(cell);
+    return { ...piece, cell, to, from: starts[i], skeleton, delay: random() * SPLIT.delay };
   });
 
   // 뼈대는 갈라지며 나타나고, 그 자리의 글이 올라올 때 걷힌다.
   const { bone } = SPLIT;
-  let last = 0;
+  let last = HANDLE_MS + SPLIT.delay;
   pieces.forEach(({ skeleton, delay }) =>
     skeleton?.bones.forEach((element, order) => {
       const hold = SPLIT.text + Math.min(order, 5) * bone.step + bone.after;
@@ -173,8 +222,6 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
       );
     }),
   );
-  const clearBones = () => pieces.forEach(({ skeleton }) => skeleton?.layer.remove());
-  const cleared = window.setTimeout(clearBones, last + 40);
 
   const targets = pieces.map((piece) => piece.to);
   const slices = pieces.map((piece) => piece.from);
@@ -182,58 +229,53 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
     // 모임의 역순으로 틈이 고르게 벌어지고, 조각은 거기에서 제 박자만큼만 벗어난다.
     const together = easeOut(clamp((elapsed - SPLIT.delay / 2) / HANDLE_MS));
     const grid = evenOut(targets, slices, middle, 1 - together, MERGE.gap * unit);
-    pieces.forEach(({ element, cover, picture, from, to, offset, delay }, i) => {
-      const t = clamp((elapsed - delay) / HANDLE_MS);
-      const shape = morphShape(grid[i], morphShape(from, to, easeOut(t)), SPLIT.loose);
-      const bleed = SPLIT.bleed * (1 - t);
-      const now = {
-        ...shape,
-        left: shape.left - bleed,
-        top: shape.top - bleed,
-        width: shape.width + bleed * 2,
-        height: shape.height + bleed * 2,
-      };
-      Object.assign(element.style, {
-        left: `${now.left + offset.left}px`,
-        top: `${now.top + offset.top}px`,
-        width: `${now.width}px`,
-        height: `${now.height}px`,
-        clipPath: `path('${squirclePath(now.width, now.height, now.radii, now.smoothing)}')`,
-      });
-      // 위의 라임에서 아래 색까지의 흐름이 조각들에 이어진다.
-      const part = slice(card.box, from, shape);
-      const scale = card.box.width / card.width;
-      picture.style.left = `${part.left + bleed}px`;
-      picture.style.top = `${part.top + bleed}px`;
-      picture.style.transform = `scale(${scale * part.x}, ${scale * part.y})`;
-      cover.style.opacity = String(1 - clamp((t - SPLIT.fade[0]) / (SPLIT.fade[1] - SPLIT.fade[0])));
+    const wash = morphShape(
+      { ...from, radii: [0, 0, 0, 0], smoothing: 0 },
+      { ...field, radii: [0, 0, 0, 0], smoothing: 0 },
+      together,
+    );
+    pieces.forEach((piece, i) => {
+      const t = clamp((elapsed - piece.delay) / HANDLE_MS);
+      const shape = morphShape(grid[i], morphShape(piece.from, piece.to, easeOut(t)), SPLIT.loose);
+      place(piece, piece.cell, piece.to, shape, wash, frame, SPLIT.bleed * (1 - t));
+      piece.cell.style.visibility = t < SPLIT.show ? 'hidden' : '';
+      piece.fill.style.opacity = String(1 - clamp((t - SPLIT.fade[0]) / (SPLIT.fade[1] - SPLIT.fade[0])));
     });
   };
 
-  let frame = 0;
-  const rising = pieces.flatMap(({ element }) => landText(element, SPLIT.text));
+  let frameId = 0;
+  const rising = pieces.flatMap(({ cell }) => landText(cell, SPLIT.text));
   const finish = () => {
-    cancelAnimationFrame(frame);
-    pieces.forEach(({ element, cover, kept }) => {
-      cover.remove();
-      element.removeAttribute('data-morphing');
-      element.style.removeProperty('clip-path');
-      Object.assign(element.style, kept);
+    cancelAnimationFrame(frameId);
+    pieces.forEach(({ cell, fill }) => {
+      rest(cell);
+      fill.style.opacity = '0';
     });
   };
+  const scroll = screen.querySelector<HTMLElement>('.sf-scroll');
+  const clear = () => {
+    window.clearTimeout(cleared);
+    scroll?.removeEventListener('scroll', clear);
+    layer.remove();
+  };
+  const cleared = window.setTimeout(clear, last + 40);
+
   const start = performance.now();
   const step = (now: number) => {
     const elapsed = now - start;
     draw(elapsed);
-    if (elapsed < HANDLE_MS + SPLIT.delay) frame = requestAnimationFrame(step);
-    else finish();
+    if (elapsed < HANDLE_MS + SPLIT.delay) frameId = requestAnimationFrame(step);
+    else {
+      finish();
+      // 뼈대는 화면에 고정되어 있어, 스크롤하면 바로 걷는다.
+      scroll?.addEventListener('scroll', clear, { passive: true });
+    }
   };
   draw(0);
-  frame = requestAnimationFrame(step);
+  frameId = requestAnimationFrame(step);
   return () => {
     finish();
-    window.clearTimeout(cleared);
-    clearBones();
+    clear();
     rising.forEach((animation) => animation.cancel());
   };
 }
@@ -242,16 +284,17 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
 
 export const MERGE = {
   handover: 0.75, // 진행이 이만큼이면 Feed가 카드를 겹쳐 올리고, 카드의 글과 알약이 떠오르기 시작한다.
-  cover: [0.15, 0.7], // 카드의 배경이 타일을 덮는 구간(갈라질 때 걷히는 구간의 거울)
+  cover: 0.35, // 이만큼 가는 동안 조각이 타일(글과 이미지) 위를 덮는다. 다 덮으면 타일은 그리지 않는다.
   gap: 4, // 모이는 동안 타일 사이의 틈(440폭 단위). 진행을 따라 0까지 닫힌다.
   even: 0.35, // 진행이 이만큼이면 어긋나 있던 타일이 두 열의 고른 격자가 된다.
-  bones: [0.45, 0.72], // 타일의 글 자리에 남은 뼈대가 걷히는 구간. 카드의 뼈대와 겹치지 않게 handover 전에 걷는다.
-  text: 0.3, // 타일의 글이 가라앉는 구간
-  others: 0.35, // 대표 이미지와 제목, 바닥 흐림이 걷히는 구간
+  bone: 0.25, // 뼈대가 이만큼 가는 동안 나타난다.
+  bones: [0.45, 0.72], // 뼈대가 걷히는 구간. 카드의 뼈대와 겹치지 않게 handover 전에 걷는다.
+  others: 0.35, // 대표 이미지와 제목이 걷히는 구간
 };
 // 타일 밖에서 함께 걷히는 것
-const OTHERS = '.sf-hero, .sf-heading, .sf-hero-hit, .sf-top-fade, .sf-blur, .sf-glow, .sf-talk';
-const SINKING = `${LANDING}, .sf-summary li`;
+const OTHERS = '.sf-hero, .sf-heading, .sf-hero-hit, .sf-talk';
+// 뒤가 바뀔 때마다 다시 흐려야 해 폰에서 무거운 것. 모이기 시작하면 바로 치운다.
+const HEAVY = '.sf-blur, .sf-top-fade, .sf-glow';
 
 const outline = (boxes: Box[]) => ({
   left: Math.min(...boxes.map((it) => it.left)),
@@ -303,17 +346,16 @@ export function evenOut(from: Shape[], to: Shape[], middle: number, t: number, g
 // seek(0)은 지금의 Full, seek(1)은 Feed의 카드. reset을 부르면 처음의 Full로 되돌린다.
 // 조각은 모두 같은 진행으로 움직인다. 그래야 타일 사이의 틈이 어디서나 같은 폭으로 닫힌다.
 export function mergeCard(root: HTMLElement, card: CardSnapshot) {
-  const screen = root.querySelector<HTMLElement>('.sf')!;
-  const unit = screen.clientWidth / 440;
-  const measured = Array.from(screen.querySelectorAll<HTMLElement>('.sf-cell')).map((element) => ({
-    element,
-    rect: element.getBoundingClientRect(),
+  const { screen, frame, unit, field, layer, middle } = stage(root);
+  const measured = Array.from(screen.querySelectorAll<HTMLElement>('.sf-cell')).map((cell) => ({
+    cell,
+    from: measure(cell, unit),
   }));
-  const seen = ({ rect }: (typeof measured)[number]) =>
-    rect.height > 0 && rect.bottom > 0 && rect.top < screen.clientHeight;
+  const seen = ({ from }: (typeof measured)[number]) =>
+    from.height > 0 && from.top + from.height > 0 && from.top < screen.clientHeight;
   const cells = measured.filter(seen);
-  const middle = screen.getBoundingClientRect().left + screen.clientWidth / 2;
-  const ends = partition(card.box, card.radius, cells.map(({ rect }) => rect), middle);
+  const ends = partition(card.box, card.radius, cells.map(({ from }) => from), middle);
+  const to = cardField(card);
 
   // 손댄 요소의 처음 모습
   const kept = new Map<HTMLElement, string | null>();
@@ -322,89 +364,50 @@ export function mergeCard(root: HTMLElement, card: CardSnapshot) {
     return element;
   };
 
-  const pieces = cells.map(({ element, rect }, i) => {
-    const radii = element.dataset.radii
-      ? (element.dataset.radii.split(',').map((it) => Number(it) * unit) as Shape['radii'])
-      : (new Array(4).fill(SPLIT.pill * unit) as Shape['radii']);
-    const from: Shape = {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-      radii,
-      smoothing: SPLIT.smoothing.tile,
-    };
-    keep(element).style.animation = 'none';
-    const offset = { left: element.offsetLeft - rect.left, top: element.offsetTop - rect.top };
-    const skeleton = boneLayer(element); // 글이 가라앉기 전의 자리를 잰다.
-    const cover = document.createElement('div');
-    cover.className = 'sf-split';
-    cover.style.opacity = '0';
-    const picture = sheet(card);
-    cover.append(picture);
-    const text = Array.from(element.querySelectorAll<HTMLElement>(SINKING)).map(keep);
-    element.append(cover);
-    element.setAttribute('data-morphing', '');
-    return { element, cover, picture, skeleton, text, from, to: ends[i], offset };
+  const pieces = cells.map(({ cell, from }, i) => {
+    keep(cell).style.animation = 'none';
+    const piece = ghost(layer);
+    const skeleton = boneLayer(cell, piece.element); // 타일이 제자리에 있을 때의 글 자리를 잰다.
+    glideCell(cell);
+    return { ...piece, cell, skeleton, from, to: ends[i] };
   });
   const starts = pieces.map((piece) => piece.from);
   const others = [
     ...Array.from(root.querySelectorAll<HTMLElement>(OTHERS)),
-    ...measured.filter((it) => !seen(it)).map(({ element }) => element),
+    ...measured.filter((it) => !seen(it)).map(({ cell }) => cell),
   ].map((element) => {
     keep(element).style.animation = 'none';
     return { element, opacity: Number(getComputedStyle(element).opacity) };
   });
-
-  const fade = (element: HTMLElement, k: number, opacity = 1) => {
-    element.style.opacity = String(opacity * (1 - k));
-    element.style.filter = k > 0 ? `blur(${6 * k * unit}px)` : '';
-  };
+  root.querySelectorAll<HTMLElement>(HEAVY).forEach((element) => (keep(element).style.visibility = 'hidden'));
 
   const seek = (p: number) => {
     const t = clamp(p);
     const shapes = evenOut(starts, ends, middle, t, MERGE.gap * unit);
-    pieces.forEach(({ element, cover, picture, skeleton, text, from, to, offset }, i) => {
-      const shape = shapes[i];
-      const bleed = SPLIT.bleed * t;
-      const now = {
-        left: shape.left - bleed,
-        top: shape.top - bleed,
-        width: shape.width + bleed * 2,
-        height: shape.height + bleed * 2,
-      };
-      Object.assign(element.style, {
-        left: `${now.left + offset.left}px`,
-        top: `${now.top + offset.top}px`,
-        width: `${now.width}px`,
-        height: `${now.height}px`,
-        // 타일 안쪽의 자르기는 모이는 동안 꺼 두므로, 처음부터 여기에서 자른다. 비우면 모서리가 각진다.
-        clipPath: `path('${squirclePath(now.width, now.height, shape.radii, shape.smoothing)}')`,
-      });
-      // 타일의 바탕이 커진 상자를 끝까지 덮게 한다.
-      element.style.setProperty('--grow-x', String(now.width / from.width));
-      element.style.setProperty('--grow-y', String(now.height / from.height));
-      const part = slice(card.box, to, shape);
-      const scale = card.box.width / card.width;
-      picture.style.left = `${part.left + bleed}px`;
-      picture.style.top = `${part.top + bleed}px`;
-      picture.style.transform = `scale(${scale * part.x}, ${scale * part.y})`;
-      cover.style.opacity = String(clamp((t - MERGE.cover[0]) / (MERGE.cover[1] - MERGE.cover[0])));
-      text.forEach((it) => fade(it, clamp(t / MERGE.text)));
-      if (skeleton) {
-        const [from, until] = MERGE.bones;
-        skeleton.layer.style.opacity = String(clamp(t / MERGE.text) * (1 - clamp((t - from) / (until - from))));
-      }
+    const wash = morphShape(
+      { ...field, radii: [0, 0, 0, 0], smoothing: 0 },
+      { ...to, radii: [0, 0, 0, 0], smoothing: 0 },
+      t,
+    );
+    const cover = clamp(t / MERGE.cover);
+    const [gone, until] = MERGE.bones;
+    const bone = clamp(t / MERGE.bone) * (1 - clamp((t - gone) / (until - gone)));
+    pieces.forEach((piece, i) => {
+      place(piece, piece.cell, piece.from, shapes[i], wash, frame, SPLIT.bleed * t);
+      piece.fill.style.opacity = String(cover);
+      piece.cell.style.visibility = cover >= 1 ? 'hidden' : '';
+      if (piece.skeleton) piece.skeleton.layer.style.opacity = String(bone);
     });
-    others.forEach(({ element, opacity }) => fade(element, clamp(p / MERGE.others), opacity));
+    const away = clamp(t / MERGE.others);
+    others.forEach(({ element, opacity }) => {
+      element.style.opacity = String(opacity * (1 - away));
+      element.style.visibility = away >= 1 ? 'hidden' : '';
+    });
   };
 
   const reset = () => {
-    pieces.forEach(({ element, cover, skeleton }) => {
-      cover.remove();
-      skeleton?.layer.remove();
-      element.removeAttribute('data-morphing');
-    });
+    layer.remove();
+    pieces.forEach(({ cell }) => rest(cell));
     kept.forEach((style, element) => {
       // 등장 모션은 다시 재생하지 않는다(처음의 style로 돌리면 animation이 되살아난다).
       if (style === null) element.removeAttribute('style');
@@ -413,7 +416,7 @@ export function mergeCard(root: HTMLElement, card: CardSnapshot) {
     });
   };
 
-  seek(0); // 붙이자마자 지금 모습을 그려, 한 프레임도 각지지 않게 한다.
+  seek(0); // 붙이자마자 지금 모습을 그려, 한 프레임도 비지 않게 한다.
   return { seek, reset };
 }
 

@@ -768,8 +768,8 @@ main[data-exiting] .sf-cell {
   will-change: transform;
 }
 
-/* Feed의 카드가 갈라지는 동안 타일마다 덮는 카드의 배경(cardSplit.ts) */
-.sf-split {
+/* 갈라지고 모이는 조각(cardSplit.ts). 속은 비어 있고, 화면에 놓인 한 장의 그라디언트를 제 모양만큼 비춘다. */
+.sf-ghosts {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -777,46 +777,54 @@ main[data-exiting] .sf-cell {
   pointer-events: none;
 }
 
-/* 갈라지고 모이는 타일 위의 뼈대(bones.ts, 피그마 230:13). 아주 옅은 빛이 왼쪽에서 오른쪽으로 지나간다. */
+.sf-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  contain: strict;
+}
+
+.sf-ghost-fill {
+  position: absolute;
+  inset: 0;
+  background-image: var(--sf-field-image);
+  background-repeat: no-repeat;
+}
+
+/* 조각을 따라 transform으로만 움직이는 타일. 크기와 자리는 바꾸지 않아, 폰에서 다시 계산할 것이 없다. */
+.sf-cell[data-gliding] {
+  transition: none;
+  will-change: transform;
+}
+
+/* 조각 위의 뼈대(bones.ts, 피그마 230:13): 바탕을 밝히는 옅은 흰색이라 타일의 색을 따른다.
+   흰색을 얹는 것은 스크리닝과 같은 결과이고, 혼합 모드보다 가볍다. */
 .sf-bones {
   position: absolute;
   inset: 0;
-  z-index: 4;
   pointer-events: none;
 }
 
 .sf-bones i {
-  --bone: linear-gradient(90deg, rgb(33 34 36 / 40%), rgb(127 130 138 / 40%));
   position: absolute;
   border-radius: calc(5 * var(--u));
-  background:
-    linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 10%) 50%, transparent 65%) 0 0 / 220% 100% no-repeat,
-    var(--bone);
-  animation: sf-bone-shine 1.5s linear infinite;
+  background: linear-gradient(90deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 40%));
 }
 
 .sf-bones i[data-small] {
-  --bone: linear-gradient(rgb(33 34 36 / 20%), rgb(33 34 36 / 20%));
   border-radius: calc(3 * var(--u));
+  background: rgb(255 255 255 / 20%);
 }
 
 .sf-bones i[data-round] {
-  --bone: linear-gradient(90deg, rgb(33 34 36 / 50%), rgb(127 130 138 / 50%));
   border-radius: 999px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 40%), rgb(255 255 255 / 55%));
 }
 
 /* 구성 설명의 넓은 알약은 면이 커서 옅게 둔다. */
 .sf-bones i[data-round][data-small] {
-  --bone: linear-gradient(rgb(33 34 36 / 20%), rgb(33 34 36 / 20%));
-}
-
-@keyframes sf-bone-shine {
-  from {
-    background-position: 130% 0, 0 0;
-  }
-  to {
-    background-position: -90% 0, 0 0;
-  }
+  background: rgb(255 255 255 / 20%);
 }
 
 /* Feed 안에서는 Feed의 빛(feedGlow.ts)이 뒤에서 그대로 비친다. */

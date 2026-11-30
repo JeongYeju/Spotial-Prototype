@@ -135,12 +135,13 @@ html[data-keyboard] .phone #deck{opacity:.64}
 }
 /* 카드가 갈라지며 들어올 때에는 Full이 카드와 같은 모습에서 시작하므로 바로 보인다. */
 #full-overlay.is-split{transition:none}
-/* 타일이 모여 카드가 될 때, 글과 칩이 놓일 자리의 뼈대(full-app의 .sf-bones와 같은 모양) */
+/* 타일이 모여 카드가 될 때, 글과 칩이 놓일 자리의 뼈대(full-app의 .sf-bones와 같은 모양). 바탕을 밝히는 옅은 흰색이라 카드의 색을 따른다. */
 .sc-bones{position:absolute;inset:0;z-index:20;pointer-events:none}
-.sc-bones i{--bone:linear-gradient(90deg,rgb(33 34 36 / 40%),rgb(127 130 138 / 40%));position:absolute;border-radius:5px;opacity:0;background:linear-gradient(100deg,transparent 35%,rgb(255 255 255 / 10%) 50%,transparent 65%) 0 0 / 220% 100% no-repeat,var(--bone);animation:bone-shine 1.5s linear infinite}
-.sc-bones i[data-small]{--bone:linear-gradient(rgb(33 34 36 / 20%),rgb(33 34 36 / 20%));border-radius:3px}
-.sc-bones i[data-round]{--bone:linear-gradient(90deg,rgb(33 34 36 / 50%),rgb(127 130 138 / 50%));border-radius:999px}
-@keyframes bone-shine{from{background-position:130% 0,0 0}to{background-position:-90% 0,0 0}}
+.sc-bones i{position:absolute;border-radius:5px;opacity:0;background:linear-gradient(90deg,rgb(255 255 255 / 30%),rgb(255 255 255 / 40%))}
+.sc-bones i[data-small]{border-radius:3px;background:rgb(255 255 255 / 20%)}
+.sc-bones i[data-round]{border-radius:999px;background:linear-gradient(90deg,rgb(255 255 255 / 40%),rgb(255 255 255 / 55%))}
+/* 모이는 동안 카드 더미를 한 층으로 올려 두어, 겹쳐 올릴 때 다시 그리지 않는다. */
+.phone.is-merging #deck{will-change:opacity}
 .stage-overlay iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;background:transparent;overflow:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
 .boot-curtain.is-ready{opacity:0}

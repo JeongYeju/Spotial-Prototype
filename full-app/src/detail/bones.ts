@@ -1,7 +1,7 @@
 // 글과 칩이 놓일 자리의 뼈대(스켈레톤). 타일이 갈라지고 모이는 동안 보이고, 글이 올라오면 걷힌다.
 // 타일의 크기를 따라가도록 자리를 타일에 대한 비율로 적는다.
 // 모양은 피그마 "Spotlight (Full), Skeleton"(230:13): 막대는 글자를 살짝 덮는 높이이고,
-// 제목은 짙은 색에서 회색으로 옅게 흐르며(40%), 작은 글은 더 옅고(20%), 칩은 조금 짙다(50%).
+// 바탕색을 밝히는 옅은 흰색(스크리닝)이라 어느 타일에서나 그 색을 따른다. 제목은 짙고 작은 글은 옅다.
 type Box = { left: number; top: number; width: number; height: number };
 
 const BONES =
@@ -38,8 +38,8 @@ export function lineBoxes(rects: Box[]): Box[] {
   return lines;
 }
 
-// 타일이 제자리에 있을 때 불러, 그 모습의 뼈대를 타일에 붙인다.
-export function boneLayer(cell: HTMLElement) {
+// 타일이 제자리에 있을 때 불러, 그 모습의 뼈대를 host(타일을 따라가는 조각)에 붙인다.
+export function boneLayer(cell: HTMLElement, host: HTMLElement = cell) {
   const box = cell.getBoundingClientRect();
   if (!box.width || !box.height) return null;
   const layer = document.createElement('div');
@@ -76,6 +76,6 @@ export function boneLayer(cell: HTMLElement) {
       bones.push(bone);
     });
   });
-  cell.append(layer);
+  host.append(layer);
   return { layer, bones };
 }
