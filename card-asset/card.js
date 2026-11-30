@@ -18,6 +18,7 @@
   const CARD_H_FEED = 406;
   const CARD_H_SUMMARY = 610;
   const CARD_R = 56;
+  const CARD_SMOOTHING = 0.6; // spotial-card.js의 카드 모서리와 같은 값
   const PAD_X = 28;
   const ACTIVE_TOP = 32;
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -175,11 +176,10 @@
   const defaultSpring = Object.freeze({ stiffness: 120, damping: 20, mass: 1.0 });
 
   const defaultHandleConfig = Object.freeze({
-    // 피그마 "1130 정헌 개발 명령": 두께 8, 카드에서 11 밖. 모서리 곡률은 카드(56)보다 조여 44.
+    // 두께 8. 카드 외곽선에서 핸들의 가운데 선까지 11(보이는 틈 7). 길이 82.
     handleOffset: 11,
     handleThickness: 8,
     handleLength: 82,
-    handleRadius: 44,
     handleIntroMs: 640,
     expandDurationMs: 520,
     clockwiseFlow: true,
@@ -359,71 +359,52 @@
   }
 
   /**
-   * Concentric rounded-rectangle perimeter geometry for flowing handles.
-   * Guarantees mathematically constant offset `d` around edges & corners at any height H.
+   * 핸들이 다니는 둘레: 카드의 실제 외곽선(스쿼클)을 바깥으로 d만큼 나란히 옮긴 선.
+   * 카드의 모서리 값이 바뀌어도 간격이 어디서나 d로 남는다. 짧은 직선들로 적는다.
    */
+  const cornerCache = new Map();
   function getPerimeterSegments(W, H, R, d, ox, oy) {
-    const x0 = ox - d;
-    const y0 = oy - d;
-    const Wt = W + 2 * d;
-    const Ht = H + 2 * d;
-    const Rt = R + d;
-    const Lh = Math.max(0, W - 2 * R);
-    const Lv = Math.max(0, H - 2 * R);
-    const Lc = (Math.PI / 2) * Rt;
-
-    const segs = [
-      { type: "arc", cx: x0 + Rt, cy: y0 + Rt, r: Rt, a0: Math.PI, a1: 1.5 * Math.PI, len: Lc },
-      { type: "line", x0: x0 + Rt, y0: y0, x1: x0 + Rt + Lh, y1: y0, len: Lh },
-      { type: "arc", cx: x0 + Rt + Lh, cy: y0 + Rt, r: Rt, a0: 1.5 * Math.PI, a1: 2 * Math.PI, len: Lc },
-      { type: "line", x0: x0 + Wt, y0: y0 + Rt, x1: x0 + Wt, y1: y0 + Rt + Lv, len: Lv },
-      { type: "arc", cx: x0 + Rt + Lh, cy: y0 + Rt + Lv, r: Rt, a0: 0, a1: 0.5 * Math.PI, len: Lc },
-      { type: "line", x0: x0 + Rt + Lh, y0: y0 + Ht, x1: x0 + Rt, y1: y0 + Ht, len: Lh },
-      { type: "arc", cx: x0 + Rt, cy: y0 + Rt + Lv, r: Rt, a0: 0.5 * Math.PI, a1: Math.PI, len: Lc },
-      { type: "line", x0: x0, y0: y0 + Rt + Lv, x1: x0, y1: y0 + Rt, len: Lv }
+    const key = `${R}_${d}`;
+    let tl = cornerCache.get(key);
+    if (!tl) {
+      tl = window.SpotialCardShape.offsetCorner(R, CARD_SMOOTHING, d);
+      cornerCache.set(key, tl);
+    }
+    // 시계 방향: 왼쪽 위 → 오른쪽 위 → 오른쪽 아래 → 왼쪽 아래
+    const flipped = [...tl].reverse();
+    const corners4 = [
+      tl,
+      flipped.map(([x, y]) => [W - x, y]),
+      tl.map(([x, y]) => [W - x, H - y]),
+      flipped.map(([x, y]) => [x, H - y])
     ];
 
+    const segs = [];
     let acc = 0;
-    for (const s of segs) {
-      s.start = acc;
-      acc += s.len;
-      s.end = acc;
-    }
-
-    return {
-      segs,
-      total: acc,
-      Lc,
-      Lh,
-      Lv,
-      Rt,
-      x0,
-      y0,
-      Wt,
-      Ht,
-      corners: {
-        TL: 0.5 * Lc,
-        TR: Lc + Lh + 0.5 * Lc,
-        BR: 2 * Lc + Lh + Lv + 0.5 * Lc,
-        BL: 3 * Lc + 2 * Lh + Lv + 0.5 * Lc
-      }
+    const line = (a, b) => {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.001) return;
+      segs.push({ x0: ox + a[0], y0: oy + a[1], x1: ox + b[0], y1: oy + b[1], len, start: acc, end: acc + len });
+      acc += len;
     };
+    const spans = corners4.map((points, i) => {
+      const start = acc;
+      for (let k = 1; k < points.length; k++) line(points[k - 1], points[k]);
+      const span = { start, len: acc - start };
+      line(points[points.length - 1], corners4[(i + 1) % 4][0]);
+      return span;
+    });
+
+    const [TL, TR, BR, BL] = spans.map(span => span.start + span.len / 2);
+    const Lc = spans[0].len;
+    return { segs, total: acc, Lc, Lh: TR - TL - Lc, Lv: BR - TR - Lc, corners: { TL, TR, BR, BL } };
   }
 
   function pointOnSegment(seg, localS) {
     const f = seg.len > 0 ? clamp(localS / seg.len) : 0;
-    if (seg.type === "line") {
-      const dx = seg.x1 - seg.x0;
-      const dy = seg.y1 - seg.y0;
-      const d = Math.hypot(dx, dy) || 1;
-      const tx = dx / d;
-      const ty = dy / d;
-      return { x: seg.x0 + dx * f, y: seg.y0 + dy * f, tx, ty, nx: ty, ny: -tx };
-    }
-    const a = lerp(seg.a0, seg.a1, f);
-    const nx = Math.cos(a);
-    const ny = Math.sin(a);
-    return { x: seg.cx + seg.r * nx, y: seg.cy + seg.r * ny, tx: -ny, ty: nx, nx, ny };
+    const tx = (seg.x1 - seg.x0) / (seg.len || 1);
+    const ty = (seg.y1 - seg.y0) / (seg.len || 1);
+    return { x: lerp(seg.x0, seg.x1, f), y: lerp(seg.y0, seg.y1, f), tx, ty, nx: ty, ny: -tx };
   }
 
   function pointOnPerimeter(geom, s) {
@@ -437,19 +418,8 @@
   }
 
   function buildClosedTrackPath(geom) {
-    const { x0, y0, Wt, Ht, Rt } = geom;
-    return [
-      `M ${x0 + Rt} ${y0}`,
-      `H ${x0 + Wt - Rt}`,
-      `A ${Rt} ${Rt} 0 0 1 ${x0 + Wt} ${y0 + Rt}`,
-      `V ${y0 + Ht - Rt}`,
-      `A ${Rt} ${Rt} 0 0 1 ${x0 + Wt - Rt} ${y0 + Ht}`,
-      `H ${x0 + Rt}`,
-      `A ${Rt} ${Rt} 0 0 1 ${x0} ${y0 + Ht - Rt}`,
-      `V ${y0 + Rt}`,
-      `A ${Rt} ${Rt} 0 0 1 ${x0 + Rt} ${y0}`,
-      "Z"
-    ].join(" ");
+    const points = geom.segs.map(s => `${s.x0.toFixed(2)} ${s.y0.toFixed(2)}`);
+    return `M ${points.join(" L ")} Z`;
   }
 
   function buildPerimeterSubpath(geom, sStart, sEnd) {
@@ -475,11 +445,7 @@
           cmds.push(`M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)}`);
           moved = true;
         }
-        if (seg.type === "line") {
-          cmds.push(`L ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`);
-        } else {
-          cmds.push(`A ${seg.r.toFixed(2)} ${seg.r.toFixed(2)} 0 0 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`);
-        }
+        cmds.push(`L ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`);
       }
     }
     return cmds.join(" ");
@@ -1748,7 +1714,7 @@
         let opacity = 1;
         let zIndex = 30;
         let yCut = cardH;
-        let bottomInset = 0;
+        let outlineShape = null;
         let fadeStart = 100;
         let fadeEnd = 100;
         let dimAmount = 0;
@@ -1766,26 +1732,10 @@
           dimAmount = sample.dimAmount;
           saturation = sample.saturation;
 
-          // Zero-Overlap inverse perspective projection clipping
-          if (this.options.autoClip && d > 0.001) {
-            if (d < 1) {
-              const targetYCut = computeYCut(
-                Math.max(sample.angle, this.slots[1].angle * d),
-                this.spacing.pitch23 - this.spacing.clipGap,
-                P
-              );
-              const tClip = clamp(d, 0, 1);
-              yCut = lerp(cardH, targetYCut, tClip);
-              bottomInset = Math.max(0, cardH - yCut);
-            } else {
-              const hMax = Math.max(24, sample.availablePitch - this.spacing.clipGap);
-              yCut = computeYCut(sample.angle, hMax, P);
-              bottomInset = Math.max(0, CARD_H_FEED - yCut);
-            }
-          } else {
-            yCut = cardH;
-            bottomInset = 0;
-          }
+          // 올라오는 중인 카드는 눕히지 않고, 대기 판과 같은 외곽선으로 자른다.
+          outlineShape = d > 0.002 ? window.SpotialWaitSlat.slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R }) : null;
+          rotX = 0;
+          yCut = outlineShape ? Math.min(cardH, outlineShape.h) : cardH;
 
           // 4번(d=3) 이후 부드럽게 페이드아웃
           if (d <= 3) {
@@ -1811,14 +1761,14 @@
         } else {
           // 위로 빠져나가는 이전 카드 (d < 0)
           const up = Math.abs(d);
-          y = ACTIVE_TOP - up * (CARD_H_FEED * 0.76);
+          // 올라오는 카드와 늘 gap12만큼 떨어져 함께 올라간다. 모서리가 겹치지 않는다.
+          y = ACTIVE_TOP - up * (CARD_H_FEED + this.spacing.gap12);
           rotX = Math.min(1.1, up) * 26;
           opacity = clamp(1 - up * 1.4, 0, 1) * (isActiveCard ? 1 : clamp(1 - exp * 1.75, 0, 1));
           fadeStart = 100;
           dimAmount = Math.min(45, up * 42);
           saturation = lerp(this.slots[0].saturation, 60, clamp(up, 0, 1));
           yCut = cardH;
-          bottomInset = 0;
           rimOpacity = 0;
           zIndex = Math.max(1, 32 - Math.round(up * 8));
 
@@ -1851,7 +1801,9 @@
         }
 
         // 2. 카드 본체 3D 회전 (쫀득한 스크롤 속도 연동 탄성 틸트 포함) & Zero-Overlap Clip-Path
-        const velLean = isActiveCard && exp < 0.05 ? clamp(this.scrollVel * 2.2, -7, 7) : 0;
+        // 속도 기울임은 대기 판과 겹치기 전(d ≤ 0.15)까지만. 판은 눕지 않는다.
+        const lean = d > 0 ? clamp(1 - d / 0.15) : 1;
+        const velLean = isActiveCard && exp < 0.05 ? clamp(this.scrollVel * 2.2, -7, 7) * lean : 0;
         const finalRotX = rotX + velLean;
         const waitBlend = d > 0 ? clamp((d - 0.08) / 0.52, 0, 1) : 0;
         const elAlpha = 1 - waitBlend;
@@ -1863,8 +1815,8 @@
           el.style.visibility = "visible";
           el.style.opacity = elAlpha.toFixed(3);
           el.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
-          if (bottomInset > 0.25) {
-            const clipVal = `inset(0px 0px ${bottomInset.toFixed(2)}px 0px round ${CARD_R}px ${CARD_R}px 0px 0px)`;
+          if (outlineShape) {
+            const clipVal = `path('${window.SpotialWaitSlat.outline(outlineShape, outlineShape.x)}')`;
             el.style.clipPath = clipVal;
             el.style.webkitClipPath = clipVal;
           } else if (el.style.clipPath !== "none") {
@@ -1889,9 +1841,12 @@
           plbGroup.style.opacity = (waitBlend * shape.opacity).toFixed(3);
           // 위 테두리는 1번 대기에만 있다.
           node.slat.draw(shape, clamp(1 - Math.abs(d - 1) * 2) * (1 - peek));
+          // 접힌 상태에서 다 자리 잡은 대기 카드만 누를 수 있다.
+          node.slat.target(shape, d > 0.55 && d < 3.4 && exp < 0.1);
         } else {
           plbGroup.style.visibility = "hidden";
           plbGroup.style.opacity = "0";
+          node.slat.target(null, false);
         }
 
         // 4. 하단 순수 블랙(#000000) 페이드아웃 (보이는 카드에만 적용)
@@ -1977,11 +1932,11 @@
       const activeY =
         activeRel >= 0
           ? this.sampleSlotAt(activeRel).y
-          : ACTIVE_TOP - Math.abs(activeRel) * (CARD_H_FEED * 0.76);
+          : ACTIVE_TOP - Math.abs(activeRel) * (CARD_H_FEED + this.spacing.gap12);
 
       const ox = PAD_X;
       const oy = scrollPresence > 0 ? activeY : ACTIVE_TOP;
-      const geom = getPerimeterSegments(CARD_W, activeH, h.handleRadius ?? CARD_R, d, ox, oy);
+      const geom = getPerimeterSegments(CARD_W, activeH, CARD_R, d, ox, oy);
 
       this.trackPathEl.setAttribute("d", buildClosedTrackPath(geom));
 

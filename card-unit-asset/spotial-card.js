@@ -159,6 +159,9 @@
     };
   }
 
+  // 카드 안의 SVG 그라디언트 id를 카드마다 다르게 붙인다.
+  let svgSerial = 0;
+
   class SpotialCard extends HTMLElement {
     static BUILTIN_PALETTES = BUILTIN_PALETTES;
     static DEFAULT_SPRING = DEFAULT_SPRING;
@@ -238,6 +241,8 @@
     }
 
     build() {
+      // 같은 id가 여럿이면 url(#…)이 숨은 첫 카드의 것을 가리켜, 그 그라디언트로 칠한 그림이 사라진다.
+      const uid = ++svgSerial;
       this.innerHTML = `
         <div class="sc-shell">
           <div class="sc-bg-radial"></div>
@@ -291,13 +296,13 @@
             <div class="sc-widget sc-w-photo" data-w="3">
               <svg class="sc-photo-svg" viewBox="0 0 174 180" fill="none" aria-hidden="true">
                 <defs>
-                  <linearGradient id="scPhotoSheen" x1="0" y1="0" x2="128" y2="124" gradientUnits="userSpaceOnUse">
+                  <linearGradient id="scPhotoSheen-${uid}" x1="0" y1="0" x2="128" y2="124" gradientUnits="userSpaceOnUse">
                     <stop stop-color="white" stop-opacity="0.12"/>
                     <stop offset="1" stop-color="white" stop-opacity="0"/>
                   </linearGradient>
                 </defs>
                 <path d="M124 0C151.614 0 174 22.386 174 50C174 66.357 166.145 80.878 154.002 90C166.145 99.122 174 113.643 174 130C174 157.614 151.614 180 124 180C109.336 180 96.146 173.686 87 163.63C77.854 173.686 64.664 180 50 180C22.386 180 0 157.614 0 130C0 113.643 7.855 99.122 19.997 90C7.855 80.878 0 66.357 0 50C0 22.386 22.386 0 50 0C64.664 0 77.854 6.313 87 16.369C96.146 6.313 109.336 0 124 0Z" fill="#2B2D30"/>
-                <path d="M124 0C151.614 0 174 22.386 174 50C174 66.357 166.145 80.878 154.002 90C166.145 99.122 174 113.643 174 130C174 157.614 151.614 180 124 180C109.336 180 96.146 173.686 87 163.63C77.854 173.686 64.664 180 50 180C22.386 180 0 157.614 0 130C0 113.643 7.855 99.122 19.997 90C7.855 80.878 0 66.357 0 50C0 22.386 22.386 0 50 0C64.664 0 77.854 6.313 87 16.369C96.146 6.313 109.336 0 124 0Z" fill="url(#scPhotoSheen)"/>
+                <path d="M124 0C151.614 0 174 22.386 174 50C174 66.357 166.145 80.878 154.002 90C166.145 99.122 174 113.643 174 130C174 157.614 151.614 180 124 180C109.336 180 96.146 173.686 87 163.63C77.854 173.686 64.664 180 50 180C22.386 180 0 157.614 0 130C0 113.643 7.855 99.122 19.997 90C7.855 80.878 0 66.357 0 50C0 22.386 22.386 0 50 0C64.664 0 77.854 6.313 87 16.369C96.146 6.313 109.336 0 124 0Z" fill="url(#scPhotoSheen-${uid})"/>
                 <rect x="20" y="121" width="41" height="40" rx="20" fill="black" fill-opacity="0.4"/>
                 <rect x="33" y="133.5" width="15" height="15" rx="4.2" stroke="white" stroke-width="1.9"/>
                 <circle cx="40.5" cy="141" r="3.2" stroke="white" stroke-width="1.9"/>
@@ -319,12 +324,12 @@
               <button type="button" class="sc-footer-btn" data-action="collapse" aria-label="카드 접기">
                 <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
                   <defs>
-                    <linearGradient id="scBackShade" x1="0" y1="27" x2="27" y2="0" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="scBackShade-${uid}" x1="0" y1="27" x2="27" y2="0" gradientUnits="userSpaceOnUse">
                       <stop stop-color="white"/>
                       <stop offset="1" stop-color="#DBFF86" stop-opacity="0.4"/>
                     </linearGradient>
                   </defs>
-                  <path d="M21.06 27C21.91 27 22.6 26.31 22.6 25.45C22.6 24.6 21.91 23.91 21.06 23.91H5.3L26.53 2.68C27.15 2.06 27.15 1.07 26.53 0.46C25.92-0.15 24.93-0.15 24.31 0.46L3.08 21.69V5.93C3.08 5.08 2.39 4.39 1.54 4.39C0.69 4.39 0 5.08 0 5.93V25.45C0 26.31 0.69 27 1.54 27H21.06Z" fill="url(#scBackShade)"/>
+                  <path d="M21.06 27C21.91 27 22.6 26.31 22.6 25.45C22.6 24.6 21.91 23.91 21.06 23.91H5.3L26.53 2.68C27.15 2.06 27.15 1.07 26.53 0.46C25.92-0.15 24.93-0.15 24.31 0.46L3.08 21.69V5.93C3.08 5.08 2.39 4.39 1.54 4.39C0.69 4.39 0 5.08 0 5.93V25.45C0 26.31 0.69 27 1.54 27H21.06Z" fill="url(#scBackShade-${uid})"/>
                 </svg>
               </button>
               <button type="button" class="sc-footer-btn" data-action="refresh" aria-label="생성 애니메이션 재생">

@@ -4,7 +4,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-b
 body{display:grid;place-items:center}
 .phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px)}
 .edge,.edge-wrap,.floor{position:absolute;pointer-events:none}
-/* 좌상단 정적 엣지 그래픽: 봉우리(y=167.72)는 넓고 블러리하게 확산, 끝 라인·좌측 엣지는 샤프하게 유지. 봉우리 끝이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬 */
+/* 좌상단의 빛(feed-edge.js가 캔버스로 그린다): 가장자리는 또렷하고 봉우리(y=167.72)로 갈수록 흐려지며 연기처럼 번진다. 봉우리 끝이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬 */
 .edge-wrap{
   left:calc(-56 * var(--u));
   top:calc(var(--safe-top) - 116.07 * var(--u));
@@ -21,6 +21,29 @@ body{display:grid;place-items:center}
   height:100%;
   overflow:visible;
 }
+.edge-wrap > canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  /* 화면 왼쪽 가장자리의 봉우리에서 숨 쉬고 번진다 */
+  transform-origin:31.8% 49.9%;
+}
+.edge-core{animation:edge-breathe 9s ease-in-out infinite;will-change:transform,opacity}
+.edge-wisp{opacity:0;animation:edge-smoke 8s cubic-bezier(.35,.15,.45,1) infinite;will-change:transform,opacity}
+.edge-wisp-late{animation:edge-smoke-down 11s cubic-bezier(.35,.15,.45,1) -5.5s infinite}
+@keyframes edge-breathe{0%,100%{transform:scale(1,1);opacity:.9}50%{transform:scale(1.09,1.025);opacity:1}}
+@keyframes edge-smoke{
+  0%{opacity:0;transform:translate(0,0) scale(.8,.94)}
+  34%{opacity:.9}
+  100%{opacity:0;transform:translate(calc(9 * var(--u)),calc(-16 * var(--u))) scale(1.55,1.1)}
+}
+@keyframes edge-smoke-down{
+  0%{opacity:0;transform:translate(0,0) scale(.85,.94)}
+  40%{opacity:.8}
+  100%{opacity:0;transform:translate(calc(7 * var(--u)),calc(18 * var(--u))) scale(1.45,1.12)}
+}
+@media (prefers-reduced-motion:reduce){.edge-wrap > canvas{animation:none}}
 .phone spotial-context{position:absolute;left:22px;top:18px;z-index:5;pointer-events:auto;transform-origin:top left;transform:scale(.9136);transition:opacity 320ms cubic-bezier(.22,.8,.24,1)}
 .phone > spotial-context{width:393px;left:calc(var(--art-left) + 24px * var(--art-scale));top:calc(var(--safe-top) + 18px * var(--art-scale));transform:scale(var(--art-scale))}
 #deck{position:absolute;top:116px;width:100%;z-index:2;outline-offset:-3px;transition:opacity 320ms cubic-bezier(.22,.8,.24,1)}

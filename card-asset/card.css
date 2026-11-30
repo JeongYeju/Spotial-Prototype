@@ -125,6 +125,13 @@ spotial-card-feed .scf-slat-layer {
   pointer-events: none;
 }
 
+spotial-card-feed .scf-slat-hit {
+  position: absolute;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 spotial-card-feed .scf-slat-svg {
   display: block;
   overflow: visible;

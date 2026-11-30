@@ -544,7 +544,7 @@ spotial-card .sc-w-action {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 19px;
+  font-size: 17px;
   letter-spacing: -0.04em;
   color: #ffffff;
 }
@@ -654,8 +654,11 @@ spotial-card .sc-footer-btn {
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
-spotial-card .sc-footer-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+/* 손가락으로 누른 뒤에 둥근 바탕이 남지 않게, 마우스에서만 */
+@media (hover: hover) {
+  spotial-card .sc-footer-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 
 spotial-card .sc-footer-btn.spinning svg {
