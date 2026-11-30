@@ -24,6 +24,11 @@
   // 한 장을 넘기는 손가락의 거리(스테이지 좌표가 아닌 화면 px)
   const DRAG_STEP_FEED = 180;
   const DRAG_STEP_SUMMARY = 260;
+  // 넘김 스프링의 시간 배율. 1보다 작으면 느려진다(0.65는 95%까지 400 → 600).
+  const SCROLL_PACE = 0.65;
+  // 지나간 카드의 판이 올라가 서는 자리(카드 윗선 기준, 피그마 254:137)와 가장 낮은 높이
+  const PAST_TOP = -97;
+  const PAST_MIN_H = 128;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // 6단 스텝 Progressive Blur 비율 곡선 (카드 에셋 레퍼런스/3d.html 동일)
@@ -729,7 +734,11 @@
         bgBlurSheet.className = "scf-bgblur-sheet";
         const bgBlurSteps = [];
 
-        wrap.append(el, plbGroup);
+        const pastGroup = document.createElement("div");
+        pastGroup.className = "scf-past-group";
+        const past = window.SpotialWaitSlat.createPast(pastGroup);
+
+        wrap.append(pastGroup, el, plbGroup);
         this.stackEl.append(wrap);
 
         // Card click: action buttons or clicking a waiting card scrolls it into Slot 1
@@ -770,6 +779,8 @@
           waitSlat,
           plbGroup,
           slat,
+          pastGroup,
+          past,
           bgBlurSheet,
           bgBlurSteps,
           pblurStack,
@@ -1611,8 +1622,8 @@
           const displacement = this.scrollTarget - this.scrollPos;
           if (Math.abs(displacement) >= 0.0004 || Math.abs(this.scrollVel) >= 0.0004) {
             const accel = (displacement * this.spring.stiffness - this.scrollVel * this.spring.damping) / this.spring.mass;
-            this.scrollVel += accel * dtSec;
-            this.scrollPos += this.scrollVel * dtSec;
+            this.scrollVel += accel * dtSec * SCROLL_PACE;
+            this.scrollPos += this.scrollVel * dtSec * SCROLL_PACE;
             moving = true;
 
             if (Math.abs(this.scrollTarget - this.scrollPos) < 0.0004 && Math.abs(this.scrollVel) < 0.0004) {
@@ -1682,12 +1693,34 @@
 
     // d는 활성 자리에서 몇 번째인지(0 = 활성, 1 = 첫 대기, 음수 = 위로 빠져나간 카드). 카드의 위쪽 위치를 준다.
     cardTop(d, exp) {
-      if (d < 0) return ACTIVE_TOP + d * (lerp(CARD_H_FEED, CARD_H_SUMMARY, exp) + this.spacing.gap12);
+      if (d < 0) return ACTIVE_TOP + PAST_TOP * (1 - Math.pow(1 - clamp(-d / 0.8), 2));
       const rest = this.sampleSlotAt(d).y;
       // 펼치면 1번 대기 카드는 Summary 아래에 남고(피그마), 그 뒤의 카드는 아래로 빠져 있다가 넘길 때 그 자리로 올라온다.
       const peekTop = ACTIVE_TOP + window.SpotialWaitSlat.PEEK.y;
       const open = d <= 1 ? lerp(ACTIVE_TOP, peekTop, d) : lerp(rest + 220, peekTop, clamp(2 - d));
       return lerp(rest, open, exp);
+    }
+
+    // 위로 넘어가는 카드의 한 순간(u = 0 활성 → 1 다 넘어감). 카드는 위로 가며 좁은 판이 되어 다음 카드 뒤로 들어간다.
+    pastPose(u, exp) {
+      const { slatAt, mix, pastShape } = window.SpotialWaitSlat;
+      const full = lerp(CARD_H_FEED, CARD_H_SUMMARY, exp);
+      const top = this.cardTop(-u, exp) - ACTIVE_TOP;
+      const nextTop = u < 1 ? this.cardTop(1 - u, exp) - ACTIVE_TOP : 0;
+      const t = clamp(u / 0.6);
+      const morph = t * t * (3 - 2 * t);
+      const shapeAt = height => {
+        const h = Math.min(full, Math.max(PAST_MIN_H, height));
+        return mix(slatAt(0, { w: CARD_W, h, r: CARD_R }), pastShape(h), morph);
+      };
+      return {
+        top,
+        nextTop,
+        card: shapeAt(nextTop - top), // 카드의 내용은 다음 카드의 윗선까지만
+        slab: shapeAt(nextTop - top + 80), // 판은 다음 카드의 둥근 모서리 틈까지 채운다
+        cardAlpha: clamp(1 - u / 0.5),
+        slabAlpha: clamp((u - 0.08) / 0.35) * clamp((1 - u) / 0.14)
+      };
     }
 
     // 대기 자리(d > 0)의 외곽선. 펼친 상태에서는 첫 대기가 Summary 아래의 판(PEEK)이고, 올라오며 Summary 카드의 모양이 된다.
@@ -1718,6 +1751,7 @@
           content,
           plbGroup,
           slat,
+          pastGroup,
           bottomFade,
           grainDisperse,
           grainStipple,
@@ -1739,7 +1773,7 @@
         let zIndex = 30;
         let yCut = cardH;
         let outlineShape = null;
-        let tuck = 0; // 위로 빠지는 Summary 카드에서 윗선 위로 넘어가 걷히는 높이
+        let pose = null; // 위로 넘어가는 카드(d < 0)의 모양
         let fadeStart = 100;
         let fadeEnd = 100;
         let dimAmount = 0;
@@ -1780,21 +1814,17 @@
           el.style.transformOrigin = "50% 0%";
           el.style.pointerEvents = opacity > 0.05 ? "auto" : "none";
         } else {
-          // 위로 빠져나가는 이전 카드 (d < 0)
+          // 위로 넘어가는 이전 카드 (d < 0): 날아가지 않고 판이 되어 다음 카드 뒤로 들어간다.
           const up = Math.abs(d);
-          // 올라오는 카드와 늘 gap12만큼 떨어져 함께 올라간다. 모서리가 겹치지 않는다.
-          y = this.cardTop(d, exp);
-          rotX = Math.min(1.1, up) * 26;
-          // 펼친 카드는 줄어들며 비키므로 조금 더 늦게 옅어져, 넘기는 중간이 비어 보이지 않는다.
-          opacity = clamp(1 - up * lerp(1.4, 1.1, cardExp), 0, 1) * (Math.abs(d) < 0.999 ? 1 : clamp(1 - exp * 1.75, 0, 1));
+          pose = this.pastPose(up, exp);
+          y = ACTIVE_TOP + pose.top;
+          opacity = up < 0.995 ? 1 : 0;
           fadeStart = 100;
           dimAmount = Math.min(45, up * 42);
           saturation = lerp(this.slots[0].saturation, 60, clamp(up, 0, 1));
           yCut = cardH;
           rimOpacity = 0;
-          zIndex = Math.max(1, 32 - Math.round(up * 8));
-          // 펼친 카드는 길어서 화면 위에 반듯하게 잘린다. 윗선을 제자리에 두고 둥근 모서리를 지키며 줄어들게 한다.
-          if (cardExp > 0.002) tuck = Math.min(cardH - 120, Math.max(0, ACTIVE_TOP - y) * cardExp);
+          zIndex = 25; // 올라오는 카드(30 이상)의 아래
 
           el.style.transformOrigin = "50% 100%";
           el.style.pointerEvents = up > 0.45 ? "none" : "auto";
@@ -1809,6 +1839,7 @@
 
         if (opacity <= 0.005) {
           wrap.style.visibility = "hidden";
+          node.pastGroup.style.visibility = "hidden";
           if (node.unit && typeof node.unit.setDormant === "function") node.unit.setDormant(true);
           continue;
         }
@@ -1826,11 +1857,11 @@
 
         // 2. 카드 본체 3D 회전 (쫀득한 스크롤 속도 연동 탄성 틸트 포함) & Zero-Overlap Clip-Path
         // 속도 기울임은 대기 판과 겹치기 전(d ≤ 0.15)까지만. 판은 눕지 않는다.
-        const lean = d > 0 ? clamp(1 - d / 0.15) : 1;
+        const lean = d > 0 ? clamp(1 - d / 0.15) : pose ? 0 : 1;
         const velLean = isActiveCard && exp < 0.05 ? clamp(this.scrollVel * 2.2, -7, 7) * lean : 0;
         const finalRotX = rotX + velLean;
         const waitBlend = d > 0 ? clamp((d - 0.08) / 0.52, 0, 1) : 0;
-        const elAlpha = 1 - waitBlend;
+        const elAlpha = pose ? pose.cardAlpha : 1 - waitBlend;
 
         if (elAlpha <= 0.01) {
           el.style.visibility = "hidden";
@@ -1843,11 +1874,8 @@
             const clipVal = `path('${window.SpotialWaitSlat.outline(outlineShape, outlineShape.x)}')`;
             el.style.clipPath = clipVal;
             el.style.webkitClipPath = clipVal;
-          } else if (tuck > 0.5) {
-            const { slatAt, outline } = window.SpotialWaitSlat;
-            const rest = cardH - tuck;
-            const shape = slatAt(0, { w: CARD_W, h: rest, r: Math.min(CARD_R, rest / 3.4) });
-            const clipVal = `path('${outline(shape, 0, tuck)}')`;
+          } else if (pose && d < -0.002) {
+            const clipVal = `path('${window.SpotialWaitSlat.outline(pose.card, pose.card.x)}')`;
             el.style.clipPath = clipVal;
             el.style.webkitClipPath = clipVal;
           } else if (el.style.clipPath !== "none") {
@@ -1860,6 +1888,16 @@
             node.lastSatKey = satKey;
             content.style.filter = Math.round(saturation) === 100 ? "none" : `saturate(${Math.round(saturation)}%)`;
           }
+        }
+
+        // 지나간 카드의 판. 올라오는 다음 카드의 외곽선만큼은 비워, 비치거나 모서리가 겹치지 않는다.
+        if (pose && pose.slabAlpha > 0.005) {
+          const next = this.waitShape(clamp(1 + d), exp);
+          node.pastGroup.style.visibility = "visible";
+          node.pastGroup.style.opacity = pose.slabAlpha.toFixed(3);
+          node.past.draw(pose.slab, window.SpotialWaitSlat.outline(next, next.x - pose.slab.x, pose.nextTop - pose.top));
+        } else {
+          node.pastGroup.style.visibility = "hidden";
         }
 
         // 3. 대기 카드(2·3·4번): 자리 사이를 넘어갈 때는 외곽선·흐림·투명도를 함께 섞는다

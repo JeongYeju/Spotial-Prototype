@@ -114,6 +114,13 @@
     uv: a.uv.map((v, i) => lerp(v, b.uv[i], t))
   });
 
+  // 위로 넘어간 카드가 남기는 판 (피그마 254:137). 대기 판을 뒤집은 모양으로, 위가 조금 좁고 모서리는 R40이다.
+  const PAST = Object.freeze({ w: 328.6, h: 171.8, r: 40, flare: 5.15 });
+  const pastShape = h => Object.freeze({
+    ...cardShape(PAST.w, h, PAST.r),
+    x: (384 - PAST.w) / 2, inset: -PAST.flare * Math.min(1, h / PAST.h), br: 0
+  });
+
   /** d는 활성 카드에서 몇 번째인지(1 = 1번 대기). */
   function slatAt(d, card = { w: 384, h: 406, r: 56 }) {
     if (d <= 0) return cardShape(card.w, card.h, card.r);
@@ -226,6 +233,52 @@
     return { draw, target };
   }
 
+  /** 지나간 카드의 판. 위에서 아래로 짙어지고, 위는 흐리며 아래는 또렷하다. 다음 카드의 외곽선만큼은 비운다. */
+  function createPast(host) {
+    const layers = [["soft", 8], ["sharp", 2]].map(([name, blur]) => {
+      const box = document.createElement("div");
+      box.className = "scf-slat-layer";
+      const svg = el("svg", { class: "scf-slat-svg", "aria-hidden": "true" });
+      const id = `scf-past-${++serial}`;
+      const defs = el("defs", {}, svg);
+      const fill = el("linearGradient", { id: `${id}-fill`, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      el("stop", { offset: 0, "stop-color": "#707070", "stop-opacity": 0.29 }, fill);
+      el("stop", { offset: 1, "stop-color": "#a8a8a8", "stop-opacity": 0.84 }, fill);
+      const clip = el("clipPath", { id: `${id}-cut`, clipPathUnits: "userSpaceOnUse" }, defs);
+      const cut = el("path", { "clip-rule": "evenodd" }, clip);
+      const body = el("path", { fill: `url(#${id}-fill)` }, el("g", { "clip-path": `url(#${id}-cut)` }, svg));
+      box.style.filter = `blur(${blur}px)`;
+      box.append(svg);
+      host.append(box);
+      return { name, box, svg, body, cut };
+    });
+    let key = "";
+
+    /** s는 판의 모양, next는 그 위를 덮는 다음 카드의 외곽선(판의 왼쪽 위 기준 path). */
+    function draw(s, next) {
+      const d = outline(s);
+      if (`${d}|${next}` === key) return;
+      key = `${d}|${next}`;
+      const height = s.h + BLEED * 2;
+      const at = f => (((BLEED + s.h * f) / height) * 100).toFixed(1) + "%";
+      for (const part of layers) {
+        part.svg.setAttribute("width", s.w.toFixed(2));
+        part.svg.setAttribute("height", s.h.toFixed(2));
+        part.box.style.width = (s.w + BLEED * 2).toFixed(2) + "px";
+        part.box.style.height = height.toFixed(2) + "px";
+        part.box.style.transform = `translate(${(s.x - BLEED).toFixed(2)}px, ${-BLEED}px)`;
+        part.body.setAttribute("d", d);
+        part.cut.setAttribute("d", `M -200 -200 H 800 V 1200 H -200 Z ${next}`);
+        const mask = part.name === "soft"
+          ? `linear-gradient(to bottom, #000 ${at(0.25)}, transparent ${at(0.8)})`
+          : `linear-gradient(to bottom, transparent ${at(0.2)}, #000 ${at(0.75)})`;
+        part.box.style.maskImage = part.box.style.webkitMaskImage = mask;
+      }
+    }
+
+    return { draw };
+  }
+
   window.SpotialCardShape = Object.freeze({ squircleCorner, offsetCorner });
-  window.SpotialWaitSlat = Object.freeze({ SLATS, PEEK, slatAt, mix, outline, create, clamp });
+  window.SpotialWaitSlat = Object.freeze({ SLATS, PEEK, slatAt, mix, outline, create, createPast, pastShape, clamp });
 })();
