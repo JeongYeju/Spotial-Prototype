@@ -24,8 +24,10 @@
   // 한 장을 넘기는 손가락의 거리(스테이지 좌표가 아닌 화면 px)
   const DRAG_STEP_FEED = 180;
   const DRAG_STEP_SUMMARY = 260;
-  // 넘김 스프링의 시간 배율. 1보다 작으면 느려진다(0.65는 95%까지 400 → 600).
-  const SCROLL_PACE = 0.65;
+  // 위로 넘어가는 카드만 따르는 스프링의 시간 배율. 올라오는 카드는 그대로 두고, 나가는 카드는 95%까지 400 → 600.
+  const TRAIL_PACE = 0.65;
+  // 나가는 카드의 글·그림·알약이 다 걷히는 진행(올라오는 카드 기준)
+  const LEAVE_CONTENT = 0.25;
   // 지나간 카드의 판이 올라가 서는 자리(카드 윗선 기준, 피그마 254:137)와 가장 낮은 높이
   const PAST_TOP = -97;
   const PAST_MIN_H = 128;
@@ -45,6 +47,16 @@
   const SLOT_SHORT = ["1번 활성", "2번 대기1", "3번 대기2", "4번 대기3"];
 
   const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+  // w×h 상자를 윗변 top, 아랫변 bottom, 높이 height의 가운데 정렬 사다리꼴로 눕히는 변환(왼쪽 위 기준).
+  const tiltTransform = (w, h, top, bottom, height) => {
+    const k = top / bottom;
+    const left = (w - top) / 2;
+    const a = top / w;
+    const b = (((w - bottom) / 2) * k - left) / h;
+    const e = (height * k) / h;
+    const g = (k - 1) / h;
+    return `matrix3d(${a.toFixed(6)},0,0,0, ${b.toFixed(6)},${e.toFixed(6)},0,${g.toFixed(8)}, 0,0,1,0, ${left.toFixed(3)},0,0,1)`;
+  };
   const lerp = (a, b, t) => a + (b - a) * t;
   const mod = (n, m) => ((n % m) + m) % m;
 
@@ -513,6 +525,8 @@
     scrollPos = 0;
     scrollTarget = 0;
     scrollVel = 0;
+    trailPos = 0; // 위로 넘어가는 카드가 따르는, 조금 뒤처진 위치
+    trailVel = 0;
     expandProgress = 0;
     expandTarget = 0;
     expandAnim = null;
@@ -552,6 +566,7 @@
         this.handleIntro = 1;
         this.expandProgress = this.expandTarget;
         this.scrollPos = Math.round(this.scrollTarget);
+        this.trailPos = this.scrollPos;
         this.render();
       }
     };
@@ -1505,6 +1520,7 @@
         const norm = this.activeIndex;
         this.scrollTarget = norm;
         this.scrollPos = norm;
+        this.trailPos = norm;
         this.scrollVel = 0;
       }
       this.applyOptions();
@@ -1622,13 +1638,31 @@
           const displacement = this.scrollTarget - this.scrollPos;
           if (Math.abs(displacement) >= 0.0004 || Math.abs(this.scrollVel) >= 0.0004) {
             const accel = (displacement * this.spring.stiffness - this.scrollVel * this.spring.damping) / this.spring.mass;
-            this.scrollVel += accel * dtSec * SCROLL_PACE;
-            this.scrollPos += this.scrollVel * dtSec * SCROLL_PACE;
+            this.scrollVel += accel * dtSec;
+            this.scrollPos += this.scrollVel * dtSec;
             moving = true;
 
             if (Math.abs(this.scrollTarget - this.scrollPos) < 0.0004 && Math.abs(this.scrollVel) < 0.0004) {
               this.scrollPos = this.scrollTarget;
               this.scrollVel = 0;
+            }
+          }
+        }
+
+        // 손으로 끄는 동안에는 손가락을 그대로 따르고, 놓은 뒤에는 같은 스프링을 느리게 따라간다.
+        if (this.gesture?.type === "scroll") {
+          this.trailPos = this.scrollPos;
+          this.trailVel = 0;
+        } else {
+          const behind = this.scrollTarget - this.trailPos;
+          if (Math.abs(behind) >= 0.0004 || Math.abs(this.trailVel) >= 0.0004) {
+            const step = dtSec * TRAIL_PACE;
+            this.trailVel += ((behind * this.spring.stiffness - this.trailVel * this.spring.damping) / this.spring.mass) * step;
+            this.trailPos += this.trailVel * step;
+            moving = true;
+            if (Math.abs(this.scrollTarget - this.trailPos) < 0.0004 && Math.abs(this.trailVel) < 0.0004) {
+              this.trailPos = this.scrollTarget;
+              this.trailVel = 0;
             }
           }
         }
@@ -1701,24 +1735,27 @@
       return lerp(rest, open, exp);
     }
 
-    // 위로 넘어가는 카드의 한 순간(u = 0 활성 → 1 다 넘어감). 카드는 위로 가며 좁은 판이 되어 다음 카드 뒤로 들어간다.
-    pastPose(u, exp) {
-      const { slatAt, mix, pastShape } = window.SpotialWaitSlat;
+    // 위로 넘어가는 카드의 한 순간. up은 올라오는 카드의 진행, u는 그보다 느린 나가는 카드의 진행(0 활성 → 1 다 넘어감).
+    // 카드는 위로 가며 좁은 판이 되어 올라오는 카드 뒤로 들어간다.
+    pastPose(up, u, exp) {
+      const { PAST, slatAt, mix, pastShape } = window.SpotialWaitSlat;
       const full = lerp(CARD_H_FEED, CARD_H_SUMMARY, exp);
       const top = this.cardTop(-u, exp) - ACTIVE_TOP;
-      const nextTop = u < 1 ? this.cardTop(1 - u, exp) - ACTIVE_TOP : 0;
-      const t = clamp(u / 0.6);
+      const nextTop = up < 1 ? this.cardTop(1 - up, exp) - ACTIVE_TOP : 0;
+      const t = clamp(u / 0.45); // 눕는 것은 글이 남아 있는 동안 눈에 보이게 앞에서 끝낸다
       const morph = t * t * (3 - 2 * t);
-      const shapeAt = height => {
-        const h = Math.min(full, Math.max(PAST_MIN_H, height));
-        return mix(slatAt(0, { w: CARD_W, h, r: CARD_R }), pastShape(h), morph);
-      };
+      const within = value => Math.min(full, Math.max(PAST_MIN_H, value));
+      const height = within(nextTop - top); // 올라오는 카드의 윗선까지
+      const slabH = within(nextTop - top + 80); // 판은 올라오는 카드의 둥근 모서리 틈까지 채운다
       return {
         top,
         nextTop,
-        card: shapeAt(nextTop - top), // 카드의 내용은 다음 카드의 윗선까지만
-        slab: shapeAt(nextTop - top + 80), // 판은 다음 카드의 둥근 모서리 틈까지 채운다
-        cardAlpha: clamp(1 - u / 0.5),
+        height,
+        wTop: lerp(CARD_W, PAST.w, morph),
+        wBottom: lerp(CARD_W, PAST.w + 2 * PAST.flare * Math.min(1, height / PAST.h), morph),
+        slab: mix(slatAt(0, { w: CARD_W, h: slabH, r: CARD_R }), pastShape(slabH), morph),
+        contentAlpha: clamp(1 - up / LEAVE_CONTENT),
+        cardAlpha: clamp(1 - (u - 0.1) / 0.45),
         slabAlpha: clamp((u - 0.08) / 0.35) * clamp((1 - u) / 0.14)
       };
     }
@@ -1816,9 +1853,11 @@
         } else {
           // 위로 넘어가는 이전 카드 (d < 0): 날아가지 않고 판이 되어 다음 카드 뒤로 들어간다.
           const up = Math.abs(d);
-          pose = this.pastPose(up, exp);
+          const lag = this.reduced.matches ? 0 : Math.max(0, this.scrollPos - this.trailPos);
+          const u = clamp(up - lag, 0, up);
+          pose = this.pastPose(up, u, exp);
           y = ACTIVE_TOP + pose.top;
-          opacity = up < 0.995 ? 1 : 0;
+          opacity = u < 0.995 ? 1 : 0;
           fadeStart = 100;
           dimAmount = Math.min(45, up * 42);
           saturation = lerp(this.slots[0].saturation, 60, clamp(up, 0, 1));
@@ -1826,7 +1865,7 @@
           rimOpacity = 0;
           zIndex = 25; // 올라오는 카드(30 이상)의 아래
 
-          el.style.transformOrigin = "50% 100%";
+          el.style.transformOrigin = "0 0";
           el.style.pointerEvents = up > 0.45 ? "none" : "auto";
         }
 
@@ -1869,13 +1908,11 @@
         } else {
           el.style.visibility = "visible";
           el.style.opacity = elAlpha.toFixed(3);
-          el.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
+          el.style.transform = pose
+            ? tiltTransform(CARD_W, cardH, pose.wTop, pose.wBottom, pose.height)
+            : `rotateX(${finalRotX.toFixed(2)}deg)`;
           if (outlineShape) {
             const clipVal = `path('${window.SpotialWaitSlat.outline(outlineShape, outlineShape.x)}')`;
-            el.style.clipPath = clipVal;
-            el.style.webkitClipPath = clipVal;
-          } else if (pose && d < -0.002) {
-            const clipVal = `path('${window.SpotialWaitSlat.outline(pose.card, pose.card.x)}')`;
             el.style.clipPath = clipVal;
             el.style.webkitClipPath = clipVal;
           } else if (el.style.clipPath !== "none") {
@@ -1888,6 +1925,13 @@
             node.lastSatKey = satKey;
             content.style.filter = Math.round(saturation) === 100 ? "none" : `saturate(${Math.round(saturation)}%)`;
           }
+        }
+
+        // 나가는 카드의 글·그림·알약은 먼저 걷힌다.
+        if (node.unit) {
+          const leave = pose ? pose.contentAlpha : 1;
+          node.unit.toggleAttribute("data-leaving", leave < 0.999);
+          if (leave < 0.999) node.unit.style.setProperty("--sc-leave", leave.toFixed(3));
         }
 
         // 지나간 카드의 판. 올라오는 다음 카드의 외곽선만큼은 비워, 비치거나 모서리가 겹치지 않는다.

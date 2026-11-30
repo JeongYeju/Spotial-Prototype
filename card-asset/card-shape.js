@@ -280,5 +280,5 @@
   }
 
   window.SpotialCardShape = Object.freeze({ squircleCorner, offsetCorner });
-  window.SpotialWaitSlat = Object.freeze({ SLATS, PEEK, slatAt, mix, outline, create, createPast, pastShape, clamp });
+  window.SpotialWaitSlat = Object.freeze({ SLATS, PEEK, PAST, slatAt, mix, outline, create, createPast, pastShape, clamp });
 })();

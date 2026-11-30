@@ -158,24 +158,13 @@ spotial-card .sc-chip {
   will-change: width, height, opacity, margin;
 }
 
-/* Unified 20% alpha skeleton + Shimmer Text sweep (NO stroke!) */
+/* 스켈레톤: 카드의 색을 따르는 옅은 흰색 유리. 빛이 지나가지 않는다. */
 spotial-card .sc-chip::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-color: var(--sc-skeleton-bg);
-  background-image: linear-gradient(
-    110deg,
-    transparent 24%,
-    rgba(255, 255, 255, 0.22) 44%,
-    var(--sc-skeleton-sheen) 50%,
-    rgba(255, 255, 255, 0.22) 56%,
-    transparent 76%
-  );
-  background-size: 260% 100%;
-  background-repeat: no-repeat;
-  animation: sc-shimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.64) 100%);
   opacity: var(--skeleton, 0);
   pointer-events: none;
   z-index: 2;
@@ -199,12 +188,6 @@ spotial-card .sc-chip-intent {
   background: rgba(0, 0, 0, calc(0.1 * var(--fill-alpha, 1)));
   color: #f6ff5f;
   font-weight: 700;
-}
-
-/* Shimmer Text style light sweep */
-@keyframes sc-shimmer {
-  0% { background-position: 180% 0; }
-  100% { background-position: -80% 0; }
 }
 
 /* 겹쳐 쌓인 이미지 묶음. 안의 자리는 카드 기준 그대로다. */
@@ -255,27 +238,28 @@ spotial-card .sc-media-item::before {
   z-index: 0;
 }
 
-spotial-card .sc-media-item::after,
 spotial-card .sc-widget::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-color: var(--sc-skeleton-bg);
-  background-image: linear-gradient(
-    110deg,
-    transparent 24%,
-    rgba(255, 255, 255, 0.22) 44%,
-    var(--sc-skeleton-sheen) 50%,
-    rgba(255, 255, 255, 0.22) 56%,
-    transparent 76%
-  );
-  background-size: 260% 100%;
-  background-repeat: no-repeat;
-  animation: sc-shimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 100%);
   opacity: var(--skeleton, 0);
   pointer-events: none;
   z-index: 6;
+}
+
+/* 그림 자리: 140 원 넷(0·67·137·210)이 합쳐진 한 덩어리. 겹친 곳이 진해지지 않게 하나로 자른다. */
+spotial-card .sc-media-bone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 350px;
+  height: 140px;
+  z-index: 7;
+  opacity: 0;
+  background: linear-gradient(112deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.3) 45%, rgba(255, 255, 255, 0.12) 100%);
+  clip-path: path("M0 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z M67 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z M137 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z M210 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z");
 }
 
 spotial-card .sc-w-photo::after {
@@ -411,7 +395,7 @@ spotial-card .sc-inline-label {
   will-change: opacity, filter;
 }
 
-/* Line-matched horizontal skeleton bars — 20% alpha + Shimmer Text sweep, exact center alignment */
+/* 요약문 자리의 막대: 줄의 가운데에 놓고, 왼쪽은 바탕에 스민다. */
 spotial-card .sc-summary-loading {
   position: absolute;
   inset: 0;
@@ -421,19 +405,13 @@ spotial-card .sc-summary-loading {
 
 spotial-card .sc-summary-loading i {
   position: absolute;
-  border-radius: 999px;
-  background-color: var(--sc-skeleton-bg);
-  background-image: linear-gradient(
-    110deg,
-    transparent 24%,
-    rgba(255, 255, 255, 0.22) 44%,
-    var(--sc-skeleton-sheen) 50%,
-    rgba(255, 255, 255, 0.22) 56%,
-    transparent 76%
-  );
-  background-size: 260% 100%;
-  background-repeat: no-repeat;
-  animation: sc-shimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.38) 100%);
+}
+
+/* 위로 넘어가는 카드의 글·그림·알약은 카드보다 먼저 걷힌다(card-asset의 data-leaving). */
+spotial-card[data-leaving] :is(.sc-headline-wrap, .sc-chips-row, .sc-media-group, .sc-feed-summary, .sc-summary-widgets, .sc-footer-bar) {
+  filter: opacity(var(--sc-leave, 1)) !important;
 }
 
 /* Summary 2x3 Generative Bubble Widgets (Smart Animate + standard skeleton overlay) */
@@ -704,10 +682,8 @@ spotial-card[data-dormant="true"] *::after {
   animation: none !important;
 }
 
-/* 스켈레톤 생성이 끝난 활성 카드도 무한 쉬머 애니메이션을 즉시 중단해 GPU 낭비 차단 */
+/* 생성이 끝난 카드에는 스켈레톤을 남기지 않는다. */
 spotial-card[data-gen-done="true"] .sc-chip::after,
-spotial-card[data-gen-done="true"] .sc-media-item::after,
 spotial-card[data-gen-done="true"] .sc-widget::after {
-  animation: none !important;
   opacity: 0 !important;
 }

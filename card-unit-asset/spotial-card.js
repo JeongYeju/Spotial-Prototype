@@ -109,6 +109,9 @@
     titleSplit: "chars" // GenUI RandomizedText: "chars" | "words"
   });
 
+  // 요약문 자리의 스켈레톤(디자인): 높이 20, 첫 두 줄의 폭
+  const SUMMARY_BONE = Object.freeze({ height: 20, widths: Object.freeze([252, 221]) });
+
   const DEFAULT_CONTENT = Object.freeze({
     titleFeed: "Jordan’s\nPizza Pick",
     titleSummary: "Jordan’s Pizza Pick",
@@ -280,6 +283,7 @@
 
           <!-- 왼쪽부터 겹쳐 쌓인 이미지들은 한 덩어리다. 나타나고 사라질 때 함께 움직인다. -->
           <div class="sc-media-group">
+            <div class="sc-media-bone" aria-hidden="true"></div>
             <div class="sc-media-item" data-media="0"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="1"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="2"><span class="sc-media-label"></span></div>
@@ -375,6 +379,7 @@
       this.chipIntent = this.querySelector('[data-chip="intent"]');
       this.mediaEls = [0, 1, 2, 3].map(i => this.querySelector(`[data-media="${i}"]`));
       this.mediaPlusEl = this.querySelector(".sc-media-plus");
+      this.mediaBoneEl = this.querySelector(".sc-media-bone");
       this.feedSummaryEl = this.querySelector(".sc-feed-summary");
       this.summaryCopyEl = this.querySelector(".sc-summary-copy");
       this.summaryLoadingEl = this.querySelector(".sc-summary-loading");
@@ -430,8 +435,9 @@
       const total = Math.max(1, rawUnits.length - 1);
       return rawUnits.map((span, idx) => ({
         el: span,
-        start: 0.02 + (idx / total) * 0.34,
-        dur: 0.34
+        // 제목은 그림의 스켈레톤이 보이는 동안 이미 올라와 있다.
+        start: (idx / total) * 0.14,
+        dur: 0.22
       }));
     }
 
@@ -561,12 +567,13 @@
         }
       }
 
-      const thickness = clamp(this.genTuning.summaryBarHeight, 3, 24);
+      const thickness = SUMMARY_BONE.height;
       const frag = document.createDocumentFragment();
+      let lineIndex = 0;
       for (const [, info] of lines) {
         const bar = document.createElement("i");
         const centerY = info.count > 0 ? info.centerSum / info.count : info.fallbackCenter;
-        const barW = Math.min(348, Math.max(24, info.maxRight - info.minLeft));
+        const barW = SUMMARY_BONE.widths[lineIndex++] ?? Math.min(348, Math.max(24, info.maxRight - info.minLeft));
         bar.style.left = info.minLeft.toFixed(2) + "px";
         bar.style.top = (centerY - thickness / 2).toFixed(2) + "px";
         bar.style.height = thickness + "px";
@@ -964,19 +971,17 @@
       const chipHoldFrac = this.genTuning.chipHold / 100;
       const chipOffsetFrac = this.genTuning.chipOffset / 100;
       const chipWindow = Math.max(0.22, 0.78 - chipHoldFrac);
-      const chipInitW = this.genTuning.chipInitialWidth;
 
       // 타이틀이 1줄이든 2줄이든 맥락칩은 항상 타이틀 바로 아래에 위치하며, 아래 미디어/위젯(y=120/260)은 밀리지 않음
       const summaryChipsY = clamp(34 + (this.summaryTitleHeight || 33) + 11, 66, 88);
       this.chipsRowEl.style.transform = `translate3d(${lerp(18, 20, e).toFixed(2)}px, ${lerp(119, summaryChipsY, e).toFixed(2)}px, 0)`;
 
-      const renderContextChip = (chipEl, idx, targetW, targetH, fontSize, padX, visibilityScale = 1, marginLeft = 0) => {
+      // solid: 의도 칩은 지금 피드를 고른 조건이라 모든 카드가 같다. 스켈레톤 없이 처음부터 보인다.
+      const renderContextChip = (chipEl, idx, targetW, targetH, fontSize, padX, visibilityScale = 1, marginLeft = 0, solid = false) => {
         const start = chipHoldFrac + idx * chipOffsetFrac;
-        const p = g >= 0.996 ? 1 : clamp((g - start) / chipWindow);
-        const growth = this.springFn(p); // chewy spring width growth pushes sibling chips smoothly!
-        const startW = Math.min(chipInitW, targetW);
-        const grownW = g >= 0.996 ? targetW : Math.max(18, lerp(startW, targetW, growth));
-        const finalW = grownW * visibilityScale;
+        const p = solid || g >= 0.996 ? 1 : clamp((g - start) / chipWindow);
+        // 스켈레톤은 처음부터 칩의 제 크기다.
+        const finalW = targetW * visibilityScale;
 
         const revealAlpha = clamp(p * 2.8);
         const skelVal = 1 - revealAlpha;
@@ -1027,7 +1032,8 @@
         chipFs,
         lerp(13.5, 10, ec),
         1,
-        chipGap
+        chipGap,
+        true
       );
 
       // 4. Media Pills — 신규 컬러베리 A/B/C와 동일하게 4개의 140x140 원형 미디어 균등 겹침!
@@ -1061,9 +1067,15 @@
       this.mediaEls[3].firstElementChild.textContent =
         ec > 0.52 ? this.content.media3Summary : this.content.media3Feed;
 
+      // 그림 자리의 스켈레톤은 원들이 합쳐진 한 덩어리다. 마지막 그림이 다 나타날 때 걷힌다.
+      const lastStart = pillHoldFrac + mediaConfigs[mediaConfigs.length - 1].stagger;
+      const mediaBone = g >= 0.996 ? 0 : 1 - smoothstep(0, 1, clamp((g - lastStart) / 0.36));
+      this.mediaBoneEl.style.transform = `translate3d(${mediaConfigs[0].x}px, ${mediaY.toFixed(2)}px, 0)`;
+      this.mediaBoneEl.style.opacity = mediaBone.toFixed(3);
+
       const plusScale = 1 + Math.max(0, e - 1) * 0.25;
       this.mediaPlusEl.style.transform = `translate3d(322.5px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
-      this.mediaPlusEl.style.opacity = smoothstep(0.55, 0.88, g).toFixed(3);
+      this.mediaPlusEl.style.opacity = "1";
 
       // 5. Bottom Summary Copy — Line Skeleton Bars + BlurReveal + Context-Chip Inline Highlight Pills!
       const feedSumAlpha = clamp(1 - ec * 2.5);
