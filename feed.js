@@ -447,8 +447,7 @@
       ? [
           activeWrap.querySelector(".sc-headline-wrap"),
           activeWrap.querySelector(".sc-chips-row"),
-          ...activeWrap.querySelectorAll(".sc-media-item"),
-          activeWrap.querySelector(".sc-media-plus"),
+          activeWrap.querySelector(".sc-media-group"),
           ...activeWrap.querySelectorAll(".sc-widget"),
           activeWrap.querySelector(".sc-footer-bar")
         ].filter(Boolean)
@@ -513,12 +512,12 @@
           )
         );
       });
+      if (split) return; // 카드 더미와 카드의 글은 타일이 거의 모였을 때 올린다(revealMergedCard).
       summaryTransAnims.push(
         document.getElementById("deck").animate([{ opacity: 0 }, { opacity: 1 }], {
-          delay: split ? 240 : 120, duration: 420, easing: "ease-out", fill: "backwards"
+          delay: 120, duration: 420, easing: "ease-out", fill: "backwards"
         })
       );
-      if (split) return; // 카드의 바탕과 글은 타일이 다 모인 뒤에 놓는다(riseCardParts).
       if (shellBg) {
         summaryTransAnims.push(
           shellBg.animate(
@@ -599,11 +598,16 @@
 
   // --- Full의 타일들이 카드로 모이는 복귀 ---
   let merging = false;
+  let revealedAt = 0; // 모이는 타일 위로 카드를 올리기 시작한 때(0이면 아직)
+  let deckHold = null;
+  const REVEAL_MS = 240; // 타일 위로 카드가 겹쳐 올라오는 시간
 
   function closeFullByMerge() {
     if (activeOverlay !== "full" || merging) return;
     merging = true;
+    revealedAt = 0;
     clearFullMorphTimers();
+    screen.classList.add("is-merging"); // Full을 카드 더미 아래에 둔다.
     flow.setExpanded(true, true);
     screen.classList.remove("is-full-open");
     screen.classList.add("is-full-morphing");
@@ -615,44 +619,65 @@
       takenShell = shell;
     }
     playSummaryFullChoreography(false, true);
+    // 카드 더미는 타일이 거의 모일 때까지 숨겨 둔다.
+    deckHold = deck.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "forwards" });
+    summaryTransAnims.push(deckHold);
     // Full이 알려 주지 못해도 카드가 돌아오게 한다.
     fullMorphTimers.push(window.setTimeout(finishMerge, 1200));
   }
 
-  // 모인 모습과 같은 카드를 먼저 놓고, 다음 프레임에 Full을 걷는다. 카드의 글과 알약이 그 위로 떠오른다.
+  // 타일이 거의 모였을 때: 같은 카드를 그 위에 겹쳐 올리고, 카드의 글과 알약이 바로 떠오른다.
+  function revealMergedCard() {
+    if (!merging || revealedAt) return;
+    revealedAt = performance.now();
+    if (takenShell) takenShell.style.visibility = "";
+    takenShell = null;
+    summaryTransAnims.push(
+      deck.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REVEAL_MS, easing: "ease-out", fill: "forwards" })
+    );
+    riseCardParts();
+  }
+
+  // 타일이 다 모인 뒤: 카드가 다 올라와 있으면 Full을 걷고 마무리한다.
   function finishMerge() {
     if (!merging) return;
+    revealMergedCard();
     merging = false;
     clearFullMorphTimers();
-    restoreTakenCard();
-    fullOverlay.classList.add("is-split");
-    riseCardParts();
-    requestAnimationFrame(() => requestAnimationFrame(() => fullOverlay.classList.remove("is-open")));
+    const wait = Math.max(0, revealedAt + REVEAL_MS + 40 - performance.now());
     fullMorphTimers.push(
+      window.setTimeout(() => {
+        restoreTakenCard();
+        fullOverlay.classList.add("is-split"); // 전환 없이 바로 걷는다.
+        fullOverlay.classList.remove("is-open");
+      }, wait),
       window.setTimeout(() => {
         fullOverlay.hidden = true;
         fullOverlay.classList.remove("is-split");
-        screen.classList.remove("is-full-morphing");
+        screen.classList.remove("is-full-morphing", "is-merging");
+        for (const a of summaryTransAnims) a.cancel();
+        summaryTransAnims = [];
         fullFrame.contentWindow?.postMessage({ type: "spotial-hide-full" }, location.origin);
         activeOverlay = null;
         if (typeof flow.setPaused === "function") flow.setPaused(false);
-      }, 760)
+      }, wait + 900)
     );
   }
 
   function riseCardParts() {
     const wrap = flow.cardNodes?.[flow.activeIndex]?.wrap;
     if (!wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const parts = wrap.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-item, .sc-media-plus");
+    // 겹쳐 쌓인 이미지들은 한 덩어리(sc-media-group)로 떠오른다. 따로 떠오르면 서로 비쳐 보인다.
+    const parts = wrap.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-group");
     for (const el of parts) {
       summaryTransAnims.push(
         el.animate(
           [{ opacity: 0, filter: "blur(10px) brightness(0.6)" }, { opacity: 0.5, filter: "blur(5px) brightness(0.75)", offset: 0.35 }, {}],
-          { delay: 20 + Math.random() * 200, duration: 400 + Math.random() * 120, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
+          { delay: Math.random() * 140, duration: 380 + Math.random() * 100, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
         )
       );
     }
-    wrap.querySelector("spotial-card")?.resurface?.();
+    wrap.querySelector("spotial-card")?.resurface?.([0, 180]);
   }
 
   function restoreTakenCard() {
@@ -876,6 +901,8 @@
         closeOverlay("full");
         flow.setExpanded(true, true);
       }
+    } else if (msg.type === "spotial-merge-near") {
+      revealMergedCard();
     } else if (msg.type === "spotial-merged") {
       finishMerge();
     } else if (msg.type === "spotial-vibe-close") {

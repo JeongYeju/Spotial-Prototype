@@ -193,8 +193,10 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
 // --- 갈라짐의 역순: Full의 타일들이 모여 Feed의 Summary 카드가 된다 ---
 
 export const MERGE = {
-  delay: 0.12, // 조각마다 진행의 이만큼까지 늦게, 무작위로 모인다.
+  handover: 0.75, // 진행이 이만큼이면 Feed가 카드를 겹쳐 올리고, 카드의 글과 알약이 떠오르기 시작한다.
   cover: [0.15, 0.7], // 카드의 배경이 타일을 덮는 구간(갈라질 때 걷히는 구간의 거울)
+  gap: 4, // 모이는 동안 타일 사이의 틈(440폭 단위). 진행을 따라 0까지 닫힌다.
+  even: 0.35, // 진행이 이만큼이면 어긋나 있던 타일이 두 열의 고른 격자가 된다.
   text: 0.3, // 타일의 글이 가라앉는 구간
   others: 0.35, // 대표 이미지와 제목, 바닥 흐림이 걷히는 구간
 };
@@ -202,12 +204,56 @@ export const MERGE = {
 const OTHERS = '.sf-hero, .sf-heading, .sf-hero-hit, .sf-top-fade, .sf-blur, .sf-glow, .sf-talk';
 const SINKING = `${LANDING}, .sf-summary li`;
 
-// 전체 진행 p(0..1)에서, delay만큼 늦게 출발하는 조각의 진행. p가 1이면 모든 조각이 도착한다.
-export const pieceTime = (p: number, delay: number) => clamp((p - delay) / (1 - MERGE.delay));
+const outline = (boxes: Box[]) => ({
+  left: Math.min(...boxes.map((it) => it.left)),
+  top: Math.min(...boxes.map((it) => it.top)),
+  right: Math.max(...boxes.map((it) => it.left + it.width)),
+  bottom: Math.max(...boxes.map((it) => it.top + it.height)),
+});
+
+// 화면의 타일은 일부러 어긋나게 놓여 있어, 그대로 모으면 틈이 자리마다 달라 보인다.
+// 모이는 동안에는 두 열의 바깥선을 맞추고, 가로·세로의 틈을 모두 같은 폭으로 둔다.
+export function evenOut(from: Shape[], to: Shape[], middle: number, t: number, gap: number): Shape[] {
+  const raw = from.map((shape, i) => morphShape(shape, to[i], t));
+  const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  const start = outline(from);
+  const end = outline(to);
+  const frame = {
+    left: mix(start.left, end.left, t),
+    top: mix(start.top, end.top, t),
+    right: mix(start.right, end.right, t),
+    bottom: mix(start.bottom, end.bottom, t),
+  };
+  const column = from.map((tile) => Number(tile.left + tile.width / 2 >= middle));
+  const sides = [...new Set(column)].sort();
+  const half = (gap * (1 - t)) / 2;
+  const grid = raw.map((shape) => ({ ...shape }));
+  sides.forEach((side) => {
+    const members = raw
+      .map((_, i) => i)
+      .filter((i) => column[i] === side)
+      .sort((a, b) => from[a].top - from[b].top);
+    // 열의 세로 경계: 맞닿는 두 타일의 가운데
+    const edges = members.slice(1).map((i, row) => (raw[members[row]].top + raw[members[row]].height + raw[i].top) / 2);
+    const center = mix(middle, (end.left + end.right) / 2, t);
+    const two = sides.length > 1;
+    const left = two && side === sides[1] ? center + half : frame.left;
+    const right = two && side === sides[0] ? center - half : frame.right;
+    members.forEach((i, row) => {
+      const top = row ? edges[row - 1] + half : frame.top;
+      const bottom = row < edges.length ? edges[row] - half : frame.bottom;
+      Object.assign(grid[i], { left, top, width: right - left, height: bottom - top });
+    });
+  });
+  const u = clamp(t / MERGE.even);
+  const k = u * u * (3 - 2 * u);
+  return raw.map((shape, i) => morphShape(shape, grid[i], k));
+}
 
 // 진행을 정해 주면 그 모습을 그린다. 손가락이 끄는 동안에도, 정한 시간으로 흐를 때에도 같은 길이다.
 // seek(0)은 지금의 Full, seek(1)은 Feed의 카드. reset을 부르면 처음의 Full로 되돌린다.
-export function mergeCard(root: HTMLElement, card: CardSnapshot, random: () => number = Math.random) {
+// 조각은 모두 같은 진행으로 움직인다. 그래야 타일 사이의 틈이 어디서나 같은 폭으로 닫힌다.
+export function mergeCard(root: HTMLElement, card: CardSnapshot) {
   const screen = root.querySelector<HTMLElement>('.sf')!;
   const unit = screen.clientWidth / 440;
   const measured = Array.from(screen.querySelectorAll<HTMLElement>('.sf-cell')).map((element) => ({
@@ -249,8 +295,9 @@ export function mergeCard(root: HTMLElement, card: CardSnapshot, random: () => n
     const text = Array.from(element.querySelectorAll<HTMLElement>(SINKING)).map(keep);
     element.append(cover);
     element.setAttribute('data-morphing', '');
-    return { element, cover, picture, text, from, to: ends[i], offset, delay: random() * MERGE.delay };
+    return { element, cover, picture, text, from, to: ends[i], offset };
   });
+  const starts = pieces.map((piece) => piece.from);
   const others = [
     ...Array.from(root.querySelectorAll<HTMLElement>(OTHERS)),
     ...measured.filter((it) => !seen(it)).map(({ element }) => element),
@@ -265,9 +312,10 @@ export function mergeCard(root: HTMLElement, card: CardSnapshot, random: () => n
   };
 
   const seek = (p: number) => {
-    pieces.forEach(({ element, cover, picture, text, from, to, offset, delay }) => {
-      const t = pieceTime(p, delay);
-      const shape = morphShape(from, to, t);
+    const t = clamp(p);
+    const shapes = evenOut(starts, ends, middle, t, MERGE.gap * unit);
+    pieces.forEach(({ element, cover, picture, text, from, to, offset }, i) => {
+      const shape = shapes[i];
       const bleed = SPLIT.bleed * t;
       const now = {
         left: shape.left - bleed,
@@ -280,7 +328,8 @@ export function mergeCard(root: HTMLElement, card: CardSnapshot, random: () => n
         top: `${now.top + offset.top}px`,
         width: `${now.width}px`,
         height: `${now.height}px`,
-        clipPath: t > 0 ? `path('${squirclePath(now.width, now.height, shape.radii, shape.smoothing)}')` : '',
+        // 타일 안쪽의 자르기는 모이는 동안 꺼 두므로, 처음부터 여기에서 자른다. 비우면 모서리가 각진다.
+        clipPath: `path('${squirclePath(now.width, now.height, shape.radii, shape.smoothing)}')`,
       });
       // 타일의 바탕이 커진 상자를 끝까지 덮게 한다.
       element.style.setProperty('--grow-x', String(now.width / from.width));
@@ -309,6 +358,7 @@ export function mergeCard(root: HTMLElement, card: CardSnapshot, random: () => n
     });
   };
 
+  seek(0); // 붙이자마자 지금 모습을 그려, 한 프레임도 각지지 않게 한다.
   return { seek, reset };
 }
 

@@ -135,6 +135,8 @@ html[data-keyboard] .phone #deck{opacity:.64}
 }
 /* 카드가 갈라지며 들어올 때에는 Full이 카드와 같은 모습에서 시작하므로 바로 보인다. */
 #full-overlay.is-split{transition:none}
+/* 타일이 모이는 동안에는 Full을 카드 더미 아래에 두어, 거의 모였을 때 카드를 그 위에 겹쳐 올린다. */
+.phone.is-merging #full-overlay{z-index:1}
 .stage-overlay iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;background:transparent;overflow:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
 .boot-curtain.is-ready{opacity:0}

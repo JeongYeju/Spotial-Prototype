@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { askScreen } from './ask';
-import { glide, mergeCard, splitCard, type CardSnapshot } from './cardSplit';
+import { glide, MERGE, mergeCard, splitCard, type CardSnapshot } from './cardSplit';
 import { arrangeChunks, composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
 import { entryOf } from './entry';
@@ -292,10 +292,17 @@ export function DetailRoute() {
     const hands = host.grabFeedHandles?.();
     let progress = 0;
     let stop = () => {};
+    let going = false; // 놓아서 카드로 가는 중
+    let near = false;
     const seek = (next: number) => {
       progress = next;
       merge.seek(next);
       hands?.seek(next);
+      // 타일이 거의 모이면, 다 닿기를 기다리지 않고 Feed가 카드의 내용을 띄우기 시작한다.
+      if (going && !near && next >= MERGE.handover) {
+        near = true;
+        window.parent.postMessage({ type: 'spotial-merge-near' }, '*');
+      }
     };
     const grab = {
       seek: (next: number) => {
@@ -309,6 +316,8 @@ export function DetailRoute() {
           setHandlesHiddenForMorph(true);
           setFromFeedPrompt(true);
           window.parent.postMessage({ type: 'spotial-exit-full', merge: true }, '*');
+          going = true;
+          seek(progress); // 이미 거의 모인 채로 놓았으면 바로 알린다.
         }
         stop = glide(progress, done ? 1 : 0, seek, () => {
           hands?.end(done);

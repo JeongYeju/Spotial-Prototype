@@ -275,14 +275,17 @@
             <span class="sc-chip sc-chip-intent" data-chip="intent"><span class="sc-chip-label"></span></span>
           </div>
 
-          <div class="sc-media-item" data-media="0"><span class="sc-media-label"></span></div>
-          <div class="sc-media-item" data-media="1"><span class="sc-media-label"></span></div>
-          <div class="sc-media-item" data-media="2"><span class="sc-media-label"></span></div>
-          <div class="sc-media-item" data-media="3"><span class="sc-media-label"></span></div>
-          <div class="sc-media-plus" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M10 3.2V16.8M3.2 10H16.8" stroke="#000000" stroke-width="2.6" stroke-linecap="round"/>
-            </svg>
+          <!-- 왼쪽부터 겹쳐 쌓인 이미지들은 한 덩어리다. 나타나고 사라질 때 함께 움직인다. -->
+          <div class="sc-media-group">
+            <div class="sc-media-item" data-media="0"><span class="sc-media-label"></span></div>
+            <div class="sc-media-item" data-media="1"><span class="sc-media-label"></span></div>
+            <div class="sc-media-item" data-media="2"><span class="sc-media-label"></span></div>
+            <div class="sc-media-item" data-media="3"><span class="sc-media-label"></span></div>
+            <div class="sc-media-plus" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M10 3.2V16.8M3.2 10H16.8" stroke="#000000" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
+            </div>
           </div>
 
           <div class="sc-feed-summary">
@@ -1163,7 +1166,7 @@
       return [...this.widgetEls, ...this.footerBarEl.querySelectorAll(".sc-footer-btn")];
     }
 
-    setSurfaced(shown, animate) {
+    setSurfaced(shown, animate, delay) {
       this.surfaced = shown;
       const parts = this.surfaceParts();
       const moving = animate && !this.reduced.matches;
@@ -1186,7 +1189,7 @@
           ? [far, { opacity: 0.45, filter: "blur(7px) brightness(0.68)", offset: 0.3 }, near]
           : [{ ...near, ...from, filter: from.filter === "none" ? near.filter : from.filter, scale: from.scale === "none" ? "1" : from.scale, translate: from.translate === "none" ? "0px 0px" : from.translate }, far];
         el.surfacing = el.animate(frames, {
-          delay: between(timing.delay),
+          delay: between(delay ?? timing.delay),
           duration: between(timing.duration),
           easing: shown ? SURFACE.ease : SURFACE.leaveEase,
           fill: "backwards"
@@ -1195,9 +1198,9 @@
     }
 
     // 다른 화면에서 카드로 돌아올 때, 알약들을 다시 띄운다.
-    resurface() {
+    resurface(delay) {
       if (this.getAttribute("data-pill-enter") === "sf") return;
-      this.setSurfaced(true, true);
+      this.setSurfaced(true, true, delay);
     }
 
     emitFrame() {

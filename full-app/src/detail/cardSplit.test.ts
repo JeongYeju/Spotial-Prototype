@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MERGE, partition, pieceTime, slice } from './cardSplit';
+import { evenOut, MERGE, partition, slice } from './cardSplit';
 
 const card = { left: 20, top: 100, width: 360, height: 600 };
 const tile = (left: number, top: number, height: number) => ({ left, top, width: 200, height });
@@ -41,14 +41,36 @@ describe('조각이 지니는 배경', () => {
 });
 
 describe('타일이 카드로 모이기', () => {
-  it('늦게 출발한 조각도 진행이 끝나면 도착한다', () => {
-    [0, MERGE.delay / 2, MERGE.delay].forEach((delay) => {
-      expect(pieceTime(0, delay)).toBe(0);
-      expect(pieceTime(1, delay)).toBe(1);
-    });
+  // 실제 Full처럼 어긋난 두 열
+  const at = (left: number, top: number, width: number, height: number) => ({ left, top, width, height });
+  const tiles = [
+    at(18, 217, 200, 200), at(222, 217, 200, 176), at(224, 397, 200, 200),
+    at(18, 421, 200, 252), at(229, 602, 188, 290), at(18, 677, 200, 282),
+  ];
+  const ends = partition(card, 56, tiles, 220);
+  const from = tiles.map((it) => ({ ...it, radii: [27, 27, 27, 27] as [number, number, number, number], smoothing: 0.6 }));
+  const columns = [[0, 3, 5], [1, 2, 4]];
+
+  it('처음에는 화면의 자리 그대로, 끝에는 카드의 조각이다', () => {
+    const pick = (list: { left: number; top: number; width: number; height: number }[]) =>
+      list.flatMap((it) => [it.left, it.top, it.width, it.height].map((v) => Math.round(v * 100) / 100));
+    expect(pick(evenOut(from, ends, 220, 0, 4))).toEqual(pick(from));
+    expect(pick(evenOut(from, ends, 220, 1, 4))).toEqual(pick(ends));
   });
 
-  it('늦은 조각은 같은 때에 덜 가 있다', () => {
-    expect(pieceTime(0.5, MERGE.delay)).toBeLessThan(pieceTime(0.5, 0));
+  it('모이는 동안 가로와 세로의 틈이 모두 같은 폭이다', () => {
+    [MERGE.even, 0.5, 0.75, 0.9].forEach((t) => {
+      const shapes = evenOut(from, ends, 220, t, 4);
+      const gap = 4 * (1 - t);
+      columns.forEach((column) =>
+        column.slice(1).forEach((i, row) => {
+          const above = shapes[column[row]];
+          expect(shapes[i].top - (above.top + above.height)).toBeCloseTo(gap, 6);
+        }),
+      );
+      columns[0].forEach((i) =>
+        columns[1].forEach((j) => expect(shapes[j].left - (shapes[i].left + shapes[i].width)).toBeCloseTo(gap, 6)),
+      );
+    });
   });
 });

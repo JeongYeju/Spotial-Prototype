@@ -207,6 +207,14 @@ spotial-card .sc-chip-intent {
   100% { background-position: -80% 0; }
 }
 
+/* 겹쳐 쌓인 이미지 묶음. 안의 자리는 카드 기준 그대로다. */
+spotial-card .sc-media-group {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
 /* Smart Animated Media Pills — NO stroke & transparent base during skeleton state! */
 spotial-card .sc-media-item {
   position: absolute;
@@ -675,6 +683,7 @@ spotial-card[data-dormant="true"] .sc-bg-panel-blur,
 spotial-card[data-dormant="true"] .sc-bg-panel-solid,
 spotial-card[data-dormant="true"] .sc-headline-wrap,
 spotial-card[data-dormant="true"] .sc-chips-row,
+spotial-card[data-dormant="true"] .sc-media-group,
 spotial-card[data-dormant="true"] .sc-media-item,
 spotial-card[data-dormant="true"] .sc-media-plus,
 spotial-card[data-dormant="true"] .sc-feed-summary,
