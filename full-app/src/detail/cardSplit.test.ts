@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partition, slice } from './cardSplit';
+import { MERGE, partition, pieceTime, slice } from './cardSplit';
 
 const card = { left: 20, top: 100, width: 360, height: 600 };
 const tile = (left: number, top: number, height: number) => ({ left, top, width: 200, height });
@@ -37,5 +37,18 @@ describe('조각이 지니는 배경', () => {
   it('조각이 커지면 맡은 부분이 함께 늘어난다', () => {
     const part = slice(card, from, { ...from, left: 224, width: 198, height: 100 });
     expect([part.left, part.top, part.x, part.y].map((it) => Math.round(it * 100) / 100)).toEqual([-198, -200, 1.1, 0.5]);
+  });
+});
+
+describe('타일이 카드로 모이기', () => {
+  it('늦게 출발한 조각도 진행이 끝나면 도착한다', () => {
+    [0, MERGE.delay / 2, MERGE.delay].forEach((delay) => {
+      expect(pieceTime(0, delay)).toBe(0);
+      expect(pieceTime(1, delay)).toBe(1);
+    });
+  });
+
+  it('늦은 조각은 같은 때에 덜 가 있다', () => {
+    expect(pieceTime(0.5, MERGE.delay)).toBeLessThan(pieceTime(0.5, 0));
   });
 });

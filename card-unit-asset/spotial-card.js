@@ -159,6 +159,21 @@
     };
   }
 
+  // 펼칠 때 알약과 단추가 중간 깊이에서 무작위로 떠오른다(full-app의 vibeTransition.ts SURFACE와 같은 결).
+  // 카드가 펼쳐지는 800ms 안에 끝난다. 접을 때에는 짧게 뒤로 물러난다.
+  const SURFACE = {
+    show: 0.12, // 펼침이 이만큼을 넘으면 떠오른다.
+    hide: 0.82, // 접히며 이 아래로 내려가면 물러난다.
+    delay: [40, 300],
+    duration: [420, 520],
+    leave: { delay: [0, 70], duration: [180, 240] },
+    scale: [0.86, 0.93],
+    lift: 16, // 아래에서 올라오는 거리(px)
+    ease: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+    leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)"
+  };
+  const between = ([min, max]) => min + (max - min) * Math.random();
+
   // 카드 안의 SVG 그라디언트 id를 카드마다 다르게 붙인다.
   let svgSerial = 0;
 
@@ -1116,28 +1131,73 @@
           wEl.style.setProperty("--skeleton", (1 - smoothstep(0, 1, wp)).toFixed(3));
         });
       } else {
-        const widgetDelays = [0.06, 0.16, 0.24, 0.12, 0.30];
         this.widgetEls.forEach((wEl, idx) => {
-          const delay = widgetDelays[idx] ?? idx * 0.07;
-          const localT = smoothstep(delay, Math.min(0.98, delay + 0.58), ec);
-          const overshoot = Math.max(0, e - 1) * (1 - idx * 0.12);
-          const ty = lerp(14, 0, localT) - overshoot * 6;
-          const sc = lerp(0.92, 1, localT) + overshoot * 0.02;
-          const blurPx = (1 - localT) * 6;
-
           const wStart = pillHoldFrac + 0.06 + idx * 0.05;
           const wp = g >= 0.996 ? 1 : clamp((g - wStart) / 0.34);
-          const wSkel = 1 - smoothstep(0, 1, wp);
-
-          wEl.style.opacity = localT.toFixed(3);
-          wEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
-          wEl.style.filter = blurPx > 0.12 ? `blur(${blurPx.toFixed(1)}px)` : "";
-          wEl.style.setProperty("--skeleton", wSkel.toFixed(3));
+          wEl.style.setProperty("--skeleton", (1 - smoothstep(0, 1, wp)).toFixed(3));
         });
+        this.followSurface(ec);
       }
-      const footAlpha = smoothstep(0.45, 0.95, ec) * smoothstep(0.55, 0.9, g);
-      this.footerBarEl.style.opacity = footAlpha.toFixed(3);
-      this.footerBarEl.style.transform = `translate3d(0, ${lerp(14, 0, footAlpha).toFixed(2)}px, 0)`;
+      if (useSfEnter) {
+        const footAlpha = smoothstep(0.45, 0.95, ec) * smoothstep(0.55, 0.9, g);
+        this.footerBarEl.style.opacity = footAlpha.toFixed(3);
+        this.footerBarEl.style.transform = `translate3d(0, ${lerp(14, 0, footAlpha).toFixed(2)}px, 0)`;
+      }
+    }
+
+    // 펼침의 정도를 따라, 알약들을 띄우거나 물린다. 손으로 끌어도 같은 모션이 한 번 재생된다.
+    followSurface(ec) {
+      const before = this.surfaceAt ?? 0;
+      this.surfaceAt = ec;
+      if (!this.surfaced && ec >= SURFACE.show && ec >= before) {
+        // 한 번에 다 펼쳐 놓은 경우(되돌아오기 등)에는 움직임 없이 보인다.
+        this.setSurfaced(true, ec - before < 0.8);
+      } else if (this.surfaced && ec < SURFACE.hide && ec < before) {
+        this.setSurfaced(false, true);
+      } else if (this.surfaced === undefined) {
+        this.setSurfaced(false, false);
+      }
+    }
+
+    surfaceParts() {
+      return [...this.widgetEls, ...this.footerBarEl.querySelectorAll(".sc-footer-btn")];
+    }
+
+    setSurfaced(shown, animate) {
+      this.surfaced = shown;
+      const parts = this.surfaceParts();
+      const moving = animate && !this.reduced.matches;
+      const middle = CARD_W / 2;
+      parts.forEach(el => {
+        // 지금 보이는 모습에서 출발하도록, 값을 읽은 다음 이전 움직임을 지운다.
+        const now = moving ? getComputedStyle(el) : null;
+        const from = now && { opacity: now.opacity, filter: now.filter, scale: now.scale, translate: now.translate };
+        el.surfacing?.cancel();
+        el.surfacing = null;
+        el.style.opacity = shown ? "1" : "0";
+        if (!moving) return;
+        // 작아지는 만큼 카드 가운데로 모인다.
+        const size = between(SURFACE.scale);
+        const x = el.classList.contains("sc-widget") ? (middle - (18 + el.offsetLeft + el.offsetWidth / 2)) * (1 - size) : 0;
+        const far = { opacity: 0, filter: "blur(12px) brightness(0.55)", scale: String(size), translate: `${x.toFixed(1)}px ${SURFACE.lift}px` };
+        const near = { opacity: 1, filter: "blur(0px) brightness(1)", scale: "1", translate: "0px 0px" };
+        const timing = shown ? SURFACE : SURFACE.leave;
+        const frames = shown
+          ? [far, { opacity: 0.45, filter: "blur(7px) brightness(0.68)", offset: 0.3 }, near]
+          : [{ ...near, ...from, filter: from.filter === "none" ? near.filter : from.filter, scale: from.scale === "none" ? "1" : from.scale, translate: from.translate === "none" ? "0px 0px" : from.translate }, far];
+        el.surfacing = el.animate(frames, {
+          delay: between(timing.delay),
+          duration: between(timing.duration),
+          easing: shown ? SURFACE.ease : SURFACE.leaveEase,
+          fill: "backwards"
+        });
+      });
+    }
+
+    // 다른 화면에서 카드로 돌아올 때, 알약들을 다시 띄운다.
+    resurface() {
+      if (this.getAttribute("data-pill-enter") === "sf") return;
+      this.setSurfaced(true, true);
     }
 
     emitFrame() {

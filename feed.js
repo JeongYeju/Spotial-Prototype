@@ -433,6 +433,7 @@
   let summaryTransAnims = [];
   // split: 카드의 배경은 남겨 두고 글과 그림만 빠르게 비킨다. 배경은 Full이 넘겨받아 타일로 가른다.
   function playSummaryFullChoreography(away, split = false) {
+    // split은 들어갈 때에는 갈라짐, 돌아올 때에는 모임이다. 두 경우 모두 카드의 배경은 Full이 그린다.
     for (const a of summaryTransAnims) a.cancel();
     summaryTransAnims = [];
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -508,15 +509,16 @@
               { opacity: 0, filter: "blur(14px)", translate: "0px -16px" },
               { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
             ],
-            { delay: 420 + idx * 60, duration: 640, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
+            { delay: (split ? 220 : 420) + idx * 60, duration: 640, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
           )
         );
       });
       summaryTransAnims.push(
         document.getElementById("deck").animate([{ opacity: 0 }, { opacity: 1 }], {
-          delay: 120, duration: 420, easing: "ease-out", fill: "backwards"
+          delay: split ? 240 : 120, duration: 420, easing: "ease-out", fill: "backwards"
         })
       );
+      if (split) return; // 카드의 바탕과 글은 타일이 다 모인 뒤에 놓는다(riseCardParts).
       if (shellBg) {
         summaryTransAnims.push(
           shellBg.animate(
@@ -548,11 +550,10 @@
   let takenShell = null;
 
   // Full이 새 타일을 놓은 바로 그때 부른다. 카드의 배경을 알려 주고 카드를 숨겨, 같은 프레임에서 바꿔 끼운다.
-  window.takeFeedCard = () => {
-    if (!splitPending) return null;
-    splitPending = false;
-    const shell = flow.cardNodes?.[flow.activeIndex]?.wrap?.querySelector(".sc-shell");
-    if (!shell) return null;
+  const activeShell = () => flow.cardNodes?.[flow.activeIndex]?.wrap?.querySelector(".sc-shell");
+
+  // 카드의 자리와 배경 층을 Full의 좌표로 알려 준다.
+  function snapshotCard(shell) {
     const frame = fullFrame.getBoundingClientRect();
     const factor = frame.width / fullFrame.clientWidth || 1; // 데스크톱 미리보기의 배율
     const rect = shell.getBoundingClientRect();
@@ -572,13 +573,87 @@
       };
     });
     const radius = (parseFloat(getComputedStyle(shell).borderRadius) || 0) * (box.width / shell.offsetWidth);
-    const card = { box, width: shell.offsetWidth, height: shell.offsetHeight, radius, layers };
+    return { box, width: shell.offsetWidth, height: shell.offsetHeight, radius, layers };
+  }
+
+  window.takeFeedCard = () => {
+    if (!splitPending) return null;
+    splitPending = false;
+    const shell = activeShell();
+    if (!shell) return null;
+    const card = snapshotCard(shell);
     shell.style.visibility = "hidden";
     takenShell = shell;
     fullOverlay.classList.add("is-split", "is-open");
     landFullHandles();
     return card;
   };
+
+  // Full에서 돌아갈 때: 타일들이 모일 카드의 자리와 배경
+  window.peekFeedCard = () => {
+    if (activeOverlay !== "full" || merging) return null;
+    flow.setExpanded(true, true);
+    const shell = activeShell();
+    return shell ? snapshotCard(shell) : null;
+  };
+
+  // --- Full의 타일들이 카드로 모이는 복귀 ---
+  let merging = false;
+
+  function closeFullByMerge() {
+    if (activeOverlay !== "full" || merging) return;
+    merging = true;
+    clearFullMorphTimers();
+    flow.setExpanded(true, true);
+    screen.classList.remove("is-full-open");
+    screen.classList.add("is-full-morphing");
+    if (!input.value) swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
+    // 카드의 배경은 모이는 타일들이 만든다. 다 모일 때까지 Feed의 카드는 숨겨 둔다.
+    const shell = activeShell();
+    if (shell) {
+      shell.style.visibility = "hidden";
+      takenShell = shell;
+    }
+    playSummaryFullChoreography(false, true);
+    // Full이 알려 주지 못해도 카드가 돌아오게 한다.
+    fullMorphTimers.push(window.setTimeout(finishMerge, 1200));
+  }
+
+  // 모인 모습과 같은 카드를 먼저 놓고, 다음 프레임에 Full을 걷는다. 카드의 글과 알약이 그 위로 떠오른다.
+  function finishMerge() {
+    if (!merging) return;
+    merging = false;
+    clearFullMorphTimers();
+    restoreTakenCard();
+    fullOverlay.classList.add("is-split");
+    riseCardParts();
+    requestAnimationFrame(() => requestAnimationFrame(() => fullOverlay.classList.remove("is-open")));
+    fullMorphTimers.push(
+      window.setTimeout(() => {
+        fullOverlay.hidden = true;
+        fullOverlay.classList.remove("is-split");
+        screen.classList.remove("is-full-morphing");
+        fullFrame.contentWindow?.postMessage({ type: "spotial-hide-full" }, location.origin);
+        activeOverlay = null;
+        if (typeof flow.setPaused === "function") flow.setPaused(false);
+      }, 760)
+    );
+  }
+
+  function riseCardParts() {
+    const wrap = flow.cardNodes?.[flow.activeIndex]?.wrap;
+    if (!wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const parts = wrap.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-item, .sc-media-plus");
+    for (const el of parts) {
+      summaryTransAnims.push(
+        el.animate(
+          [{ opacity: 0, filter: "blur(10px) brightness(0.6)" }, { opacity: 0.5, filter: "blur(5px) brightness(0.75)", offset: 0.35 }, {}],
+          { delay: 20 + Math.random() * 200, duration: 400 + Math.random() * 120, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
+        )
+      );
+    }
+    wrap.querySelector("spotial-card")?.resurface?.();
+  }
 
   function restoreTakenCard() {
     splitPending = false;
@@ -796,8 +871,13 @@
     } else if (msg.type === "spotial-full-ready") {
       revealFullOverlay();
     } else if (msg.type === "spotial-exit-full") {
-      closeOverlay("full");
-      flow.setExpanded(true, true);
+      if (msg.merge) closeFullByMerge();
+      else {
+        closeOverlay("full");
+        flow.setExpanded(true, true);
+      }
+    } else if (msg.type === "spotial-merged") {
+      finishMerge();
     } else if (msg.type === "spotial-vibe-close") {
       closeOverlay("vibe");
     } else if (msg.type === "spotial-vibe-match") {

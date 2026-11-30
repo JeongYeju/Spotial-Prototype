@@ -176,12 +176,14 @@
   const defaultSpring = Object.freeze({ stiffness: 120, damping: 20, mass: 1.0 });
 
   const defaultHandleConfig = Object.freeze({
-    // 두께 8. 카드 외곽선에서 핸들의 가운데 선까지 11(보이는 틈 7). 길이 82.
-    handleOffset: 11,
-    handleThickness: 8,
+    // 두께 7.4(Full의 8보다 7.5% 가늘게). handleOffset은 카드 외곽선에서 핸들의 가운데 선까지라,
+    // 보이는 틈은 handleOffset - handleThickness / 2 = 11이다. 길이 82.
+    handleOffset: 14.7,
+    handleThickness: 7.4,
     handleLength: 82,
     handleIntroMs: 640,
-    expandDurationMs: 520,
+    expandDurationMs: 800, // 펼칠 때. 알약들이 떠오르는 시간(spotial-card.js의 SURFACE)과 맞춘다.
+    collapseDurationMs: 520,
     clockwiseFlow: true,
     grainDissolve: 82, // 그라디언트 분해 입자 강도 (0..100%)
     handleDissolveSpeed: 18 // 스크롤 시 핸들 빠른 디졸브 속도
@@ -1328,11 +1330,14 @@
         this.emitFrame();
         return;
       }
+      const full = this.expandTarget > this.expandProgress
+        ? this.handleConfig.expandDurationMs
+        : this.handleConfig.collapseDurationMs ?? 520;
       this.expandAnim = {
         from: this.expandProgress,
         to: this.expandTarget,
         elapsed: 0,
-        duration: Math.max(120, this.handleConfig.expandDurationMs * (0.45 + 0.55 * distance))
+        duration: Math.max(120, full * (0.45 + 0.55 * distance))
       };
       this.liveRegion.textContent =
         this.expandTarget > 0.5 ? "카드가 요약 모드로 펼쳐졌습니다" : "카드가 피드 모드로 접혔습니다";

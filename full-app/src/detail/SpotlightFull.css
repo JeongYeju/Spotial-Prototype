@@ -1305,7 +1305,17 @@ html[data-keyboard] .sf-glow::after {
   height: calc(84 * var(--u));
 }
 
-/* Full 화면 좌하단 핸들: 입력창(x38, bottom35)과 겹치지 않는 L자 영역으로 Summary 복귀를 받는다. */
+/* Full 화면 두 핸들: 잡고 끌어 Summary 카드로 줄인다. */
+.sf-back-top-full {
+  top: 0;
+  right: 0;
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
+  z-index: 9;
+  touch-action: none;
+}
+
+/* 좌하단은 입력창(x30, bottom35)과 겹치지 않는 L자 영역으로 받는다. */
 .sf-back-bottom-full {
   top: auto;
   bottom: 0;

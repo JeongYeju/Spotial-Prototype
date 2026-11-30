@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { askScreen } from './ask';
-import { splitCard, type CardSnapshot } from './cardSplit';
+import { glide, mergeCard, splitCard, type CardSnapshot } from './cardSplit';
 import { arrangeChunks, composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
 import { entryOf } from './entry';
-import { Handles } from './SharedHandles';
+import { Handles, type Grab } from './SharedHandles';
 import { HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { InputRow } from './InputRow';
 import { OriginalView } from './OriginalView';
@@ -40,6 +40,13 @@ type Layer =
 const SESSION = Math.random().toString(36).slice(2);
 const entry = (view: View) => ({ sf: view, session: SESSION });
 
+// Feed(상위 창)가 Full에 빌려주는 것
+type Host = Window & {
+  takeFeedCard?: () => CardSnapshot | null; // 갈라지며 들어올 때, 카드의 배경을 넘기고 카드를 숨긴다.
+  peekFeedCard?: () => CardSnapshot | null; // 돌아갈 카드의 자리와 배경
+  grabFeedHandles?: () => { seek: (p: number) => void; end: (toCard: boolean) => void } | null;
+};
+
 // 앱의 하나뿐인 화면. Spotlight 위에 Source View, 이미지 상세, 바이브토크가 열린다.
 export function DetailRoute() {
   const [start] = useState(() => {
@@ -56,6 +63,8 @@ export function DetailRoute() {
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
   const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
+  const collapsing = useRef<(Grab & { abort: () => void }) | null>(null); // 타일들이 카드로 모이는 중
+  const [adopt, setAdopt] = useState(0);
   const feedPair = window.frameElement?.id === 'full-frame';
   const [handlesHiddenForMorph, setHandlesHiddenForMorph] = useState(feedPair);
   const isEmbedded = window.parent !== window;
@@ -222,6 +231,7 @@ export function DetailRoute() {
     const onMessage = (event: MessageEvent) => {
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'spotial-show-full' || msg.type === 'spotial-hide-full') collapsing.current?.abort();
       if (msg.type === 'spotial-show-full') {
         setAsked(null);
         setView({});
@@ -267,12 +277,67 @@ export function DetailRoute() {
   useLayoutEffect(() => {
     if (!splitWanted.current) return;
     splitWanted.current = false;
-    const card = (window.parent as Window & { takeFeedCard?: () => CardSnapshot | null }).takeFeedCard?.();
+    const card = (window.parent as Host).takeFeedCard?.();
     if (card) return splitCard(stage.current!, card);
   }, [externalCard?.run]);
 
+  // Summary 카드로 돌아가기 시작한다. 진행은 부르는 쪽이 정하며(끌기), release(true)면 끝까지 간다.
+  const startCollapse = () => {
+    if (collapsing.current || exitingToSummary || openKey || view.vibe || typing || !feedPair) return null;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    const host = window.parent as Host;
+    const target = host.peekFeedCard?.();
+    if (!target) return null;
+    const merge = mergeCard(stage.current!, target);
+    const hands = host.grabFeedHandles?.();
+    let progress = 0;
+    let stop = () => {};
+    const seek = (next: number) => {
+      progress = next;
+      merge.seek(next);
+      hands?.seek(next);
+    };
+    const grab = {
+      seek: (next: number) => {
+        stop();
+        seek(next);
+      },
+      release: (done: boolean) => {
+        stop();
+        if (done) {
+          // 입력창은 Feed의 것으로 넘기고, 맥락칩과 카드 더미를 불러온다.
+          setHandlesHiddenForMorph(true);
+          setFromFeedPrompt(true);
+          window.parent.postMessage({ type: 'spotial-exit-full', merge: true }, '*');
+        }
+        stop = glide(progress, done ? 1 : 0, seek, () => {
+          hands?.end(done);
+          if (done) {
+            window.parent.postMessage({ type: 'spotial-merged' }, '*');
+            return;
+          }
+          merge.reset();
+          collapsing.current = null;
+          setAdopt((it) => it + 1);
+        });
+      },
+      abort: () => {
+        stop();
+        merge.reset();
+        collapsing.current = null;
+      },
+    };
+    collapsing.current = grab;
+    return grab;
+  };
+
   const exitToSummary = () => {
-    if (exitingToSummary || openKey || view.vibe || typing) return;
+    if (collapsing.current || exitingToSummary || openKey || view.vibe || typing) return;
+    const grab = startCollapse();
+    if (grab) {
+      grab.release(true);
+      return;
+    }
     setExitingToSummary(true);
     setHandlesHiddenForMorph(true);
     if (window.parent !== window) {
@@ -426,6 +491,8 @@ export function DetailRoute() {
         lines={lines}
         onBack={goBack}
         onExitFull={window.parent !== window ? exitToSummary : undefined}
+        onGrab={startCollapse}
+        adopt={adopt}
       />
       {/* 바이브토크를 Full과 Source View 위에 놓는다. */}
       {vibe.mounted && (

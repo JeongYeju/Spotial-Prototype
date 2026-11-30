@@ -32,6 +32,18 @@ type Props = {
   lines?: number;
   onBack: () => void;
   onExitFull?: () => void;
+  onGrab?: () => Grab | null; // 핸들을 끌기 시작할 때. 손가락을 따라 카드로 모이는 것을 받는다.
+  adopt?: number; // 끌다가 놓아 Full에 남으면, Feed가 가져간 핸들을 다시 받는다.
+};
+
+// seek: 끌린 만큼(0..1). release: 놓았을 때 카드로 갈지(true) Full에 남을지.
+export type Grab = { seek: (progress: number) => void; release: (done: boolean) => void };
+
+const DRAG = {
+  start: 6, // 이만큼(px) 안쪽으로 끌면 잡은 것으로 본다. 그보다 적게 움직이고 떼면 누름이다.
+  full: 220, // 손가락이 이만큼 가면 카드까지(440폭 단위)
+  commit: 0.3, // 놓을 때의 진행이 이 이상이면 카드로 간다. 빠르게 튕기면 그 속도만큼 앞을 본다.
+  flick: 160, // ms
 };
 
 const FOLLOW_MS = 700; // 입력창이 키보드를 따라 움직이는 동안 핸들도 따라 그린다.
@@ -79,7 +91,9 @@ function inputRow(frame: HTMLElement): Row | null {
 }
 
 // 화면들이 함께 쓰는 핸들 한 쌍.
-export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExitFull, feedPair, landed }: Props) {
+export function Handles({
+  mode, theme, typing = false, lines = 1, onBack, onExitFull, onGrab, adopt, feedPair, landed,
+}: Props) {
   // 화면 전환의 매 프레임에 그리는 함수는 예전 렌더의 것일 수 있어, 지금 값은 ref로 읽는다.
   const active = typing && (mode === 'full' || mode === 'source');
   const activeRef = useRef(active);
@@ -190,7 +204,49 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExit
     svg.current.insertBefore(paths[0], inputTop.current);
     svg.current.insertBefore(paths[1], inputTop.current);
     draw();
-  }, [feedPair, landed]);
+  }, [feedPair, landed, adopt]);
+
+  // Full의 핸들을 화면 안쪽으로 끌면 타일들이 손가락을 따라 카드로 모인다. 누르면 바로 카드로 간다.
+  const pull = (inward: [number, number]) => (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    event.preventDefault();
+    const { clientX, clientY, pointerId } = event;
+    const full = DRAG.full * ((box.current?.clientWidth ?? 440) / 440);
+    let grab: Grab | null = null;
+    let progress = 0;
+    let speed = 0; // 진행/ms
+    let last = performance.now();
+    let moved = false;
+    const onMove = (move: PointerEvent) => {
+      if (move.pointerId !== pointerId) return;
+      const dx = move.clientX - clientX;
+      const dy = move.clientY - clientY;
+      const along = (dx * inward[0] + dy * inward[1]) / Math.SQRT2;
+      if (Math.hypot(dx, dy) > DRAG.start) moved = true;
+      if (!grab && along > DRAG.start) grab = onGrab?.() ?? null;
+      if (!grab) return;
+      const next = Math.min(1, Math.max(0, (along - DRAG.start) / full));
+      const now = performance.now();
+      speed = (next - progress) / Math.max(8, now - last);
+      last = now;
+      progress = next;
+      grab.seek(progress);
+    };
+    const end = (up: PointerEvent) => {
+      if (up.pointerId !== pointerId) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      const cancelled = up.type === 'pointercancel';
+      if (grab) {
+        const fresh = performance.now() - last < 80 ? speed : 0;
+        grab.release(!cancelled && progress + fresh * DRAG.flick >= DRAG.commit);
+      } else if (!cancelled && !moved) onExitFull?.();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
 
   // 입력창은 CSS로 움직이므로, 입력을 시작하고 끝낼 때와 키보드가 바뀔 때 잠시 따라 그린다.
   useEffect(() => {
@@ -248,39 +304,22 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack, onExit
           <button type="button" className="sf-back sf-back-bottom" data-at={mode} aria-label="Back" onClick={onBack} />
         </>
       )}
+      {/* Full에서는 두 핸들 모두 잡고 안쪽으로 끌어 Summary 카드로 줄인다. */}
       {mode === 'full' && !typing && onExitFull && (
-        <button
-          type="button"
-          className="sf-back sf-back-bottom-full"
-          aria-label="Collapse to Summary"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            const startX = e.clientX;
-            const startY = e.clientY;
-            let triggered = false;
-            const onMove = (me: PointerEvent) => {
-              // 좌하단 핸들을 화면 안쪽(우상단 방향)으로 당기면 Summary로 복귀
-              if (!triggered && (me.clientX - startX > 18 || startY - me.clientY > 18)) {
-                triggered = true;
-                cleanup();
-                onExitFull();
-              }
-            };
-            const onUp = () => {
-              cleanup();
-              if (!triggered) onExitFull();
-            };
-            const cleanup = () => {
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-              window.removeEventListener('pointercancel', cleanup);
-            };
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-            window.addEventListener('pointercancel', cleanup);
-          }}
-        />
+        <>
+          <button
+            type="button"
+            className="sf-back sf-back-top-full"
+            aria-label="Collapse to Summary"
+            onPointerDown={pull([-1, 1])}
+          />
+          <button
+            type="button"
+            className="sf-back sf-back-bottom-full"
+            aria-label="Collapse to Summary"
+            onPointerDown={pull([1, -1])}
+          />
+        </>
       )}
     </div>
   );

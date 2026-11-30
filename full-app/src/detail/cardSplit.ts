@@ -3,7 +3,7 @@
 // 조각이 타일의 자리·크기·모서리로 갈라져 가는 동안 카드의 배경은 걷히고 타일의 바탕과 글이 드러난다.
 // 시간과 곡선은 핸들(handles.ts)과 같아, 핸들과 함께 움직인다.
 import { easeOut, HANDLE_MS } from './handles';
-import { landText, morphShape, type Shape } from './sourceMorph';
+import { LANDING, landText, morphShape, type Shape } from './sourceMorph';
 import { squirclePath } from './squircle';
 
 type Box = { left: number; top: number; width: number; height: number };
@@ -188,4 +188,141 @@ export function splitCard(root: HTMLElement, card: CardSnapshot, random: () => n
     finish();
     rising.forEach((animation) => animation.cancel());
   };
+}
+
+// --- 갈라짐의 역순: Full의 타일들이 모여 Feed의 Summary 카드가 된다 ---
+
+export const MERGE = {
+  delay: 0.12, // 조각마다 진행의 이만큼까지 늦게, 무작위로 모인다.
+  cover: [0.15, 0.7], // 카드의 배경이 타일을 덮는 구간(갈라질 때 걷히는 구간의 거울)
+  text: 0.3, // 타일의 글이 가라앉는 구간
+  others: 0.35, // 대표 이미지와 제목, 바닥 흐림이 걷히는 구간
+};
+// 타일 밖에서 함께 걷히는 것
+const OTHERS = '.sf-hero, .sf-heading, .sf-hero-hit, .sf-top-fade, .sf-blur, .sf-glow, .sf-talk';
+const SINKING = `${LANDING}, .sf-summary li`;
+
+// 전체 진행 p(0..1)에서, delay만큼 늦게 출발하는 조각의 진행. p가 1이면 모든 조각이 도착한다.
+export const pieceTime = (p: number, delay: number) => clamp((p - delay) / (1 - MERGE.delay));
+
+// 진행을 정해 주면 그 모습을 그린다. 손가락이 끄는 동안에도, 정한 시간으로 흐를 때에도 같은 길이다.
+// seek(0)은 지금의 Full, seek(1)은 Feed의 카드. reset을 부르면 처음의 Full로 되돌린다.
+export function mergeCard(root: HTMLElement, card: CardSnapshot, random: () => number = Math.random) {
+  const screen = root.querySelector<HTMLElement>('.sf')!;
+  const unit = screen.clientWidth / 440;
+  const measured = Array.from(screen.querySelectorAll<HTMLElement>('.sf-cell')).map((element) => ({
+    element,
+    rect: element.getBoundingClientRect(),
+  }));
+  const seen = ({ rect }: (typeof measured)[number]) =>
+    rect.height > 0 && rect.bottom > 0 && rect.top < screen.clientHeight;
+  const cells = measured.filter(seen);
+  const middle = screen.getBoundingClientRect().left + screen.clientWidth / 2;
+  const ends = partition(card.box, card.radius, cells.map(({ rect }) => rect), middle);
+
+  // 손댄 요소의 처음 모습
+  const kept = new Map<HTMLElement, string | null>();
+  const keep = (element: HTMLElement) => {
+    if (!kept.has(element)) kept.set(element, element.getAttribute('style'));
+    return element;
+  };
+
+  const pieces = cells.map(({ element, rect }, i) => {
+    const radii = element.dataset.radii
+      ? (element.dataset.radii.split(',').map((it) => Number(it) * unit) as Shape['radii'])
+      : (new Array(4).fill(SPLIT.pill * unit) as Shape['radii']);
+    const from: Shape = {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      radii,
+      smoothing: SPLIT.smoothing.tile,
+    };
+    keep(element).style.animation = 'none';
+    const offset = { left: element.offsetLeft - rect.left, top: element.offsetTop - rect.top };
+    const cover = document.createElement('div');
+    cover.className = 'sf-split';
+    cover.style.opacity = '0';
+    const picture = sheet(card);
+    cover.append(picture);
+    const text = Array.from(element.querySelectorAll<HTMLElement>(SINKING)).map(keep);
+    element.append(cover);
+    element.setAttribute('data-morphing', '');
+    return { element, cover, picture, text, from, to: ends[i], offset, delay: random() * MERGE.delay };
+  });
+  const others = [
+    ...Array.from(root.querySelectorAll<HTMLElement>(OTHERS)),
+    ...measured.filter((it) => !seen(it)).map(({ element }) => element),
+  ].map((element) => {
+    keep(element).style.animation = 'none';
+    return { element, opacity: Number(getComputedStyle(element).opacity) };
+  });
+
+  const fade = (element: HTMLElement, k: number, opacity = 1) => {
+    element.style.opacity = String(opacity * (1 - k));
+    element.style.filter = k > 0 ? `blur(${6 * k * unit}px)` : '';
+  };
+
+  const seek = (p: number) => {
+    pieces.forEach(({ element, cover, picture, text, from, to, offset, delay }) => {
+      const t = pieceTime(p, delay);
+      const shape = morphShape(from, to, t);
+      const bleed = SPLIT.bleed * t;
+      const now = {
+        left: shape.left - bleed,
+        top: shape.top - bleed,
+        width: shape.width + bleed * 2,
+        height: shape.height + bleed * 2,
+      };
+      Object.assign(element.style, {
+        left: `${now.left + offset.left}px`,
+        top: `${now.top + offset.top}px`,
+        width: `${now.width}px`,
+        height: `${now.height}px`,
+        clipPath: t > 0 ? `path('${squirclePath(now.width, now.height, shape.radii, shape.smoothing)}')` : '',
+      });
+      // 타일의 바탕이 커진 상자를 끝까지 덮게 한다.
+      element.style.setProperty('--grow-x', String(now.width / from.width));
+      element.style.setProperty('--grow-y', String(now.height / from.height));
+      const part = slice(card.box, to, shape);
+      const scale = card.box.width / card.width;
+      picture.style.left = `${part.left + bleed}px`;
+      picture.style.top = `${part.top + bleed}px`;
+      picture.style.transform = `scale(${scale * part.x}, ${scale * part.y})`;
+      cover.style.opacity = String(clamp((t - MERGE.cover[0]) / (MERGE.cover[1] - MERGE.cover[0])));
+      text.forEach((it) => fade(it, clamp(t / MERGE.text)));
+    });
+    others.forEach(({ element, opacity }) => fade(element, clamp(p / MERGE.others), opacity));
+  };
+
+  const reset = () => {
+    pieces.forEach(({ element, cover }) => {
+      cover.remove();
+      element.removeAttribute('data-morphing');
+    });
+    kept.forEach((style, element) => {
+      // 등장 모션은 다시 재생하지 않는다(처음의 style로 돌리면 animation이 되살아난다).
+      if (style === null) element.removeAttribute('style');
+      else element.setAttribute('style', style);
+      if (element.matches('.sf-cell, .sf-hero, .sf-glow')) element.style.animation = 'none';
+    });
+  };
+
+  return { seek, reset };
+}
+
+// 진행을 from에서 to까지 핸들과 같은 곡선으로 흘린다. 돌려주는 함수를 부르면 멈춘다.
+export function glide(from: number, to: number, draw: (p: number) => void, done: () => void) {
+  const ms = HANDLE_MS * (0.45 + 0.55 * Math.abs(to - from));
+  const start = performance.now();
+  let frame = 0;
+  const step = (now: number) => {
+    const t = clamp((now - start) / ms);
+    draw(t === 1 ? to : from + (to - from) * easeOut(t));
+    if (t < 1) frame = requestAnimationFrame(step);
+    else done();
+  };
+  frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
 }

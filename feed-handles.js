@@ -57,7 +57,8 @@ function createFeedHandles(flow, phone, frame) {
     });
   }
 
-  function move(toFull, duration, done, easing = t => t * t * (3 - 2 * t)) {
+  // 지금 자리와 갈 자리를 재어 두고, 그 사이를 그리는 함수를 돌려준다(0은 지금, 1은 도착).
+  function prepare(toFull) {
     cancelAnimationFrame(raf);
     if (phase === "summary") ordered = flow.handleConfig.clockwiseFlow ? paths : [...paths].reverse();
     const from = ordered.map(geometry);
@@ -76,27 +77,49 @@ function createFeedHandles(flow, phone, frame) {
       const [a, b] = [chord(from[i]), chord(to[i])];
       if (a[0]*b[0] + a[1]*b[1] < 0) to[i].points.reverse();
     });
+    return ease => ordered.forEach((path,i) => {
+      const outline = from[i].points.map(([x,y],j) => {
+        const [u,v] = to[i].points[j];
+        return (x+(u-x)*ease).toFixed(2) + "," + (y+(v-y)*ease).toFixed(2);
+      });
+      path.setAttribute("d", "M"+outline.join("L"));
+      path.setAttribute("stroke-width", from[i].width+(to[i].width-from[i].width)*ease);
+    });
+  }
+
+  function arrive(toFull) {
+    phase = toFull ? "full" : "summary";
+    if (!toFull) summaryGeometry();
+  }
+
+  function move(toFull, duration, done, easing = t => t * t * (3 - 2 * t)) {
+    const draw = prepare(toFull);
     const start = performance.now();
     const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function draw(now) {
+    function step(now) {
       const t = instant ? 1 : Math.min(1, (now-start)/duration);
-      const ease = easing(t);
-      ordered.forEach((path,i) => {
-        const outline = from[i].points.map(([x,y],j) => {
-          const [u,v] = to[i].points[j];
-          return (x+(u-x)*ease).toFixed(2) + "," + (y+(v-y)*ease).toFixed(2);
-        });
-        path.setAttribute("d", "M"+outline.join("L"));
-        path.setAttribute("stroke-width", from[i].width+(to[i].width-from[i].width)*ease);
-      });
-      if (t < 1) raf = requestAnimationFrame(draw);
+      draw(easing(t));
+      if (t < 1) raf = requestAnimationFrame(step);
       else {
-        phase = toFull ? "full" : "summary";
-        if (!toFull) summaryGeometry();
+        arrive(toFull);
         done?.();
       }
     }
-    draw(start);
+    step(start);
   }
+
+  // Full이 손가락을 따라(또는 타일이 모이는 시간에 맞춰) 진행을 정한다. 0은 Full, 1은 Summary 카드.
+  window.grabFeedHandles = () => {
+    if (phase !== "full") return null;
+    const draw = prepare(false);
+    draw(0);
+    return {
+      seek: draw,
+      end(toCard) {
+        draw(toCard ? 1 : 0);
+        arrive(!toCard);
+      }
+    };
+  };
   return { move, atFull: () => phase === "full" };
 }

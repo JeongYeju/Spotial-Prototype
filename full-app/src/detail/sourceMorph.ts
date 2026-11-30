@@ -26,7 +26,7 @@ export function morphShape(from: Shape, to: Shape, t: number): Shape {
 }
 
 // 타일 안의 칩과 글, 점과 단추. 화면에 놓인 순서대로 따라 올라온다.
-const LANDING = '.sf-chip, .sf-title, .sf-meta, .sf-note-quote, .sf-note-from, .sf-row, .sf-quote p, .sf-memo p, .sf-memo li, .sf-orb, .sf-dots, .sf-play';
+export const LANDING = '.sf-chip, .sf-title, .sf-meta, .sf-note-quote, .sf-note-from, .sf-row, .sf-quote p, .sf-memo p, .sf-memo li, .sf-orb, .sf-dots, .sf-play';
 const RISE_EASE = 'cubic-bezier(0.16, 0.84, 0.3, 1)'; // .vt-rise와 같은 곡선
 
 // 줄어드는 타일의 왼쪽 위에 글이 붙어 끌려오지 않게, 자리를 잡아 갈 때 아래에서 살짝 올라오며 선명해진다.
