@@ -24,6 +24,12 @@
   // 한 장을 넘기는 손가락의 거리(스테이지 좌표가 아닌 화면 px)
   const DRAG_STEP_FEED = 180;
   const DRAG_STEP_SUMMARY = 260;
+  // 펼친 Summary는 한 번에 한 장이다. 이만큼 끌었거나(px), 짧게라도 빠르게 튕기면(px/ms, 최소 px) 넘어간다.
+  const SUMMARY_SWIPE = Object.freeze({ distance: 90, flick: 0.5, flickDistance: 24, rest: 100, overdrag: 0.12 });
+  // 트랙패드는 한 번 쓸어도 관성으로 한참 이어진다. 그 전체를 한 번으로 센다.
+  // step: 넘기는 데 필요한 누적, quiet: 이만큼 조용하면 새 동작.
+  // 관성 중에 다시 쓸면: 넘긴 지 rearm 뒤부터 본 가장 약한 힘의 rise배 + bump를 넘을 때 새 동작
+  const SUMMARY_WHEEL = Object.freeze({ step: 40, quiet: 160, rearm: 350, rise: 2, bump: 12 });
   // 위로 넘어가는 카드만 따르는 스프링의 시간 배율. 올라오는 카드는 그대로 두고, 나가는 카드는 95%까지 400 → 600.
   const TRAIL_PACE = 0.65;
   // 나가는 카드의 글·그림·알약이 다 걷히는 진행(올라오는 카드 기준)
@@ -537,6 +543,7 @@
     activePointers = new Map();
     gesture = null;
     lastWheelAt = 0;
+    wheelRun = { sum: 0, locked: false, steppedAt: 0, floor: Infinity, at: 0 };
     wheelPinchTimer = 0;
     gesturePillTimer = 0;
     rafId = 0;
@@ -1066,6 +1073,7 @@
           startY: e.clientY,
           lastY: e.clientY,
           startScroll: this.scrollPos,
+          baseCard: Math.round(this.scrollTarget),
           lastTime: performance.now(),
           dragVelocityY: 0,
           moved: false
@@ -1097,6 +1105,13 @@
           // 펼친 카드는 한 장의 거리가 길어, 손가락을 더 움직여야 한 장이 넘어간다.
           const stepPx = lerp(DRAG_STEP_FEED, DRAG_STEP_SUMMARY, this.expandProgress);
           let nextProgress = this.gesture.startScroll - dyTotal / stepPx;
+          // 펼친 카드는 한 장 너머로 끌면 거의 따라오지 않는다.
+          if (this.expanded) {
+            const off = nextProgress - this.gesture.baseCard;
+            if (Math.abs(off) > 1) {
+              nextProgress = this.gesture.baseCard + Math.sign(off) * (1 + (Math.abs(off) - 1) * SUMMARY_SWIPE.overdrag);
+            }
+          }
           if (!this.options.infiniteLoop) {
             const maxIdx = this.cards.length - 1;
             if (nextProgress < 0) nextProgress *= 0.28;
@@ -1154,10 +1169,7 @@
             const flickBoost = -g.dragVelocityY * 0.4;
             let snapped = Math.round(this.scrollPos + flickBoost);
             // 펼친 Summary는 읽는 화면이라 세게 넘겨도 한 장씩만 간다.
-            if (this.expanded) {
-              const from = Math.round(g.startScroll);
-              snapped = clamp(snapped, from - 1, from + 1);
-            }
+            if (this.expanded) snapped = g.baseCard + this.summarySwipeStep(g);
             if (!this.options.infiniteLoop) {
               snapped = clamp(snapped, 0, this.cards.length - 1);
             }
@@ -1204,6 +1216,11 @@
               this.dataset.draggingHandle = "false";
               this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
             }, 130);
+            return;
+          }
+
+          if (this.expanded) {
+            this.summaryWheel(e);
             return;
           }
 
@@ -1399,6 +1416,40 @@
           detail: { card: this.cards[this.activeIndex], index: this.activeIndex }
         })
       );
+    }
+
+    // 놓았을 때 넘길 장수(-1, 0, 1). 반대로 튕기며 놓으면 제자리다.
+    summarySwipeStep(g) {
+      const dy = g.lastY - g.startY;
+      // 멈췄다가 놓으면 마지막 속도는 세지 않는다.
+      const velocity = performance.now() - g.lastTime > SUMMARY_SWIPE.rest ? 0 : g.dragVelocityY;
+      if (Math.abs(velocity) >= SUMMARY_SWIPE.flick && Math.abs(dy) >= SUMMARY_SWIPE.flickDistance) {
+        return Math.sign(velocity) === Math.sign(dy) ? -Math.sign(dy) : 0;
+      }
+      return Math.abs(dy) >= SUMMARY_SWIPE.distance ? -Math.sign(dy) : 0;
+    }
+
+    summaryWheel(e) {
+      const run = this.wheelRun;
+      const now = performance.now();
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const size = Math.abs(delta);
+      const quiet = now - run.at > SUMMARY_WHEEL.quiet;
+      const fading = run.locked && now - run.steppedAt > SUMMARY_WHEEL.rearm;
+      const pushedAgain = fading && size > run.floor * SUMMARY_WHEEL.rise + SUMMARY_WHEEL.bump;
+      run.at = now;
+      if (fading) run.floor = Math.min(run.floor, size);
+      if (quiet || pushedAgain) {
+        run.sum = 0;
+        run.locked = false;
+      }
+      if (run.locked) return;
+      run.sum += delta;
+      if (Math.abs(run.sum) < SUMMARY_WHEEL.step) return;
+      run.locked = true;
+      run.steppedAt = now;
+      run.floor = Infinity;
+      this.scrollBySteps(Math.sign(run.sum));
     }
 
     scrollBySteps(delta) {
