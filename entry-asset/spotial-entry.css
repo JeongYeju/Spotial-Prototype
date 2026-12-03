@@ -6,8 +6,8 @@ spotial-entry{
   --act:0;
   --pull:0;
   --splash:0;
-  --inward-scale:0.974;
-  --rim-blur:10;
+  --inward-scale:0.9773;
+  --rim-blur:14;
   --rim-distort:14;
   --rim-glow:1;
   --pocket-depth:1;
@@ -38,15 +38,9 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   overflow:hidden;
   background:#000;
 }
-.se-svg-defs{
-  position:absolute;
-  width:0;
-  height:0;
-  pointer-events:none;
-}
 
 /* =========================================================================
-   LAYER 1 · SPLASH DISCOVERY SCREEN (뒤에서 블러 해제되며 드러나는 스플래시 레이어)
+   LAYER 1 · SPLASH DISCOVERY SCREEN (스포셜라이징 탐색 레이어)
    ========================================================================= */
 .se-splash{
   position:absolute;
@@ -61,32 +55,25 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   pointer-events:auto;
 }
 
-/* 좌상단 정적 엣지 글로우 (봉우리 넓게 확산 + 끝 라인 샤프, FROM 뒤 정렬) */
-.se-left-edge{
-  position:absolute;
+/* Spotial Feed 좌상단 그래픽 그대로 (feed-edge.js 캔버스 + 호흡·연기 인터랙션, FROM 뒤 정렬) */
+spotial-entry .se-splash-edge{
+  --u:var(--eu);
+  --safe-top:0px;
   left:calc(-56 * var(--eu));
-  top:calc(-36 * var(--eu));
-  width:calc(184 * var(--eu));
-  height:calc(440 * var(--eu));
+  top:calc(-34.72 * var(--eu));
+  width:calc(176 * var(--eu));
+  height:calc(424 * var(--eu));
   z-index:6;
-  pointer-events:none;
   mix-blend-mode:screen;
   opacity:0;
-  transform:translate3d(calc(-18 * var(--eu)),0,0) scale(.92);
+  transform:translate3d(calc(-16 * var(--eu)),0,0) scale(.94);
   transition:opacity 760ms cubic-bezier(.22,.8,.24,1),transform 840ms cubic-bezier(.22,.8,.24,1);
 }
-.se-splash.is-live .se-left-edge{
+.se-splash.is-live .se-splash-edge{
   opacity:1;
   transform:translate3d(0,0,0) scale(1);
 }
-.se-left-edge svg{
-  display:block;
-  width:100%;
-  height:100%;
-  overflow:visible;
-}
 
-/* 하단 바닥 앰비언트 글로우 (스포셜레이어 전입 애니메이션.png 기준) */
 .se-floor-glow{
   position:absolute;
   left:calc(-100 * var(--eu));
@@ -108,7 +95,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   opacity:.92;
 }
 
-/* 공간 데이터 블럭 그리드 (440x956 기준, 좌우·하단으로 넓게 확장되는 4x5 벤토 필드) */
 .se-grid-viewport{
   position:absolute;
   inset:0;
@@ -178,7 +164,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   filter:blur(calc((var(--focus-blur,2.2) + 3.5) * var(--eu))) saturate(1.15) brightness(1.12);
 }
 
-/* 블럭 위를 미끄러지며 자석처럼 스냅되는 TL · BR 핸들 SVG 레이어 */
 .se-magnet-svg{
   position:absolute;
   inset:0;
@@ -211,7 +196,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   opacity:1;
 }
 
-/* 상단 맥락칩 (FROM + Todomate + 동적 탐색 서브 칩, 기존 spotial-context 문법) */
 .se-context-wrap{
   position:absolute;
   left:calc(28 * var(--eu));
@@ -295,7 +279,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   box-shadow:0 0 calc(24 * var(--eu)) rgba(206,255,91,.36);
   overflow:hidden;
 }
-/* 스켈레톤 쉬머 오버레이 (진입 초기 0.5초간 컨텍스트 로딩감) */
 .se-source-pill::after,
 .se-sense-chip::after{
   content:"";
@@ -347,7 +330,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   transform:translate3d(0,0,0);
 }
 
-/* 2행: 탐색 중인 타겟 메타 힌트 칩 (자석 스냅마다 미세하게 교체·리빌) */
 .se-ctx-sub{
   display:flex;
   align-items:center;
@@ -393,7 +375,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   box-shadow:0 0 calc(8 * var(--eu)) #ceff5b;
 }
 
-/* 하단 스팟 로고 + SwapText 상태 문구 (스포셜레이어 진입화면.png 기준 y≈842) */
 .se-bottom-status{
   position:absolute;
   left:0;
@@ -444,7 +425,6 @@ spotial-entry *,spotial-entry *::before,spotial-entry *::after{box-sizing:border
   align-items:center;
 }
 
-/* 기존 Full/Feed SwapText (vt-rise / vt-lift) 모션 재사용 */
 spotial-entry .vt-nowrap{white-space:nowrap}
 spotial-entry .vt-swap{display:grid;align-items:center}
 spotial-entry .vt-swap > span{grid-area:1 / 1;display:block;line-height:normal;white-space:nowrap}
@@ -459,9 +439,46 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   to{opacity:0;transform:translateY(-.78em);filter:blur(9px);color:#70a8de}
 }
 
+.se-splash.is-live .se-ctx-row > *{animation:se-chip-unfold .43s cubic-bezier(.2,.8,.25,1) both;transform-origin:left center}
+.se-splash.is-live .se-source-group{animation-delay:.13s}
+.se-splash.is-live .se-sense-chip{animation:se-chip-unfold .46s .32s both}
+@keyframes se-chip-unfold{
+  from{opacity:0;clip-path:inset(0 100% 0 0 round 24px);transform:translateX(-7px)}
+  to{opacity:1;clip-path:inset(0 round 24px);transform:none}
+}
+
+/* 스포셜라이징 → 피드 순차 후퇴 핸드오프 */
+.se-splash.is-exiting .se-grid-viewport{
+  opacity:0;
+  transform:scale(.90);
+  filter:blur(calc(22 * var(--eu)));
+  transition:opacity 360ms cubic-bezier(.35,0,.65,1),transform 420ms cubic-bezier(.35,0,.65,1),filter 360ms cubic-bezier(.35,0,.65,1);
+}
+.se-splash.is-exiting .se-magnet-svg{
+  opacity:0;
+  filter:blur(calc(10 * var(--eu)));
+  transition:opacity 280ms ease-out,filter 280ms ease-out;
+}
+.se-splash.is-exiting .se-bottom-status{
+  opacity:0;
+  filter:blur(calc(10 * var(--eu)));
+  transform:translate3d(0,calc(-10 * var(--eu)),0);
+  transition:opacity 300ms ease-out 40ms,filter 300ms ease-out 40ms,transform 340ms cubic-bezier(.35,0,.65,1) 40ms;
+}
+.se-splash.is-exiting .se-context-wrap{
+  opacity:0;
+  filter:blur(calc(12 * var(--eu)));
+  transform:translate3d(0,calc(-18 * var(--eu)),0) scale(.96);
+  transition:opacity 320ms ease-out 80ms,filter 320ms ease-out 80ms,transform 360ms cubic-bezier(.35,0,.65,1) 80ms;
+}
+.se-splash.is-exiting .se-floor-glow{
+  opacity:.42;
+  transition:opacity 340ms ease-out;
+}
+
 
 /* =========================================================================
-   LAYER 2 · APP SCREENSHOT + 활성화 외곽 왜곡·블러·글로우 + 우측 봉긋 스팟
+   LAYER 2 · APP SCREEN + 상·하단 점진 블러 + WebGL 폴드 셰이더 + 우측 블랙 언덕
    ========================================================================= */
 .se-app-layer{
   position:absolute;
@@ -475,49 +492,14 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   pointer-events:none;
 }
 
-/* 화면 외곽을 감싸는 라임-에메랄드 광학 테두리 글로우 (레이어 탈출 직전 어포던스) */
-.se-outer-halo{
-  position:absolute;
-  inset:0;
-  border-radius:calc(62 * var(--eu));
-  pointer-events:none;
-  z-index:14;
-  opacity:calc(var(--act,0) * var(--rim-glow,1) * (1 - var(--pull,0) * 0.7));
-  box-shadow:
-    inset 0 0 calc(26 * var(--eu)) rgba(168,255,96,.34),
-    inset 0 calc(22 * var(--eu)) calc(44 * var(--eu)) rgba(18,46,12,.72),
-    inset 0 calc(-22 * var(--eu)) calc(44 * var(--eu)) rgba(18,46,12,.78),
-    inset calc(-4 * var(--eu)) 0 calc(18 * var(--eu)) rgba(206,255,91,.42);
-  transition:opacity 360ms cubic-bezier(.22,.8,.24,1);
-}
-.se-outer-halo::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  padding:calc(1.5 * var(--eu));
-  background:conic-gradient(from 90deg at 74% 53%,
-    rgba(206,255,91,.95) 0deg,
-    rgba(194,251,255,.45) 55deg,
-    rgba(206,255,91,.22) 150deg,
-    rgba(0,0,0,.4) 225deg,
-    rgba(206,255,91,.35) 305deg,
-    rgba(206,255,91,.95) 360deg);
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:xor;
-  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  mask-composite:exclude;
-  opacity:.72;
-}
-
-/* 실제 앱 스크린샷 카드 (비활성: 꽉 찬 440x956 → 활성: 안쪽으로 살짝 축소 & 라운드 스퀴클) */
 .se-app-frame{
   position:absolute;
   inset:0;
+  z-index:10;
   border-radius:calc((62 - 12 * var(--act,0)) * var(--eu));
   overflow:hidden;
-  background:#fff;
-  transform-origin:48% 50%;
+  background:#000;
+  transform-origin:50% 50%;
   will-change:transform,filter,opacity;
 }
 .se-app-shot{
@@ -529,88 +511,99 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   display:block;
   pointer-events:none;
 }
-/* 활성화 시 미세한 어두운 톤 다운(Figma black 12%) */
 .se-app-veil{
   position:absolute;
   inset:0;
   background:#000;
-  opacity:calc(0.13 * var(--act,0));
+  opacity:calc(0.12 * var(--act,0));
   pointer-events:none;
 }
 
-/* 위아래 외곽 광학 왜곡 + 블러 + 글로우 밴드 (레이어 탈출 직전 킥 어포던스!) */
-.se-rim-band{
+.se-pb{
   position:absolute;
-  left:calc(-8 * var(--eu));
-  right:calc(-8 * var(--eu));
+  z-index:12;
   pointer-events:none;
-  overflow:hidden;
-  opacity:calc(var(--act,0) * var(--rim-glow,1));
-  will-change:opacity,transform;
+  opacity:var(--blur-vis,0);
+  visibility:hidden;
 }
-.se-rim-top{
-  top:0;
-  height:calc(168 * var(--eu));
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 32%,rgba(0,0,0,.55) 62%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 32%,rgba(0,0,0,.55) 62%,transparent 100%);
-}
-.se-rim-bottom{
-  bottom:0;
-  height:calc(196 * var(--eu));
-  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 34%,rgba(0,0,0,.55) 64%,transparent 100%);
-  mask-image:linear-gradient(to top,#000 0%,#000 34%,rgba(0,0,0,.55) 64%,transparent 100%);
+.se-app-layer.has-prog-blur > .se-pb{
+  visibility:visible;
 }
 
-/* 1) 실제 스크린샷 복제본을 위아래 외곽에서 광학 굴절·왜곡(SVG feDisplacementMap) + 미세 확대·블러 */
-.se-rim-warp{
-  position:absolute;
-  left:calc(8 * var(--eu));
-  right:calc(8 * var(--eu));
-  height:calc(956 * var(--eu));
-  background-size:100% 100%;
-  background-position:center;
-  filter:url(#se-rim-displace) blur(calc(var(--rim-blur,10) * var(--eu))) saturate(1.18) brightness(.84);
-  transform-origin:center top;
-  transform:scaleX(1.035) scaleY(1.05);
-}
-.se-rim-top .se-rim-warp{
+.se-pb-top{
   top:0;
-  transform-origin:center top;
+  left:0;
+  right:0;
+  height:22%;
 }
-.se-rim-bottom .se-rim-warp{
-  bottom:0;
-  transform-origin:center bottom;
+.se-pb-top.se-pb-1{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 0.18 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 0.18 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 54%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 54%,transparent 100%);
+}
+.se-pb-top.se-pb-2{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 0.48 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 0.48 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 36%,transparent 76%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 36%,transparent 76%);
+}
+.se-pb-top.se-pb-3{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 0.98 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 0.98 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 22%,transparent 52%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 22%,transparent 52%);
+}
+.se-pb-top.se-pb-4{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 1.75 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 1.75 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 11%,transparent 32%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 11%,transparent 32%);
 }
 
-/* 2) 위아래 프리즘·에메랄드 글로우 & 비네트 (Figma paint0/paint1 + 라임 굴절광) */
-.se-rim-glow-top{
+.se-pb-bottom{
+  bottom:0;
+  left:0;
+  right:0;
+  height:24%;
+}
+.se-pb-bottom.se-pb-1{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 0.2 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 0.2 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 54%,transparent 100%);
+  mask-image:linear-gradient(to top,#000 0%,#000 54%,transparent 100%);
+}
+.se-pb-bottom.se-pb-2{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 0.52 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 0.52 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 36%,transparent 76%);
+  mask-image:linear-gradient(to top,#000 0%,#000 36%,transparent 76%);
+}
+.se-pb-bottom.se-pb-3{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 1.05 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 1.05 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 22%,transparent 54%);
+  mask-image:linear-gradient(to top,#000 0%,#000 22%,transparent 54%);
+}
+.se-pb-bottom.se-pb-4{
+  -webkit-backdrop-filter:blur(calc(var(--rim-blur,14) * 1.85 * var(--eu)));
+  backdrop-filter:blur(calc(var(--rim-blur,14) * 1.85 * var(--eu)));
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 12%,transparent 34%);
+  mask-image:linear-gradient(to top,#000 0%,#000 12%,transparent 34%);
+}
+
+.se-rim-shader{
   position:absolute;
   inset:0;
-  background:
-    radial-gradient(92% 72% at 50% 0%,rgba(194,255,108,.28) 0%,rgba(42,74,24,.34) 40%,transparent 76%),
-    linear-gradient(to bottom,rgba(0,0,0,.78) 0%,rgba(12,24,10,.52) 42%,transparent 100%);
-}
-.se-rim-glow-bottom{
-  position:absolute;
-  inset:0;
-  background:
-    radial-gradient(92% 72% at 50% 100%,rgba(186,255,113,.32) 0%,rgba(34,68,24,.38) 42%,transparent 78%),
-    linear-gradient(to top,rgba(0,0,0,.84) 0%,rgba(10,22,8,.56) 44%,transparent 100%);
-}
-
-/* 활성화 상태에서 위아래 광학 파동이 아주 미세하게 숨쉬는 느낌 */
-.se-app-layer.is-active .se-rim-glow-top,
-.se-app-layer.is-active .se-rim-glow-bottom{
-  animation:se-rim-pulse 3.2s ease-in-out infinite;
-}
-@keyframes se-rim-pulse{
-  0%,100%{opacity:.88}
-  50%{opacity:1}
+  width:100%;
+  height:100%;
+  z-index:13;
+  pointer-events:none;
+  display:block;
 }
 
 /* =========================================================================
-   RIGHT-SIDE SPOT ACTIVATION POCKET & ORB
-   ("화면 밖에서 차오르듯 봉긋하게 올라오는 느낌" + 터치·안쪽 당기기 영역)
+   RIGHT-SIDE SPOT ACTIVATION BLACK HILL (feed-edge.js black) & GLASS ORB
    ========================================================================= */
 .se-spot-dock{
   position:absolute;
@@ -623,36 +616,45 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   pointer-events:none;
 }
 
-/* 화면 밖에서 안쪽으로 봉긋하게 밀고 차오르는 검은 메니스커스 포켓 (Figma filter2/filter3 경로) */
-.se-pocket-svg{
+.se-pocket-rig{
   position:absolute;
-  right:calc(-6 * var(--eu));
+  right:0;
   top:50%;
-  width:calc(96 * var(--eu));
-  height:calc(310 * var(--eu));
+  width:0;
+  height:0;
   transform-origin:100% 50%;
-  transform:translate3d(calc(54 * var(--eu)),-50%,0) scaleX(.18);
   opacity:0;
+  visibility:hidden;
   pointer-events:none;
-  overflow:visible;
-  will-change:transform,opacity;
+  will-change:transform,opacity,filter;
+}
+spotial-entry .se-pocket-edge{
+  --u:var(--eu);
+  --safe-top:0px;
+  left:auto;
+  right:calc(-56 * var(--eu));
+  top:0;
+  width:calc(176 * var(--eu));
+  height:calc(424 * var(--eu));
+  z-index:1;
+  mix-blend-mode:normal;
+  transform:translateY(-49.93%) scaleX(-1);
+  transition:none;
 }
 
-/* 비활성 시 우측 가장자리 미세 라임 오라 */
 .se-spot-idle-aura{
   position:absolute;
   right:calc(-14 * var(--eu));
   top:50%;
-  width:calc(44 * var(--eu));
-  height:calc(128 * var(--eu));
+  width:calc(40 * var(--eu));
+  height:calc(124 * var(--eu));
   transform:translate3d(0,-50%,0);
-  background:radial-gradient(65% 50% at 88% 50%,rgba(206,255,91,.42) 0%,rgba(194,251,255,.16) 52%,transparent 82%);
-  filter:blur(calc(8 * var(--eu)));
+  background:radial-gradient(65% 50% at 90% 50%,rgba(206,255,91,.38) 0%,rgba(194,251,255,.14) 52%,transparent 82%);
+  filter:blur(calc(9 * var(--eu)));
   pointer-events:none;
   transition:opacity 320ms ease;
 }
 
-/* 실제 클릭·드래그 가능한 측면 스팟 버튼 */
 .se-spot-hit{
   position:absolute;
   right:0;
@@ -669,48 +671,42 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   place-items:center;
   touch-action:none;
   -webkit-tap-highlight-color:transparent;
+  z-index:4;
 }
 .se-spot-orb{
   position:relative;
-  width:calc(16 * var(--eu));
-  height:calc(16 * var(--eu));
-  margin-left:calc(28 * var(--eu));
-  border-radius:50%;
-  background:rgba(202,208,198,.72);
-  border:calc(1.2 * var(--eu)) solid rgba(255,255,255,.45);
-  box-shadow:0 0 calc(10 * var(--eu)) rgba(206,255,91,.28);
-  transition:
-    width 380ms cubic-bezier(.2,1.18,.32,1),
-    height 380ms cubic-bezier(.2,1.18,.32,1),
-    margin-left 380ms cubic-bezier(.2,1.18,.32,1),
-    background 320ms ease,
-    border-color 320ms ease,
-    box-shadow 360ms ease,
-    transform 240ms ease;
+  width:calc(28 * var(--eu));
+  height:calc(28 * var(--eu));
+  margin-left:calc(16 * var(--eu));
+  background:transparent;
+  border:0;
+  display:grid;
+  place-items:center;
+  transition:transform 220ms ease;
 }
-/* 활성화된 스팟 오브 (봉긋 올라온 포켓 안의 라임·시안 글래스 오브) */
-.se-app-layer.is-active .se-spot-orb{
-  width:calc(24 * var(--eu));
-  height:calc(24 * var(--eu));
-  margin-left:calc(8 * var(--eu));
-  background:radial-gradient(circle at 36% 32%,rgba(206,255,91,.82) 0%,rgba(122,174,88,.66) 54%,rgba(44,68,38,.78) 100%);
-  border:calc(1.6 * var(--eu)) solid rgba(206,255,91,.88);
-  box-shadow:
-    inset 0 0 calc(6 * var(--eu)) rgba(226,255,160,.65),
-    0 0 calc(16 * var(--eu)) rgba(206,255,91,.55),
-    0 0 calc(26 * var(--eu)) rgba(0,238,255,.32);
-  animation:se-orb-beckon 2.2s ease-in-out infinite;
+.se-orb-glass{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  pointer-events:none;
+  -webkit-clip-path:url(#se-orb-pebble-clip);
+  clip-path:url(#se-orb-pebble-clip);
+  -webkit-backdrop-filter:blur(calc(3.2 * var(--eu))) saturate(1.18) brightness(1.03);
+  backdrop-filter:blur(calc(3.2 * var(--eu))) saturate(1.18) brightness(1.03);
 }
-@keyframes se-orb-beckon{
-  0%,100%{transform:translate3d(0,0,0) scale(1)}
-  50%{transform:translate3d(calc(-2.5 * var(--eu)),0,0) scale(1.07)}
+.se-spot-orb-svg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:1;
+  pointer-events:none;
 }
 .se-app-layer.is-dragging .se-spot-orb{
   animation:none;
-  transform:scale(1.12);
+  transform:scale(1.08);
 }
 
-/* 당기기 안내 미세 힌트 (활성화 직후 포켓 옆에 살짝 떠서 왼쪽 드래그 유도) */
 .se-pull-cue{
   position:absolute;
   right:calc(46 * var(--eu));
@@ -731,7 +727,7 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   pointer-events:none;
   transition:opacity 280ms ease,transform 320ms cubic-bezier(.22,.8,.24,1);
 }
-.se-app-layer.is-active:not(.is-dragging) .se-pull-cue{
+.se-app-layer.is-active:not(.is-dragging):not(.is-pulling) .se-pull-cue{
   opacity:1;
   transform:translate3d(0,-50%,0);
   animation:se-cue-nudge 1.9s ease-in-out infinite;
@@ -740,3 +736,277 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   0%,100%{transform:translate3d(0,-50%,0)}
   50%{transform:translate3d(calc(-5 * var(--eu)),-50%,0)}
 }
+
+@media (prefers-reduced-motion:reduce){
+  .se-splash.is-live .se-ctx-row > *,
+  .se-splash.is-live .se-sense-chip,
+  .se-app-layer.is-active:not(.is-dragging):not(.is-pulling) .se-pull-cue{
+    animation:none;
+  }
+}
+
+
+/* =========================================================================
+   On Screen Spot (메뉴 · Quick Memo · Shadowing · Select) — main 브랜치에서 합침
+   ========================================================================= */
+/* ── 스팟 메뉴 (Figma 296:1624 · 296:2238): 그룹 (101.62, 510.19) 237.47 × 180.44 ── */
+.se-menu{position:absolute;inset:0;z-index:30;pointer-events:none;visibility:hidden}
+.se-app-layer.is-menu .se-menu{visibility:visible;pointer-events:auto}
+.se-app-layer.is-menu .se-spot-hit{opacity:0!important;transition:opacity 220ms ease}
+/* 메뉴 뒤 앱: 흐리고 위아래를 검게 누른다 */
+.se-app-layer .se-app-frame::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 380ms cubic-bezier(.22,.8,.24,1);
+  background:linear-gradient(180deg,rgba(0,0,0,.8),transparent calc(285 * var(--eu))),linear-gradient(180deg,rgba(0,0,0,.55),transparent calc(285 * var(--eu))),
+    linear-gradient(0deg,rgba(0,0,0,.8),transparent calc(477 * var(--eu))),linear-gradient(0deg,rgba(0,0,0,.55),transparent calc(477 * var(--eu))),rgba(0,0,0,.14)}
+.se-app-layer.is-menu .se-app-frame::after{opacity:1}
+.se-app-shot,.se-live-shot{transition:filter 380ms cubic-bezier(.22,.8,.24,1)}
+.se-app-layer.is-menu :is(.se-app-shot,.se-live-shot){filter:blur(calc(5 * var(--eu))) brightness(.9)}
+.se-opt{
+  position:absolute;
+  left:calc((101.62 + 18.67) * var(--eu));
+  width:calc(200.14 * var(--eu));
+  height:calc(54.96 * var(--eu));
+  border:calc(1.244 * var(--eu)) solid transparent;
+  border-radius:calc(32 * var(--eu));
+  padding:0 calc(16.592 * var(--eu));
+  background:rgba(119,119,119,.5);
+  -webkit-backdrop-filter:blur(calc(12 * var(--eu)));
+  backdrop-filter:blur(calc(12 * var(--eu)));
+  color:#fff;
+  font-family:Outfit,SpotialFamiljen,system-ui,sans-serif;
+  font-size:calc(14.518 * var(--eu));
+  line-height:1.4;
+  letter-spacing:-.04em;
+  white-space:nowrap;
+  cursor:pointer;
+  opacity:0;
+  transform:translate3d(calc(28 * var(--eu)),0,0) scale(.9);
+  transition:opacity 260ms cubic-bezier(.22,.8,.24,1),transform 420ms cubic-bezier(.2,.9,.25,1.1),
+    left 240ms cubic-bezier(.22,.8,.24,1),width 240ms cubic-bezier(.22,.8,.24,1),border-color 200ms,color 200ms,font-size 200ms;
+}
+.se-opt[data-opt="ask"]{top:calc(510.19 * var(--eu))}
+.se-opt[data-opt="shadow"]{top:calc((510.19 + 62.22) * var(--eu));height:calc(55.997 * var(--eu))}
+.se-opt[data-opt="memo"]{top:calc((510.19 + 125.47) * var(--eu))}
+.se-app-layer.is-menu .se-opt{opacity:.6;transform:none}
+.se-app-layer.is-menu .se-opt[data-opt="shadow"]{transition-delay:40ms}
+.se-app-layer.is-menu .se-opt[data-opt="memo"]{transition-delay:80ms}
+.se-opt[aria-selected="true"]{left:calc(101.62 * var(--eu));width:calc(237.47 * var(--eu));border-color:#d1ff67;color:#c3ff38;font-size:calc(15.969 * var(--eu))}
+.se-app-layer.is-menu .se-opt[aria-selected="true"]{opacity:1}
+.se-opt.is-picked{animation:se-picked 420ms cubic-bezier(.22,.8,.24,1)}
+@keyframes se-picked{40%{transform:scale(1.06);box-shadow:0 0 calc(24 * var(--eu)) rgba(206,255,91,.45)}}
+.se-opt:focus-visible{outline:2px solid #ceff5b;outline-offset:3px}
+/* 296:1635: 스팟이 고른 항목 옆의 작은 점이 된다 */
+.se-menu-dot{position:absolute;left:calc(347.39 * var(--eu));top:0;width:calc(10.37 * var(--eu));height:calc(10.37 * var(--eu));border-radius:50%;
+  background:#c3ff38;box-shadow:0 0 calc(12 * var(--eu)) rgba(206,255,91,.7);
+  transform:translate3d(0,calc((var(--menu-dot-y,537.67) - 5.18) * var(--eu)),0);opacity:0;
+  transition:transform 260ms cubic-bezier(.3,1.3,.5,1),opacity 200ms}
+.se-app-layer.is-menu .se-menu-dot{opacity:1}
+.se-menu-close{position:absolute;left:calc(198.1 * var(--eu));top:calc(838.92 * var(--eu));width:calc(42.31 * var(--eu));height:calc(42.31 * var(--eu));
+  border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(119,119,119,.11);
+  opacity:0;transition:opacity 300ms 120ms}
+.se-menu-close svg{width:calc(12.44 * var(--eu));height:calc(12.44 * var(--eu));fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.se-app-layer.is-menu .se-menu-close{opacity:.6}
+.se-toast{position:absolute;left:50%;top:calc(430 * var(--eu));z-index:31;margin:0;transform:translate3d(-50%,calc(8 * var(--eu)),0);
+  padding:calc(10 * var(--eu)) calc(16 * var(--eu));border-radius:calc(18 * var(--eu));background:rgba(30,32,28,.82);color:#fff;
+  font-family:Outfit,SpotialFamiljen,system-ui,sans-serif;font-size:calc(14 * var(--eu));white-space:nowrap;opacity:0;pointer-events:none;
+  -webkit-backdrop-filter:blur(calc(12 * var(--eu)));backdrop-filter:blur(calc(12 * var(--eu)));
+  transition:opacity 220ms,transform 300ms cubic-bezier(.22,.8,.24,1)}
+.se-toast.is-show{opacity:1;transform:translate3d(-50%,0,0)}
+
+/* =========================================================================
+   Quick Memo · Shadowing 다음 화면 (Figma 01_On Screen Spot(Quick Memo) · 02_On Screen Spot(Shadowing))
+   .sf 안은 Figma 440 × 956 좌표(px) 그대로 쓰고, 통째로 --eus 배율로 축소한다.
+   ========================================================================= */
+.sf{position:absolute;left:0;top:0;width:440px;height:956px;transform-origin:0 0;transform:scale(var(--eus,1));
+  z-index:29;pointer-events:none;color:#fff;--ease:cubic-bezier(.22,.8,.24,1);
+  font-family:Outfit,SpotialFamiljen,system-ui,sans-serif}
+.sf > *{position:absolute}
+.sf section{inset:0;visibility:hidden;pointer-events:none}
+.sf section > *{position:absolute}
+.se-app-layer[data-feat="memo"] .sf-memo,
+.se-app-layer[data-feat="shadow-setup"] .sf-shadow,
+.se-app-layer[data-feat="shadow-panel"] .sf-panel,
+.se-app-layer[data-feat="select"] .sf-select,
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .sf-ask{visibility:visible;pointer-events:auto}
+
+/* 기능 화면 뒤의 앱: 메뉴처럼 위아래를 검게 누른다 (단계마다 검정 양이 다르다) */
+.se-app-layer.is-feat .se-app-frame::after{opacity:1}
+.se-app-layer[data-feat="shadow-setup"] :is(.se-app-shot,.se-live-shot){filter:blur(calc(4 * var(--eu)))}
+.se-app-layer.is-feat .se-spot-hit{opacity:0!important;pointer-events:none;transition:opacity 240ms ease}
+.sf-black{inset:0;background:#000;opacity:0;transition:opacity 380ms var(--ease);pointer-events:none}
+.se-app-layer[data-feat="shadow-setup"] .sf-black{opacity:.3}
+.se-app-layer[data-feat="shadow-panel"] .sf-black{opacity:.18}
+
+/* 공통: 입력 줄 · 키보드 */
+.sf-label{left:20.73px;top:35.26px;margin:0;display:flex;align-items:center;gap:2.07px;font:400 16.592px/1 Outfit,sans-serif;letter-spacing:-.6637px;white-space:nowrap}
+.sf-label img{width:22px;height:22px;margin:-3px -1px}
+.sf-row{display:flex;align-items:center;gap:6px;margin:0}
+.sf-field{flex:1;min-width:0;height:45.627px;border-radius:22.814px;background:rgba(255,255,255,.3);display:flex;align-items:center;padding:0 16.592px;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sf-field input{width:100%;border:0;background:none;outline:0;padding:0;color:#fff;caret-color:#ceff5b;font:400 14.518px/1.4 Outfit,sans-serif;letter-spacing:-.5807px;-webkit-appearance:none;appearance:none}
+.sf-field input::placeholder{color:#fff;opacity:1}
+.sf-btn{flex:none;width:44.59px;height:44.59px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.3);cursor:pointer;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sf-btn > *{grid-area:1/1;transition:opacity 200ms,scale 260ms cubic-bezier(.3,1.4,.5,1)}
+.sf-i-spot{width:44px;height:44px}
+.sf-i-send{width:24.9px;height:24.9px;fill:none;stroke:#c3ff38;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0;scale:.4}
+.has-text .sf-i-spot{opacity:0;scale:.4}
+.has-text .sf-i-send{opacity:1;scale:1}
+.sf-kbd{left:18.67px;top:631.52px;width:404.42px;height:314.95px;border:0;padding:0;background:none;cursor:pointer;
+  translate:0 340px;transition:translate 420ms cubic-bezier(.2,.85,.25,1)}
+.sf-kbd img{width:100%;height:100%;display:block}
+.se-app-layer.is-native-kbd .sf-kbd{visibility:hidden}
+
+/* ── 01 Quick Memo ── */
+.sf-memo-row{left:31.4px;top:577.6px;width:379.31px;opacity:0;translate:0 24px;transition:opacity 300ms var(--ease) 60ms,translate 420ms var(--ease) 60ms,scale 420ms var(--ease)}
+.sf-memo .sf-label{opacity:0;translate:-8px 0;transition:opacity 320ms var(--ease) 80ms,translate 320ms var(--ease) 80ms}
+.se-app-layer[data-feat="memo"] :is(.sf-memo-row,.sf-memo .sf-label){opacity:1;translate:0 0}
+.se-app-layer[data-feat="memo"] .sf-memo .sf-kbd{translate:0 0}
+/* 저장: 입력 줄이 오른쪽 스팟으로 빨려 든다 */
+.se-app-layer.is-sending .sf-memo{visibility:visible}
+.se-app-layer.is-sending .sf-memo-row{opacity:0;translate:190px -70px;scale:.2;transition:all 460ms cubic-bezier(.55,0,.75,.25)}
+/* 스팟이 체크로 답한다 (296:1646) */
+.sf-saved{left:403px;top:calc(var(--spot-y,53.2%) - 17px);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(206,255,91,.18);box-shadow:inset 0 0 0 1.6px #c3ff38,0 0 18px rgba(206,255,91,.5);opacity:0;scale:.3;transition:opacity 240ms,scale 300ms}
+.sf-saved svg{width:17px;height:17px;fill:none;stroke:#c3ff38;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20}
+.se-app-layer.is-saved .sf-saved{opacity:1;scale:1;transition:opacity 240ms,scale 480ms cubic-bezier(.3,1.5,.5,1)}
+.se-app-layer.is-saved .sf-saved svg{stroke-dashoffset:0;transition:stroke-dashoffset 420ms 200ms var(--ease)}
+.se-app-layer.is-saved .se-spot-hit{opacity:0!important}
+.se-app-layer.is-saved .sf-black{background:linear-gradient(to left,rgba(206,255,91,.28),rgba(206,255,91,.06) 70%);animation:sf-wash 1500ms var(--ease) both}
+@keyframes sf-wash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+
+/* ── 02 Shadowing 설정 (296:2260) ── */
+.sf-title{left:28px;top:64px;margin:0;font:400 16px/21px SpotialFamiljen,sans-serif;letter-spacing:-.64px;white-space:nowrap}
+.sf-title b{font-weight:700}
+.sf-round{left:372px;top:53px;width:42.31px;height:42.31px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(119,119,119,.18)}
+.sf-gear svg{width:20px;height:20px;fill:none;stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linecap:round}
+.sf-panel-close svg{width:12.44px;height:12.44px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.sf-apps{left:0;top:110px;width:440px;height:95px;overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.sf-apps img{position:absolute;left:70px;top:-38px;width:301px;height:153px;animation:sf-apps-drift 7s ease-in-out infinite alternate}
+@keyframes sf-apps-drift{from{translate:24px 0}to{translate:-30px 0}}
+.sf-copy{left:0;right:0;top:208px;margin:0;text-align:center;font:400 18px/1.4 Outfit,sans-serif;letter-spacing:-.72px}
+.sf-scope{left:150px;width:140px;top:282px;height:32px;border:0;background:none;color:rgba(255,255,255,.4);font:400 14px/1 Outfit,sans-serif;letter-spacing:-.5px;cursor:pointer}
+.sf-scope[aria-pressed="true"]{color:#c3ff38}
+.sf-shadow-row{left:30px;top:577.6px;width:379.31px}
+.sf-start{flex:none;height:45.627px;padding:0 16px;border:0;border-radius:22.814px;background:rgba(255,255,255,.3);color:#c3ff38;font:500 14.518px/1 Outfit,sans-serif;letter-spacing:-.58px;cursor:pointer;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sf-shadow > :not(.sf-kbd){opacity:0;translate:0 12px;transition:opacity 320ms var(--ease),translate 420ms var(--ease)}
+.se-app-layer[data-feat="shadow-setup"] .sf-shadow > :not(.sf-kbd){opacity:1;translate:0 0}
+.se-app-layer[data-feat="shadow-setup"] .sf-shadow .sf-kbd{translate:0 0}
+.se-app-layer[data-feat="shadow-setup"] .sf-apps{transition-delay:80ms}
+.se-app-layer[data-feat="shadow-setup"] .sf-copy{transition-delay:140ms}
+
+/* ── 02 Shadowing 진행 중: 테두리 라임빛 + 다이내믹 아일랜드 녹화 점 (296:1942 → 296:2008) ── */
+.sf-live{left:0;top:0;width:440px;height:956px;border-radius:50px;opacity:0;pointer-events:none;
+  box-shadow:inset 0 0 0 2px rgba(206,255,91,.75),inset 0 0 22px 4px rgba(206,255,91,.35);transition:opacity 500ms var(--ease)}
+.sf-island{left:157px;top:11px;width:126px;height:37px;border-radius:19px;background:#000;opacity:0;scale:.6;transition:opacity 300ms,scale 500ms cubic-bezier(.3,1.4,.5,1)}
+.sf-island i{position:absolute;left:13px;top:12.5px;width:12px;height:12px;border-radius:50%;background:#ff3b30;box-shadow:0 0 8px #ff3b30;animation:sf-rec 1.6s ease-in-out infinite}
+@keyframes sf-rec{50%{opacity:.35}}
+@keyframes sf-live-breathe{50%{box-shadow:inset 0 0 0 2px rgba(206,255,91,.55),inset 0 0 34px 6px rgba(206,255,91,.22)}}
+.se-app-layer.is-shadowing:not([data-feat="shadow-panel"]) .sf-live{opacity:1;animation:sf-live-breathe 3.2s ease-in-out infinite}
+.se-app-layer.is-shadowing:not([data-feat="shadow-panel"]) .sf-island{opacity:1;scale:1}
+/* 섀도잉 중에는 스팟 점이 라임빛이 된다 */
+.se-app-layer.is-shadowing:not(.is-active) .se-orb-idle-fill{fill:rgba(195,255,56,.62);stroke:rgba(206,255,91,.7)}
+
+/* ── 02 Shadowing 패널 (296:2039) ── */
+.sf-panel > *{opacity:0;transition:opacity 320ms var(--ease),translate 460ms var(--ease)}
+.se-app-layer[data-feat="shadow-panel"] .sf-panel > *{opacity:1;translate:0 0}
+.sf-chips{left:24px;top:125px;display:grid;gap:6px;translate:0 -10px}
+.sf-chip-row{display:flex;align-items:center;gap:10px}
+.sf-axis{display:grid;place-items:center;height:40px;padding:7px 14px 8px;border-radius:20px;background:rgba(0,0,0,.6);font:700 20px/1.2 SpotialSyncopate,sans-serif;letter-spacing:-.8px;box-sizing:border-box}
+.sf-arc{position:relative;display:inline-flex;gap:4px;padding:4px}
+.sf-arc img{position:absolute;width:16px;height:42px}
+.sf-arc-l{left:-1px;top:-1px}
+.sf-arc-r{right:-1px;bottom:-1px}
+.sf-chip-white,.sf-chip-glass{display:grid;place-items:center;height:36px;padding:7px 14px 9px;border-radius:18px;font:500 16px/1 Outfit,sans-serif;letter-spacing:-.64px;white-space:nowrap;box-sizing:border-box}
+.sf-chip-white{background:#fff;color:#000;min-width:72px}
+.sf-chip-glass{color:#fff;background:linear-gradient(90deg,rgba(125,125,125,.5),rgba(125,125,125,.5)),linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.5))}
+.sf-chip-glass.sf-late{opacity:0;max-width:0;padding-inline:0;overflow:hidden;transition:all 520ms var(--ease) 900ms}
+.se-app-layer[data-feat="shadow-panel"] .sf-late{opacity:1;max-width:110px;padding-inline:14px;box-shadow:0 0 16px rgba(206,255,91,.24)}
+.sf-panel-bottom{left:37px;top:697px;width:367px;display:grid;gap:16px;translate:0 30px}
+.sf-end{height:44px;margin-top:16px;border:0;border-radius:22px;background:rgba(119,119,119,.5);color:#fff;font:400 14px/1 Outfit,sans-serif;letter-spacing:-.5px;cursor:pointer;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.sf-end:active{scale:.98}
+.sf-chip-dim,.sf-chip-lime{display:grid;place-items:center;height:36px;padding:7px 14px 9px;border-radius:18px;font:500 16px/1 Outfit,sans-serif;letter-spacing:-.64px;white-space:nowrap;box-sizing:border-box;color:#fff}
+.sf-chip-dim{background:rgba(160,160,160,.55)}
+.sf-chip-lime{background:linear-gradient(90deg,rgba(168,214,98,.78),rgba(150,200,90,.7));box-shadow:inset 0 0 0 1px rgba(214,255,150,.35)}
+.sf-panel-row .sf-field input::placeholder{opacity:.5}
+.sf-panel-row .sf-field{flex:0 0 314px;box-sizing:border-box}
+.sf-panel-row .sf-btn{width:46px;height:46px;margin-left:2px}
+.sf-actions{display:flex;gap:8px}
+.sf-actions button{flex:1;height:81px;border:0;border-radius:24px;background:rgba(119,119,119,.5);opacity:.8;color:#fff;font:400 16px/1.4 Outfit,sans-serif;letter-spacing:-.64px;cursor:pointer;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:opacity 160ms,scale 200ms}
+.sf-actions button:active{scale:.96;opacity:1}
+.sf-actions button[aria-pressed="true"]{opacity:1;box-shadow:inset 0 0 0 1.2px #ceff5b;color:#ceff5b}
+.sf button:focus-visible{outline:2px solid #ceff5b;outline-offset:3px}
+
+/* 섀도잉 중 앱 = 사파리 페이지. 패널 뒤는 흐리게 */
+.se-app-layer[data-feat="shadow-panel"] :is(.se-app-shot,.se-live-shot){filter:blur(calc(3 * var(--eu))) brightness(.92)}
+
+/* ── Shadowing › Select (322:793): 탭하거나 드래그해서 영역 고르기 ── */
+.se-app-layer[data-feat="select"] .sf-black{opacity:1;background:rgba(170,196,128,.24)}
+.sf-select{cursor:crosshair;touch-action:none}
+.sf-select .sf-title b{font-weight:700}
+.sf-select-close,.sf-ask-close{left:372px;top:53px}
+.sf-select-close svg,.sf-ask-close svg{width:12.44px;height:12.44px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.sf-region{border:0;padding:0;border-radius:12px;cursor:pointer;
+  background:rgba(236,248,214,.34);box-shadow:inset 0 0 0 1px rgba(206,255,91,.28);
+  opacity:0;scale:.98;transition:opacity 320ms var(--ease),scale 420ms var(--ease),background 180ms,box-shadow 180ms}
+.sf-region:hover{background:rgba(240,255,214,.5);box-shadow:inset 0 0 0 1.5px rgba(195,255,56,.8)}
+.sf-region:active{scale:.985}
+.se-app-layer[data-feat="select"] .sf-region{opacity:1;scale:1}
+.se-app-layer[data-feat="select"] .sf-region[data-i="1"]{transition-delay:50ms}
+.se-app-layer[data-feat="select"] .sf-region[data-i="2"]{transition-delay:100ms}
+.sf-select.is-dragging .sf-region{opacity:.35}
+.sf-drag{border-radius:10px;border:1.5px solid #c3ff38;background:rgba(255,255,255,.22);box-shadow:0 0 16px rgba(206,255,91,.35);opacity:0;pointer-events:none}
+.sf-select.is-dragging .sf-drag{opacity:1}
+.sf-select > .sf-title,.sf-select > .sf-round{opacity:0;transition:opacity 300ms var(--ease)}
+.se-app-layer[data-feat="select"] .sf-select > .sf-title,.se-app-layer[data-feat="select"] .sf-select > .sf-round{opacity:1}
+
+/* ── 고른 영역 (322:818): 페이지가 올라와 영역이 위에 앉고, 나머지는 흐리고 어둡게 ── */
+.se-app-shot{transition:filter 380ms cubic-bezier(.22,.8,.24,1),transform 520ms cubic-bezier(.22,.8,.24,1)}
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .se-app-shot{
+  transform:translate3d(0,calc(var(--sel-shift,0) * var(--eu)),0);filter:blur(calc(5 * var(--eu))) brightness(.78)}
+.se-app-layer[data-feat="answered"] .se-app-shot{filter:blur(calc(6 * var(--eu))) brightness(.62)}
+.sf-crop{overflow:hidden;border-radius:6px;background:#fff;opacity:0;transition:opacity 360ms var(--ease),scale 420ms var(--ease)}
+.sf-crop img{position:absolute;width:440px;height:956px;max-width:none}
+.sf-br{position:absolute;width:30px;height:30px;border:2.5px solid #707070;pointer-events:none}
+.sf-br-tl{left:5px;top:5px;border-right:0;border-bottom:0;border-top-left-radius:4px}
+.sf-br-br{right:5px;bottom:5px;border-left:0;border-top:0;border-bottom-right-radius:4px}
+.sf-crop-sel{scale:.97}
+.se-app-layer[data-feat="selected"] .sf-crop-sel{opacity:1;scale:1}
+/* 답 (322:819): 고른 영역은 흐려지고, 답이 가리키는 부분만 또렷하게 + 라임 괄호 */
+.sf-crop-focus{border-radius:10px;scale:.96;box-shadow:0 0 24px rgba(0,0,0,.18)}
+.sf-crop-focus .sf-br{border-color:#c3ff38;width:32px;height:32px}
+.se-app-layer[data-feat="answered"] .sf-crop-focus{opacity:1;scale:1;transition-delay:520ms}
+.sf-answer{left:28px;top:118px;width:330px;margin:0;color:#fff;font:400 16px/21.5px Outfit,sans-serif;letter-spacing:-.64px}
+.sf-answer b{font-weight:700}
+.sf-w{opacity:0;filter:blur(3px);animation:sf-word 360ms var(--ease) both;animation-delay:calc(260ms + var(--i) * 70ms)}
+@keyframes sf-word{to{opacity:1;filter:none}}
+.sf-ask-row{left:30px;top:577.6px;width:379.31px}
+.sf-ask > :is(.sf-title,.sf-round,.sf-ask-row){opacity:0;transition:opacity 300ms var(--ease)}
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .sf-ask > :is(.sf-title,.sf-round,.sf-ask-row){opacity:1}
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .sf-ask .sf-kbd{translate:0 0}
+.se-app-layer[data-feat="answered"] .sf-black{opacity:.12}
+/* 입력창 포커스·탭이 바깥 틀을 스크롤해 화면이 밀리지 않도록 (hidden은 코드로 스크롤될 수 있다) */
+spotial-entry,spotial-entry .se-stage{overflow:clip}
+.sf{overflow:clip}
+
+/* ── 가상 홈(실제 앱 화면) 위의 Select: 화면은 그대로, 고른 영역 둘레만 흐리고 어둡게 ── */
+.se-app-layer.is-live .sf-crop{display:none}
+.sf-veil,.sf-hole{display:none}
+.se-app-layer.is-live .sf-veil{display:block;left:0;top:0;width:440px;height:956px;opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.36) 190px,rgba(0,0,0,.36) 60%,rgba(0,0,0,.78));
+  -webkit-backdrop-filter:blur(5px) brightness(.9);backdrop-filter:blur(5px) brightness(.9);transition:opacity 380ms var(--ease)}
+.se-app-layer.is-live .sf-hole{display:block;border-radius:10px;opacity:0;pointer-events:none;box-shadow:0 0 0 1.2px rgba(255,255,255,.55);transition:opacity 360ms var(--ease),box-shadow 360ms}
+.se-app-layer.is-live:is([data-feat="selected"],[data-feat="answered"]) :is(.sf-veil,.sf-hole){opacity:1}
+.se-app-layer.is-live[data-feat="answered"] .sf-hole{box-shadow:0 0 0 1.5px rgba(195,255,56,.85),0 0 22px rgba(206,255,91,.35)}
+.se-app-layer.is-live[data-feat="answered"] .sf-hole .sf-br{border-color:#c3ff38}
+/* 가상 홈에서는 위아래 검정 눌림을 베일이 대신한다 */
+.se-app-layer.is-live:is([data-feat="selected"],[data-feat="answered"]) .se-app-frame::after{opacity:0}
+.se-app-layer.is-live:is([data-feat="selected"],[data-feat="answered"]) .sf-black{opacity:0}
+/* Select 중 영역 표시는 그대로 두고 앱 화면은 흐리지 않는다 */
+.se-app-layer.is-live[data-feat="select"] .sf-black{background:rgba(150,180,110,.22)}
+.sf-region{position:absolute}
+
+.sf-answer.is-boxed{padding:12px 14px;margin-left:-14px;border-radius:16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
